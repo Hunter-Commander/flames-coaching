@@ -9,7 +9,8 @@ export type Item = { id: string; slug: string; sets: number; reps: number; restS
 export type Plan = { id: string; name: string; exercises: Item[]; coachId?: string | null; coachNote?: string | null; sourceId?: string | null; sentAt?: Date | null; days?: number[] | null; weeks?: number | null; startsOn?: string | null };
 export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; kind: "work" | "warmup" | "drop" | "failure" };
 export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; hidden?: boolean; sets: WSet[] };
-export type Social = { code: string; seenAt: Date; coach: { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean } | null; likes: { workoutId: string; userId: string; createdAt: Date }[]; comments: { id: string; workoutId: string; userId: string; text: string; createdAt: Date }[] };
+export type SampleClient = { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean; workouts: Workout[]; plans: Plan[]; weights: { id: string; day: string; weight: number }[]; food: { day: string; kcal: number; protein: number }[]; target: Target | null };
+export type Social = { code: string; coaching: boolean; seenAt: Date; clientsSeenAt: Date; coach: { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean } | null; clients: SampleClient[]; likes: { workoutId: string; userId: string; createdAt: Date }[]; comments: { id: string; workoutId: string; userId: string; text: string; createdAt: Date }[] };
 type State = { signedIn: boolean; user: { id: string; name: string; email: string; unit: "kg" | "lb" }; plans: Plan[]; workouts: Workout[];
   run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string>;
   social: Social; targets: Target | null; entries: FoodEntry[]; own: OwnFood[]; saved: { id: string; name: string; items: MealItem[] }[] };
@@ -25,7 +26,8 @@ const FOODS = {
   oats: named("Oats, dry"), milk: named("Whole milk"), banana: named("Banana"), chicken: named("Chicken breast, cooked"), rice: named("White rice, cooked"), oil: named("Olive oil"),
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
-const KEY = "barload-preview-10";
+const COACH = process.env.PREVIEW_APP === "coach";
+const KEY = `barload-preview-${process.env.PREVIEW_APP}-11`;
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
@@ -78,19 +80,33 @@ function seed(): State {
   });
   const own = [{ id: uid(), name: "Protein bar", serving: "1 bar", grams: 60, kcal: 210, protein: 20, carbs: 21, fat: 7 }];
   const saved = [{ id: uid(), name: "Oats and banana", items: entries.slice(0, 3).map(({ foodKey, name, amount, unit, kcal, protein, carbs, fat }) => ({ foodKey, name, amount, unit, kcal, protein, carbs, fat })) }];
-  // A made-up coach.
+  // A made-up coach and two made-up clients.
   const hours = (h: number) => new Date(Date.now() - h * 36e5);
+  const session = (name: string, items: [string, number, number, number][], h: number, min: number): Workout => ({
+    id: uid(), name, startedAt: new Date(+hours(h) - min * 6e4), finishedAt: hours(h),
+    sets: items.flatMap(([slug, sets, reps, weight], exercisePosition) => Array.from({ length: sets }, (_, position) => ({ id: uid(), slug, exercisePosition, position, reps, weight, restSeconds: 120, done: true, kind: "work" as const }))),
+  });
   const base = planFrom(templates[2]);
   plans.unshift({ ...base, name: "Pull-up builder", coachId: "maya", coachNote: "Slow on the way down, about three seconds. Stop two reps before failure.", sourceId: "maya-1", sentAt: hours(4), days: [weekdayOf(day0), weekdayOf(addDays(day0, 3))].sort(), weeks: 6, startsOn: day0 });
   const monday = weekStart(day0);
   // On days the coach left free, so no day has two workouts.
   const free = [1, 2, 3, 4, 5, 6, 7].filter((d) => !plans[0].days!.includes(d));
   Object.assign(plans[1], { days: [free[0], free[3]], weeks: 6, startsOn: monday }); Object.assign(plans[2], { days: [free[2]], weeks: 6, startsOn: monday });
+  const push = plans[1];
+  const jonas: SampleClient = { id: "jonas", name: "Jonas", since: hours(24 * 60), shareFood: true, shareWeight: true, target: { kcal: 2300, protein: 160, carbs: 230, fat: 75, coachId: null, setAt: hours(24 * 12) }, plans: [{ ...push, id: uid(), coachId: "sample", sourceId: push.id, coachNote: "Add 2.5 kg once every set feels easy.", sentAt: hours(24 * 9), days: [weekdayOf(addDays(day0, -2)), weekdayOf(addDays(day0, 1))].sort(), weeks: 8, startsOn: addDays(day0, -9) }],
+    weights: [88.4, 88.1, 87.9, 87.2, 87.3, 86.8].map((weight, i) => ({ id: uid(), day: addDays(day0, (i - 5) * 7), weight })),
+    food: [2280, 2410, 2195, 2360, 2240].map((kcal, i) => ({ day: addDays(day0, -i - 1), kcal, protein: 150 + i * 4 })),
+    workouts: [
+      session("Leg day", [["barbell-squat", 4, 6, 102.5], ["barbell-romanian-deadlift", 3, 8, 90], ["machine-leg-press", 3, 10, 160], ["lying-leg-curl", 3, 12, 40]], 3, 64),
+      session("Push", [["barbell-bench-press", 4, 6, 77.5], ["dumbbell-lateral-raise", 3, 15, 10]], 51, 47), session("Leg day", [["barbell-squat", 4, 6, 97.5], ["barbell-romanian-deadlift", 3, 8, 90]], 170, 52)] };
+  jonas.workouts[1].planId = jonas.plans[0].id;
+  const priya: SampleClient = { id: "priya", name: "Priya", since: hours(24 * 30), shareFood: false, shareWeight: false, target: null, plans: [], weights: [], food: [],
+    workouts: [session("Full body", [["barbell-squat", 3, 8, 60], ["barbell-bench-press", 3, 8, 40]], 24 * 9, 45)] };
   const latest = workouts.at(-1)!.id;
-  const social: Social = { code: "sample", seenAt: hours(8), coach: { id: "maya", name: "Maya", since: hours(24 * 45), shareFood: true, shareWeight: false },
+  const social: Social = { code: "sample", coaching: true, seenAt: hours(8), clientsSeenAt: hours(8), coach: { id: "maya", name: "Maya", since: hours(24 * 45), shareFood: true, shareWeight: false }, clients: [jonas, priya],
     likes: [{ workoutId: latest, userId: "maya", createdAt: hours(9) }],
-    comments: [{ id: uid(), workoutId: latest, userId: "maya", text: "Great depth on the squats. Add 2.5 kg next week.", createdAt: hours(5) }] };
-  return { social, targets: { kcal: 2600, protein: 160, carbs: 310, fat: 80, coachId: "maya", setAt: hours(6) }, entries, own, saved, run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, user: { id: "sample", name: "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
+    comments: [{ id: uid(), workoutId: latest, userId: "maya", text: "Great depth on the squats. Add 2.5 kg next week.", createdAt: hours(5) }, { id: uid(), workoutId: jonas.workouts[0].id, userId: "jonas", text: "Last set of squats was a grind. Keep the weight?", createdAt: hours(2) }] };
+  return { social, targets: { kcal: 2600, protein: 160, carbs: 310, fat: 80, coachId: "maya", setAt: hours(6) }, entries, own, saved, run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, user: { id: "sample", name: COACH ? "Sample Coach" : "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
 }
 function load(): State {
   try {

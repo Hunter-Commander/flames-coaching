@@ -1,7 +1,9 @@
 // In-memory stand-ins for next/navigation, next/link and next/form.
 import { useSyncExternalStore } from "react";
-let path = "/today";
-try { path = sessionStorage.getItem("preview-path") || path; } catch {}
+export const home = process.env.PREVIEW_APP === "coach" ? "/clients" : "/today";
+const AT = `preview-path-${process.env.PREVIEW_APP}`;
+let path = home;
+try { path = sessionStorage.getItem(AT) || path; } catch {}
 let tick = 0;
 const subs = new Set<() => void>();
 const emit = () => { tick++; subs.forEach((f) => f()); };
@@ -10,7 +12,7 @@ export const current = () => path;
 export const currentTick = () => tick;
 export function go(to: string, scroll = true) {
   path = to.startsWith("?") ? path.split("?")[0] + to : to;
-  try { sessionStorage.setItem("preview-path", path); } catch {}
+  try { sessionStorage.setItem(AT, path); } catch {}
   emit();
   if (scroll) scrollTo(0, 0);
 }

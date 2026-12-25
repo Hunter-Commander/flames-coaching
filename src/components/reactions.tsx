@@ -8,7 +8,7 @@ import { Icon } from "./icon";
 const offline = { ok: false as const, error: "Couldn't save. Check your connection and try again." };
 
 export type CommentView = { id: string; person: Person; text: string; when: string; canDelete: boolean };
-export function Comments({ id, comments, hint, canPost }: { id: string; comments: CommentView[]; hint: string; canPost: boolean }) {
+export function Comments({ id, comments, hint, canPost, post = addComment }: { id: string; comments: CommentView[]; hint: string; canPost: boolean; post?: typeof addComment }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, begin] = useTransition();
@@ -28,7 +28,7 @@ export function Comments({ id, comments, hint, canPost }: { id: string; comments
       )}
       {canPost && <form className="flex gap-2" onSubmit={(e) => {
         e.preventDefault();
-        begin(async () => { const r = await addComment(id, text).catch(() => offline); setError(r.ok ? "" : r.error); if (r.ok) setText(""); });
+        begin(async () => { const r = await post(id, text).catch(() => offline); setError(r.ok ? "" : r.error); if (r.ok) setText(""); });
       }}>
         <input className="field min-w-0 flex-1" aria-label="Write a comment" placeholder="Write a comment" maxLength={500} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn-primary" disabled={busy || !text.trim()}>Post</button>

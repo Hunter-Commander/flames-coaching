@@ -1,21 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { joinCoach, leaveCoach, markSeen, setHidden, setShare } from "@/lib/coach-actions";
 import { codeFrom, type Result } from "@/lib/coaching";
+import { useRun } from "@/lib/use-run";
 import { ConfirmSheet } from "./submit";
-
-const offline = { ok: false as const, error: "Couldn't save. Check your connection and try again." };
-function useRun() {
-  const [busy, begin] = useTransition();
-  const [error, setError] = useState("");
-  const run = (job: () => Promise<Result>, after?: () => void) => begin(async () => {
-    const r = await job().catch(() => offline);
-    setError(r.ok ? "" : r.error);
-    if (r.ok) after?.();
-  });
-  return { busy, run, error: error && <p role="alert" className="text-danger">{error}</p> };
-}
 
 export function JoinButton({ code, name }: { code: string; name: string }) {
   const { busy, run, error } = useRun();

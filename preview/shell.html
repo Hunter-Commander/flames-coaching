@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Barload preview</title>
-<meta name="claude:search" content="Clickable phone preview of Barload, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, coach clients or follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with slate and sage accents. Also: fitness tracker, gym log.">
+<html lang="en"><head><meta charset="utf-8"><title>%TITLE%</title>
+<meta name="claude:search" content="%ABOUT%">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -19,7 +19,7 @@ iframe{display:block;width:100%;height:100%;border:0;background:#000}
 <button class="size" id="phone" aria-pressed="true">Phone</button><button class="size" id="wide" aria-pressed="false">Wide screen</button>
 <button data-view="visitor">Visitor view</button><button data-view="app">Signed-in view</button><button data-view="reset">Reset sample data</button>
 </nav>
-<main><iframe src="app.html" title="Barload app"></iframe></main>
+<main><iframe src="app.html" title="%APP%"></iframe></main>
 <script>{
 const frame=document.querySelector('iframe'),send=m=>frame.contentWindow.postMessage(m,'*'),$=i=>document.getElementById(i);
 const size=phone=>{document.body.classList.toggle('phone',phone);$('phone').ariaPressed=phone;$('wide').ariaPressed=!phone};

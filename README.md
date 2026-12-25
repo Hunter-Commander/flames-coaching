@@ -13,20 +13,30 @@ A workout app: follow a multi-week program or your own routines, log sets and me
 If you serve the app from more than one domain, list the extra ones in `APP_HOSTS` (comma separated).
 Preview deployments use the same database as production unless you turn on Neon's preview branching.
 
+### The coach app
+
+It is a second Vercel project made from the same repository. Deploy Barload first, since that one sets up the database.
+
+1. Choose **Add New > Project** and import the same repository again. Name it something like `barload-coach`.
+2. Set **Root Directory** to `coach`. Leave "Include files outside the root directory" on.
+3. Add three environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET` with the same values as Barload, and `BARLOAD_URL` with Barload's address, such as `https://barload.vercel.app`.
+4. Deploy. Invite links made here open at `BARLOAD_URL`, so change it if Barload moves to another domain.
+
 ## Run locally
 
 Copy `.env.example` to `.env.local`, fill it in, then:
 
     npm install
     npm run db:migrate
-    npm run dev
+    npm run dev          # Barload, on port 3000
+    npm run dev:coach    # Barload Coach, on port 3001
 
 After editing `src/lib/schema.ts`, run `npm run db:generate` and commit the new file in `drizzle/`.
 
 ## Exercise data and clips
 
 - `src/data/exercises.json`: 711 exercises, reduced from the MoveKit open dataset (CC BY 4.0). Keep the credit shown in the app.
-- Icons (`src/components/icon.tsx`, `mail-check.tsx`): Lucide Animated (MIT) and Lucide (ISC). Keep the files in `licenses/`.
+- Icons (`src/components/icon.tsx`, `coach/components/mail-check.tsx`): Lucide Animated (MIT) and Lucide (ISC). Keep the files in `licenses/`.
 - `movekit/` and `public/movekit/`: 12 free sample clips under the MoveKit licence. After buying more, set `MOVEKIT_API_KEY`
   in `.env.local` and run `MOVEKIT_ASSETS_DIR=public/movekit npx movekit import`. They appear in the app automatically.
 
@@ -37,7 +47,7 @@ The app name is set in `src/lib/brand.ts`.
 
 ## Preview without a database
 
-`npm run preview` builds `preview/dist`, a browser-only copy of the real pages running on sample data.
+`npm run preview` builds `preview/dist` and `preview/dist-coach`, browser-only copies of the real pages of each app, running on sample data.
 Only the database, sign-in and routing are replaced, by the files in `preview/shims`.
 
 ## Food data
@@ -53,9 +63,13 @@ package, copy its `dist/reader/zxing_reader.wasm` to `public/zxing/reader-<versi
 
 ## Coaching
 
-The app has only the client's side: people join a coach with a private link (`/join/<code>`), then get routines, targets and comments on `/coach`. There are no pages for
-coaches, so nothing in the app creates invite links or sends anything. The tables for it (`social_profile`, `coaching`) are kept. A coach's side would need its own access rule:
-skip workouts with `hidden` set, and check `share_food` and `share_weight` before showing food or body weight.
+Coaching is two apps on one database. Clients use Barload: they join with a coach's private link (`/join/<code>`) and get routines, targets and comments on `/coach`.
+Coaches use Barload Coach, in `coach/`, with its own address and sign-in. Barload has no screens or code for coaches.
+
+- `src/` holds what both apps share. `@/` points there from either app; `~/` is the coach app's own folder.
+- `coachedBy` in `coach/lib/queries.ts` is the single rule for a coach's access to workouts, so any new screen that shows them should go through it. Hidden workouts are left out.
+- Food and body weight need the client's switch, and the food switch also lets the coach set daily targets. Clients never see the coach's training.
+- Coaching is only turned on by choice: with a new account made in the coach app, or on its set-up page for someone who already uses Barload.
 
 A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed. The same goes for a person's own routines, which get their days in the workout builder (`/plans`).
 

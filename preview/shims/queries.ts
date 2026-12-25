@@ -20,9 +20,10 @@ export async function getLastSets(_: string, slugs: string[]) {
   }
   return out;
 }
-export async function getBests(_: string, slugs: string[], before?: Date) {
+export async function getBests(who: string, slugs: string[], before?: Date) {
   const out: Record<string, { max: number; reps: number }> = {};
-  for (const w of done()) if (!before || w.startedAt < before) for (const s of counted(w)) if (slugs.includes(s.slug)) {
+  const theirs = state.social.clients.find((f) => f.id === who)?.workouts;
+  for (const w of theirs ?? done()) if (!before || w.startedAt < before) for (const s of counted(w)) if (slugs.includes(s.slug)) {
     const b = (out[s.slug] ??= { max: 0, reps: 0 });
     b.max = Math.max(b.max, estimateMax(s.weight, s.reps)); b.reps = Math.max(b.reps, s.reps);
   }
@@ -50,10 +51,10 @@ export async function getActiveRun(_: string) {
     week: w.programWeek ?? null, day: w.programDay ?? null, sets: counted(w).length, volume: counted(w).reduce((n, s) => n + s.weight * s.reps, 0),
   })) };
 }
-export const getBodyWeights = async (_: string) => state.weights;
+export const getBodyWeights = async (who: string) => state.social.clients.find((c) => c.id === who)?.weights ?? state.weights;
 export const getNotes = async (_: string, _slugs: string[]) => state.notes;
 export async function getWorkoutLines(ids: string[]) {
-  return Object.fromEntries(state.workouts.filter((w) => ids.includes(w.id)).map((w) => {
+  return Object.fromEntries([...state.workouts, ...state.social.clients.flatMap((f) => f.workouts)].filter((w) => ids.includes(w.id)).map((w) => {
     const lines: { slug: string; sets: number; at: number }[] = [];
     for (const s of counted(w)) {
       const line = lines.find((l) => l.at === s.exercisePosition);

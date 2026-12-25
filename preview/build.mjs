@@ -1,4 +1,4 @@
-// Builds a database-free preview of the app into preview/dist. Run with: npm run preview
+// Builds database-free previews: Barload into preview/dist and the coach app into preview/dist-coach. Run with: npm run preview
 import tailwind from "@tailwindcss/postcss";
 import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,18 +12,27 @@ const swaps = {
   "@/lib/auth": shim("auth.ts"), "@/lib/auth-client": shim("auth-client.ts"),
   "@/lib/actions": shim("actions.ts"), "@/lib/queries": shim("queries.ts"),
   "@/lib/food-actions": shim("food-actions.ts"), "@/lib/food-queries": shim("food-queries.ts"),
+  "~/lib/actions": shim("desk-actions.ts"), "~/lib/queries": shim("desk-queries.ts"),
   "@/lib/coach-actions": shim("coach-actions.ts"), "@/lib/coach-queries": shim("coach-queries.ts"),
 };
-rmSync(at("dist"), { recursive: true, force: true });
-mkdirSync(at("dist"));
+const apps = [
+  { app: "barload", name: "Barload app", title: "Barload preview", entry: "main.tsx", dist: "dist", tsconfig: "../tsconfig.json", styles: "../src/app/globals.css",
+    about: "Clickable phone preview of Barload, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with slate and sage accents. Also: fitness tracker, gym log." },
+  { app: "coach", name: "Barload Coach app", title: "Barload Coach preview", entry: "coach.tsx", dist: "dist-coach", tsconfig: "../coach/tsconfig.json", styles: "../coach/app/globals.css",
+    about: "Clickable phone preview of Barload Coach, the web app for fitness coaches that sits beside Barload, running on made-up sample clients in a phone frame. Invite clients, see who needs a check-in, follow their workouts, comment, build routines and assign them for certain days and weeks, and set daily calorie and macro targets. Black and white design with slate and sage accents. Also: personal trainer, client management." },
+];
+for (const { app, name, title, entry, dist, tsconfig, styles, about } of apps) {
+rmSync(at(dist), { recursive: true, force: true });
+mkdirSync(at(dist));
 
 await build({
-  entryPoints: [at("main.tsx")], outfile: at("dist/app.js"), bundle: true, minify: true, format: "iife", target: "es2022",
-  jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, tsconfig: at("../tsconfig.json"),
+  entryPoints: [at(entry)], outfile: at(`${dist}/app.js`), bundle: true, minify: true, format: "iife", target: "es2022",
+  jsx: "automatic", tsconfig: at(tsconfig),
+  define: { "process.env.NODE_ENV": '"production"', "process.env.PREVIEW_APP": JSON.stringify(app), "process.env.BARLOAD_URL": '"https://barload.example"' },
   plugins: [{
     name: "preview",
     setup(b) {
-      b.onResolve({ filter: /^(next\/|@\/lib\/)/ }, (a) => (swaps[a.path] ? { path: swaps[a.path] } : undefined));
+      b.onResolve({ filter: /^(next\/|[@~]\/lib\/)/ }, (a) => (swaps[a.path] ? { path: swaps[a.path] } : undefined));
       b.onResolve({ filter: /^server-only$/ }, () => ({ path: "server-only", namespace: "empty" }));
       b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "" }));
       // Media sits beside the page rather than at the site root.
@@ -40,20 +49,21 @@ await build({
   }],
 });
 
-const from = at("../src/app/globals.css"), source = readFileSync(from, "utf8");
+const from = at(styles), source = readFileSync(from, "utf8");
 const { css } = await postcss([tailwind({ base: at("..") })]).process(source, { from });
-writeFileSync(at("dist/app.css"), `${css}
+writeFileSync(at(`${dist}/app.css`), `${css}
 :root{--font-body:Geist;--font-heading:"Barlow Condensed"}
 /* A computer's scrollbar would take a strip off the phone and push everything to the left. */
 @media (max-width: 499px) { * { scrollbar-width: none; } }`);
-cpSync(at("../public/movekit"), at("dist/movekit"), { recursive: true });
-cpSync(at("../public/zxing"), at("dist/zxing"), { recursive: true });
-cpSync(at("shell.html"), at("dist/index.html"));
-writeFileSync(at("dist/app.html"), `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Barload preview</title>
+cpSync(at("../public/movekit"), at(`${dist}/movekit`), { recursive: true });
+if (app === "barload") cpSync(at("../public/zxing"), at(`${dist}/zxing`), { recursive: true });
+writeFileSync(at(`${dist}/index.html`), readFileSync(at("shell.html"), "utf8").replaceAll("%TITLE%", title).replace("%ABOUT%", about).replace("%APP%", name));
+writeFileSync(at(`${dist}/app.html`), `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>${title}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=Geist:wght@300..700&display=swap">
 <link rel="stylesheet" href="app.css"></head>
 <body><div id="root"><p style="padding:2rem">Loading the preview…</p></div><script src="app.js"></script></body></html>
 `);
-console.log("Preview built in preview/dist");
+console.log(`Preview built in preview/${dist}`);
+}

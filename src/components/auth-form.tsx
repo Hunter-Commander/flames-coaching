@@ -4,7 +4,8 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useReady } from "@/lib/use-ready";
 
-export function AuthForm({ mode, next }: { mode: "in" | "up"; next?: string }) {
+/** `home` is where people land. `welcome` runs once for a new account; if it fails, `home` has to cope. */
+export function AuthForm({ mode, next, home = "/today", welcome }: { mode: "in" | "up"; next?: string; home?: string; welcome?: () => Promise<void> }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const ready = useReady();
@@ -21,7 +22,8 @@ export function AuthForm({ mode, next }: { mode: "in" | "up"; next?: string }) {
         ? await authClient.signUp.email({ email, password, name })
         : await authClient.signIn.email({ email, password });
       // A full load, so nothing cached from a previous account can show.
-      if (!error) return window.location.assign(next ?? "/today");
+      if (!error && up) await welcome?.().catch(() => {});
+      if (!error) return window.location.assign(next ?? home);
       setError(error.status === 429
         ? "Too many attempts. Wait a minute, then try again."
         : error.message ?? "That didn't work. Try again.");

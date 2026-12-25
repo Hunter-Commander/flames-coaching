@@ -3,10 +3,10 @@ import { and, count, eq, gt, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "./auth";
-import { getCoachByCode, getMyCoach, getProfile } from "./coach-queries";
+import { endCoaching, getCoachByCode, getMyCoach, getProfile } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
-import { coaching, foodTarget, plan, socialProfile, workout, workoutComment } from "./schema";
+import { coaching, socialProfile, workout, workoutComment } from "./schema";
 
 const fail = (error: string): Result => ({ ok: false, error });
 const refresh = () => revalidatePath("/", "layout");
@@ -26,18 +26,10 @@ export async function joinCoach(code: string): Promise<Result> {
   return { ok: true };
 }
 
-/** Routines and targets stay with the client as their own, without the schedule. Access ends at once. */
-async function end(clientId: string, coachId: string) {
-  await db.transaction(async (tx) => {
-    const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
-    if (rows.length) await tx.update(foodTarget).set({ coachId: null }).where(and(eq(foodTarget.userId, clientId), eq(foodTarget.coachId, coachId)));
-    if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null, days: null, weeks: null, startsOn: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
-  });
-  refresh();
-}
 export async function leaveCoach(): Promise<Result> {
   const user = await requireUser(), coach = await getMyCoach(user.id);
-  if (coach) await end(user.id, coach.id);
+  if (coach) await endCoaching(user.id, coach.id);
+  refresh();
   return { ok: true };
 }
 export async function setShare(what: "food" | "weight", on: boolean): Promise<Result> {

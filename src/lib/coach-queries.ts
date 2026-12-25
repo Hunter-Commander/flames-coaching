@@ -6,7 +6,7 @@ import type { Activity, Coaching, Comment, Person, Standing } from "./coaching";
 import { coaching, foodTarget, plan, socialProfile, user, workout, workoutComment, workoutLike } from "./schema";
 
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
-const newCode = () => Array.from({ length: 14 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
+export const newCode = () => Array.from({ length: 14 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
 const person = { id: user.id, name: user.name };
 
 export async function getProfile(userId: string) {
@@ -69,4 +69,13 @@ export async function getNews(me: string): Promise<number> {
     db.select({ n: count() }).from(foodTarget).where(and(eq(foodTarget.userId, me), isNotNull(foodTarget.coachId), gt(foodTarget.setAt, seen))),
   ]);
   return likes.n + comments.n + plans.n + targets.n;
+}
+
+/** Routines and targets stay with the client as their own, without the schedule. Access ends at once. */
+export async function endCoaching(clientId: string, coachId: string) {
+  await db.transaction(async (tx) => {
+    const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
+    if (rows.length) await tx.update(foodTarget).set({ coachId: null }).where(and(eq(foodTarget.userId, clientId), eq(foodTarget.coachId, coachId)));
+    if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null, days: null, weeks: null, startsOn: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
+  });
 }

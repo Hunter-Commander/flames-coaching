@@ -50,7 +50,7 @@ function PasswordForm({ button, danger, isNew, run }: {
   );
 }
 
-export function AccountForms() {
+export function AccountForms({ alsoDeletes = "plans, workouts, food, comments and the link to your coach" }: { alsoDeletes?: string }) {
   return (
     <section className="panel divide-y divide-line px-edge">
       <details className="py-4">
@@ -63,7 +63,7 @@ export function AccountForms() {
       </details>
       <details className="py-4">
         <summary className="-my-2.5 py-2.5 font-medium text-danger">Delete account</summary>
-        <p className="mt-3 text-muted">This permanently deletes your account and everything in it: plans, workouts, food, comments and the link to your coach.</p>
+        <p className="mt-3 text-muted">This permanently deletes your account and everything in it: {alsoDeletes}.</p>
         <PasswordForm button="Delete my account" danger run={async (password) => {
           const { error } = await authClient.deleteUser({ password });
           if (error) return { ok: false, text: error.message ?? "That didn't work." };
