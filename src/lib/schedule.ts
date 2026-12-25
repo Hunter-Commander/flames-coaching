@@ -38,3 +38,16 @@ export function progress(s: Schedule, trained: string[], today: string) {
     due: isPlanned(s, today) && !trained.includes(today) && thisWeek < soFar,
   };
 }
+
+/**
+ * Whether a planned day is done. A session on its own day counts first; one on another day fills the
+ * earliest planned day left in the same week. Missed only once that week is over.
+ */
+export function dayState(s: Schedule, trained: string[], day: string, today: string): "done" | "missed" | null {
+  const start = addDays(s.startsOn, Math.floor(daysBetween(s.startsOn, day) / 7) * 7);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(start, i)), planned = week.filter((d) => isPlanned(s, d));
+  const done = new Set(planned.filter((d) => trained.includes(d)));
+  let extra = week.filter((d) => trained.includes(d) && !done.has(d)).length;
+  for (const d of planned) if (extra && !done.has(d)) { done.add(d); extra--; }
+  return done.has(day) ? "done" : today > week[6] ? "missed" : null;
+}

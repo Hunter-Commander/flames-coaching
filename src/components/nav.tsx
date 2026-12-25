@@ -22,7 +22,7 @@ export function Nav({ active, plans, next }: Props) {
   if (active && path === `/workout/${active.id}`) return null;
 
   const tab = ([href, label, icon]: (typeof tabs)[number]) => {
-    const on = path.startsWith(href) || (href === "/today" && (path.startsWith("/plans") || path.startsWith("/programs"))) || (href === "/progress" && path.startsWith("/history"));
+    const on = path.startsWith(href) || (href === "/today" && ["/plans", "/programs", "/history"].some((p) => path.startsWith(p)));
     return (
       <li key={href} className="flex-1 sm:flex-none">
         <Link href={href} aria-current={on ? "page" : undefined}

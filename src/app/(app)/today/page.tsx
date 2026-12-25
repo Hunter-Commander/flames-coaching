@@ -1,37 +1,47 @@
 import Link from "next/link";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { ProgramCard } from "@/components/program-card";
-import { ScheduleLine } from "@/components/schedule-line";
+import { SplitCard } from "@/components/split-card";
 import { Submit } from "@/components/submit";
-import { Thumb } from "@/components/thumb";
-import { endProgram, startProgramDay, startWorkout } from "@/lib/actions";
+import { endProgram, startProgramDayAt, startWorkout } from "@/lib/actions";
+import { WeekStrip } from "@/components/week-strip";
 import { requireUser } from "@/lib/auth";
-import { getMyCoach, getProfile } from "@/lib/coach-queries";
-import { summaryOf } from "@/lib/exercises";
+import { getMyCoach } from "@/lib/coach-queries";
+import { exercises } from "@/lib/exercises";
+import { isDay } from "@/lib/food";
 import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
-import { dayKey, formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
-import { progress, scheduleOf } from "@/lib/schedule";
-import { planMinutes } from "@/lib/stats";
+import { dayKey, formatDate, getActiveRun, getActiveWorkout, getLogTotals, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { dayState, isPlanned, lastDay, plural, progress, scheduleOf, shortDay, WEEKDAYS } from "@/lib/schedule";
+import { addDays, weekStart } from "@/lib/stats";
 import { formatVolume } from "@/lib/units";
 
 export const metadata = { title: "Workout" };
+type Split = "week" | "program" | "any";
 
-export default async function Today() {
-  const user = await requireUser();
-  const [plans, active, run, dates, tz, coach, profile] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id), getProfile(user.id),
+export default async function Workout({ searchParams }: { searchParams: Promise<{ split?: string; week?: string }> }) {
+  const user = await requireUser(), q = await searchParams;
+  const [plans, active, run, dates, totals, tz, coach] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getTimeZone(), getMyCoach(user.id),
   ]);
-  const mine = coach ? plans.filter((p) => p.coachId === coach.id && scheduleOf(p)) : [];
-  const times = await getPlanTimes(user.id, mine.map((p) => p.id)), today = dayKey(new Date(), tz);
+  const today = dayKey(new Date(), tz), from = (p: (typeof plans)[number]) => (coach && p.coachId === coach.id ? `From ${coach.name}` : "");
+
+  // Routines with planned days make a calendar week. The others can be done on any day.
+  const dated = plans.flatMap((p) => { const schedule = scheduleOf(p); return schedule ? [{ ...p, schedule }] : []; });
+  const loose = plans.filter((p) => !scheduleOf(p));
+  const times = await getPlanTimes(user.id, dated.map((p) => p.id));
   const trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
-  const due = mine.filter((p) => progress(scheduleOf(p)!, trained(p.id), today).due);
-  const program = run && getProgram(run.programId);
-  const at = program && progressOf(program, run.trained);
-  const items = program && at ? itemsFor(program, at.week, at.day) : [];
+  const program = run && getProgram(run.programId), at = program && progressOf(program, run.trained);
+
+  const splits: [Split, string][] = [];
+  if (dated.length) splits.push(["week", "My week"]);
+  if (program) splits.push(["program", program.name]);
+  if (loose.length) splits.push(["any", "Any day"]);
+  const running = dated.some((p) => today >= p.schedule.startsOn && today <= lastDay(p.schedule));
+  const split = splits.find(([s]) => s === q.split)?.[0] ?? (running ? "week" : splits.find(([s]) => s !== "week")?.[0] ?? splits[0]?.[0]);
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><h1>Workout</h1><Link href="/programs" className="btn-quiet !min-h-11 !px-4"><Icon name="program" className="size-5" />Programs</Link></div>
+      <h1>Workout</h1>
 
       {active && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-accent p-5">
@@ -40,86 +50,97 @@ export default async function Today() {
         </section>
       )}
 
-      {due.length > 0 && (
-        <section aria-label="Planned for today" className="flex flex-col gap-3">
-          <h2>Planned for today</h2>
-          <ul className="flex flex-col gap-3">
-            {due.map((p) => { const s = scheduleOf(p)!; return (
-              <li key={p.id} className="panel flex flex-wrap items-center gap-4 p-5">
-                <div className="min-w-0 flex-1 basis-40"><h3 className="break-words text-lg">{p.name}</h3><p className="text-sm text-muted">From {coach!.name}, week {progress(s, trained(p.id), today).week} of {s.weeks}</p></div>
-                {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-light"><Icon name="play" className="size-5" />Start</Submit></form>}
-              </li>
-            ); })}
-          </ul>
-        </section>
-      )}
-
-      {program && at ? (
-        <section className="panel p-5 sm:p-6">
-          <p className="text-sm text-muted">{at.finished ? "Program complete" : `Active program, week ${at.week} of ${program.weeks}`}</p>
-          <h2 className="!text-2xl"><Link href={`/programs/${program.id}`} className="inline-flex items-center gap-1 hover:underline">{program.name}<Icon name="next" className="size-5 text-muted" /></Link></h2>
-          <ol className="mt-4 flex items-center" aria-label={`Week ${at.week}`}>
-            {program.days.map((d, i) => {
-              const done = at.done.has(`${at.week}-${i + 1}`), now = !at.finished && i + 1 === at.day;
-              return (
-                <li key={d.name} className="flex flex-1 items-center last:flex-none">
-                  <span title={d.name} className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${done ? "bg-raised text-ink" : now ? "bg-ink text-bg" : "border border-line text-muted"}`}>
-                    {done ? <Icon name="check" className="size-4" weight={3} /> : i + 1}<span className="sr-only">{d.name}{done ? ", done" : now ? ", next" : ""}</span>
-                  </span>
-                  {i < program.days.length - 1 && <span className={`mx-1.5 h-0.5 flex-1 rounded-full ${done ? "bg-muted" : "bg-line"}`} />}
-                </li>
-              );
-            })}
-          </ol>
-          <dl className="mt-5 grid grid-cols-2 divide-x divide-line rounded-xl bg-raised py-3 text-center">
-            <div><dd className="figure text-lg">{formatVolume(run.trained.reduce((n, t) => n + t.volume, 0), user.unit)}</dd><dt className="mt-1 text-sm text-muted">Lifted so far</dt></div>
-            <div><dd className="figure text-lg">{run.trained.reduce((n, t) => n + t.sets, 0)}</dd><dt className="mt-1 text-sm text-muted">Sets logged</dt></div>
-          </dl>
-          {at.finished ? (
-            <div className="mt-5 flex flex-col gap-3">
-              <p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
-              <form action={endProgram}><Submit className="btn-light w-full">Choose a new program</Submit></form>
-            </div>
-          ) : (
-            <>
-              <div className="mt-5 flex items-baseline justify-between gap-3"><h3 className="text-lg">{program.days[at.day - 1].name}</h3><span className="text-sm text-muted">{phaseOf(program, at.week).label}, {planMinutes(items)} min</span></div>
-              <ul className="mt-3 flex flex-col gap-3">
-                {items.map((e) => (
-                  <li key={e.slug} className="flex items-center gap-3"><Thumb exercise={summaryOf(e.slug)} className="size-11" /><span className="flex-1 font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="tabular-nums text-muted">{e.sets} × {e.reps}</span></li>
-                ))}
-              </ul>
-              {!active && <form action={startProgramDay} className="mt-5"><Submit className="btn-light !min-h-14 w-full text-lg">Start day {at.day}</Submit></form>}
-            </>
-          )}
-        </section>
-      ) : (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-baseline justify-between"><h2>Follow a program</h2><Link href="/programs" className="text-link">See all</Link></div>
-          <ProgramCard program={programs[0]} />
-        </section>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between"><h2>Routines</h2><Link href="/plans/new" className="btn-quiet !min-h-11 !px-4"><Icon name="plus" className="size-5" />New</Link></div>
-        {!active && <form action={startWorkout.bind(null, null)}><Submit className="btn-quiet w-full !justify-start"><Icon name="plus" className="size-5" />Start empty workout</Submit></form>}
-        {!plans.length && <p className="panel p-5 text-muted">No routines yet. Make your own, or <Link href="/programs#routines" className="link">copy a ready-made one</Link>.</p>}
-        <ul className="grid gap-3 md:grid-cols-2">
-          {plans.map((p) => (
-            <li key={p.id} className="panel flex flex-col gap-3 p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>{coach && p.coachId === coach.id && <p className="text-sm text-muted">From {coach.name}</p>}<h3 className="text-lg">{p.name}</h3></div>
-                <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
-              </div>
-              {coach && p.coachId === coach.id && p.coachNote && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3">{p.coachNote}</p>}
-              <p className="line-clamp-2 flex-1 text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
-              {coach && p.coachId === coach.id && scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
-              <p className="text-sm text-muted">{planMinutes(p.exercises)} min. {dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
-              {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-blue w-full">Start routine</Submit></form>}
-              {profile.coaching && <Link href={`/coach/assign?routine=${p.id}`} className="btn-quiet !min-h-11">Assign to clients</Link>}
-            </li>
-          ))}
-        </ul>
+      <section aria-label="Your split" className="flex flex-col gap-4">
+        {splits.length > 1 && <div className="chips" role="group" aria-label="Split">{splits.map(([s, label]) => <Link key={s} scroll={false} href={`/today?split=${s}`} className="chip" aria-current={s === split}>{label}</Link>)}</div>}
+        {split === "week" ? week() : split === "program" ? programWeek() : split === "any" ? (
+          <>
+            <p className="text-muted">Workouts with no set days. Edit one in the workout builder to put it in your week.</p>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {loose.map((p) => <li key={p.id}><SplitCard name={p.name} items={p.exercises} view={`/plans/${p.id}/view`} start={active ? null : startWorkout.bind(null, p.id)}
+                detail={[from(p), dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"].filter(Boolean).join(". ")} /></li>)}
+            </ul>
+          </>
+        ) : (
+          <>
+            <div className="panel flex flex-col gap-4 p-5"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-light">Build a workout</Link></div>
+            <ProgramCard program={programs[0]} /><Link href="/programs" className="btn-quiet">See all programs</Link>
+          </>
+        )}
       </section>
+
+      <nav aria-label="More for workouts">
+        <ul className="panel divide-y divide-line overflow-hidden">
+          <More href="/history" icon="history" title="Workout logs" text={totals.last ? `${plural(totals.n, "workout")}, last on ${formatDate(totals.last, tz)}` : "Nothing logged yet"} />
+          <More href="/exercises" icon="exercises" title="Exercise library" text={`${exercises.length} exercises by muscle and equipment`} />
+          <More href="/plans" icon="edit" title="Workout builder" text={plans.length ? `${plural(plans.length, "routine")}. Make, edit and plan them` : "Make your own workouts and pick their days"} />
+        </ul>
+      </nav>
     </>
+  );
+
+  function week() {
+    const first = weekStart(dated.map((p) => p.schedule.startsOn).sort()[0]), last = weekStart(dated.map((p) => lastDay(p.schedule)).sort().at(-1)!);
+    const now = weekStart(today), asked = q.week && isDay(q.week) ? weekStart(q.week) : now;
+    const monday = asked < first ? first : asked > last ? last : asked;
+    const title = monday === now ? "This week" : monday === addDays(now, 7) ? "Next week" : monday === addDays(now, -7) ? "Last week" : `Week of ${shortDay(monday)}`;
+    const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+    const link = (d: string) => `/today?split=week&week=${d}`;
+    return (
+      <>
+        <Stepper title={title} text={`${shortDay(monday)} to ${shortDay(addDays(monday, 6))}`} back={monday > first ? link(addDays(monday, -7)) : null} next={monday < last ? link(addDays(monday, 7)) : null} />
+        <WeekStrip days={days.map((day, i) => {
+          const list = dated.filter((p) => isPlanned(p.schedule, day)), done = list.every((p) => dayState(p.schedule, trained(p.id), day, today) === "done");
+          return { day, letter: WEEKDAYS[i], label: shortDay(day), today: day === today, state: !list.length ? "rest" : done ? "done" : "planned" };
+        })} />
+        <ol className="grid gap-3 md:grid-cols-2">
+          {days.flatMap((day) => {
+            const list = dated.filter((p) => isPlanned(p.schedule, day));
+            const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+            if (!list.length) return <li key={day} id={`day-${day}`} className="scroll-mt-4 flex self-start items-center justify-between gap-3 rounded-2xl border border-line px-5 py-3 text-muted"><span>{label}</span><span>{day === today ? "Rest day, today" : "Rest day"}</span></li>;
+            return list.map((p, i) => (
+              <li key={day + p.id} id={i ? undefined : `day-${day}`} className="scroll-mt-4"><SplitCard day={label} name={p.name} items={p.exercises} view={`/plans/${p.id}/view`} start={active ? null : startWorkout.bind(null, p.id)}
+                state={dayState(p.schedule, trained(p.id), day, today) ?? (day === today ? "today" : null)}
+                detail={[from(p), `Week ${progress(p.schedule, [], day).week} of ${p.schedule.weeks}`].filter(Boolean).join(", ")} /></li>
+            ));
+          })}
+        </ol>
+      </>
+    );
+  }
+
+  function programWeek() {
+    if (!program || !at || !run) return null;
+    const n = Math.min(program.weeks, Math.max(1, Number.parseInt(q.week ?? "") || at.week)), link = (w: number) => `/today?split=program&week=${w}`;
+    return (
+      <>
+        <Stepper title={`Week ${n} of ${program.weeks}`} text={phaseOf(program, n).label} back={n > 1 ? link(n - 1) : null} next={n < program.weeks ? link(n + 1) : null} />
+        {at.finished && (
+          <div className="panel flex flex-col gap-3 p-5"><h2>Program complete</h2><p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
+            <form action={endProgram}><Submit className="btn-light w-full">Choose a new program</Submit></form></div>
+        )}
+        <ol className="grid gap-3 md:grid-cols-2">
+          {program.days.map((d, i) => (
+            <li key={d.name}><SplitCard day={`Day ${i + 1}`} name={d.name} items={itemsFor(program, n, i + 1)} view={`/programs/${program.id}/day?week=${n}&day=${i + 1}`}
+              start={active ? null : startProgramDayAt.bind(null, n, i + 1)} state={at.done.has(`${n}-${i + 1}`) ? "done" : !at.finished && at.week === n && at.day === i + 1 ? "next" : null} /></li>
+          ))}
+        </ol>
+        <p className="text-sm text-muted">{formatVolume(run.trained.reduce((sum, t) => sum + t.volume, 0), user.unit)} lifted in {run.trained.reduce((sum, t) => sum + t.sets, 0)} sets so far. <Link href={`/programs/${program.id}`} className="link">About {program.name}</Link></p>
+      </>
+    );
+  }
+}
+
+function Stepper({ title, text, back, next }: { title: string; text: string; back: string | null; next: string | null }) {
+  const arrow = (href: string | null, label: string, icon: IconName) => (href
+    ? <Link href={href} scroll={false} aria-label={label} className="grid size-11 place-items-center rounded-full bg-raised transition hover:brightness-125 active:scale-95"><Icon name={icon} className="size-5" /></Link>
+    : <span className="size-11" />);
+  return <div className="flex items-center justify-between gap-3">{arrow(back, "Week before", "back")}<div className="text-center" aria-live="polite"><h2>{title}</h2><p className="text-sm text-muted">{text}</p></div>{arrow(next, "Week after", "next")}</div>;
+}
+
+function More({ href, icon, title, text }: { href: string; icon: IconName; title: string; text: string }) {
+  return (
+    <li><Link href={href} className="flex items-center gap-4 p-4 transition hover:bg-raised sm:px-5">
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-raised"><Icon name={icon} /></span>
+      <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{title}</span><span className="text-sm text-muted">{text}</span></span><Icon name="next" className="size-5 text-muted" /></Link></li>
   );
 }

@@ -9,6 +9,7 @@ import { getExercise } from "./exercises";
 import { getProgram, itemsFor, progressOf, type Item } from "./programs";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
 import { bodyWeight, exerciseNote, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
+import { scheduleInput } from "./schedule-input";
 import { templates } from "./templates";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -19,6 +20,7 @@ const int = (min: number, max: number) => z.number().int().min(min).max(max);
 const planInput = z.object({
   name: z.string().trim().min(1).max(80),
   items: z.array(z.object({ slug, sets: int(1, 20), reps: int(1, 100), restSeconds: int(0, 900) })).min(1).max(30),
+  schedule: scheduleInput,
 });
 const setsInput = z.array(z.object({
   slug, exercisePosition: int(0, 100), position: int(0, 100), weight: z.number().min(0).max(1500),
@@ -31,9 +33,11 @@ export type SetInput = z.input<typeof setsInput>[number];
 
 /* ---------- Plans ---------- */
 
+const columns = (s: z.output<typeof scheduleInput>) => ({ days: s && s.days, weeks: s && s.weeks, startsOn: s && s.startsOn });
+
 async function insertPlan(userId: string, input: z.output<typeof planInput>) {
   await db.transaction(async (tx) => {
-    const [row] = await tx.insert(plan).values({ userId, name: input.name }).returning({ id: plan.id });
+    const [row] = await tx.insert(plan).values({ userId, name: input.name, ...columns(input.schedule) }).returning({ id: plan.id });
     await tx.insert(planExercise).values(input.items.map((item, position) => ({ ...item, position, planId: row.id })));
   });
 }
@@ -41,18 +45,22 @@ async function insertPlan(userId: string, input: z.output<typeof planInput>) {
 export async function savePlan(id: string | null, input: PlanInput): Promise<Result> {
   const user = await requireUser();
   const parsed = planInput.safeParse(input);
-  if (!parsed.success) return fail("Give the routine a name and at least one exercise, and check the numbers.");
+  if (!parsed.success) return fail("Give the routine a name and at least one exercise, and check the numbers and days.");
   if (!id) await insertPlan(user.id, parsed.data);
   else {
-    if (!(await getPlan(user.id, id))) return fail("This routine no longer exists.");
+    const old = await getPlan(user.id, id);
+    if (!old) return fail("This routine no longer exists.");
     await db.transaction(async (tx) => {
-      await tx.update(plan).set({ name: parsed.data.name, updatedAt: new Date() }).where(eq(plan.id, id));
+      await tx.update(plan).set({
+        name: parsed.data.name, updatedAt: new Date(),
+        ...(!old.coachId && columns(parsed.data.schedule)), // The coach plans the days of what they sent.
+      }).where(eq(plan.id, id));
       await tx.delete(planExercise).where(eq(planExercise.planId, id));
       await tx.insert(planExercise).values(parsed.data.items.map((item, position) => ({ ...item, position, planId: id })));
     });
   }
   revalidatePath("/", "layout");
-  redirect("/today");
+  redirect("/plans");
 }
 
 export async function addTemplate(templateId: string) {
@@ -60,7 +68,7 @@ export async function addTemplate(templateId: string) {
   const t = templates.find((x) => x.id === templateId);
   if (!t) return;
   await insertPlan(user.id, {
-    name: t.name, items: t.items.map(([slug, sets, reps, restSeconds]) => ({ slug, sets, reps, restSeconds })),
+    name: t.name, schedule: null, items: t.items.map(([slug, sets, reps, restSeconds]) => ({ slug, sets, reps, restSeconds })),
   });
   revalidatePath("/", "layout");
 }
@@ -69,7 +77,7 @@ export async function deletePlan(id: string) {
   const user = await requireUser();
   if (await getPlan(user.id, id)) await db.delete(plan).where(eq(plan.id, id));
   revalidatePath("/", "layout");
-  redirect("/today");
+  redirect("/plans");
 }
 
 /* ---------- Workouts ---------- */
@@ -96,6 +104,15 @@ export async function startWorkout(planId: string | null) {
   const user = await requireUser();
   const source = planId ? await getPlan(user.id, planId) : undefined;
   await createWorkout(user.id, source?.exercises ?? [], { planId: source?.id, name: source?.name ?? "Open workout" });
+}
+
+/** Starts one day of the program being followed, in any order. */
+export async function startProgramDayAt(week: number, day: number) {
+  const user = await requireUser();
+  const run = await getActiveRun(user.id), program = run && getProgram(run.programId);
+  if (!run || !program) redirect("/programs");
+  if (!int(1, program.weeks).safeParse(week).success || !int(1, program.days.length).safeParse(day).success) redirect("/today");
+  await createWorkout(user.id, itemsFor(program, week, day), { name: program.days[day - 1].name, runId: run.id, programWeek: week, programDay: day });
 }
 
 /** Starts the next day of the program being followed. */

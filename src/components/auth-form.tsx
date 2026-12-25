@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useReady } from "@/lib/use-ready";
 
 export function AuthForm({ mode, next }: { mode: "in" | "up"; next?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
   const up = mode === "up";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -29,8 +31,9 @@ export function AuthForm({ mode, next }: { mode: "in" | "up"; next?: string }) {
     setBusy(false);
   }
 
+  // "post" keeps the password out of the address if the browser ever submits this itself.
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       {up && (
         <label className="flex flex-col gap-1.5">Name
           <input className="field" name="name" autoComplete="name" required maxLength={80} />
@@ -45,7 +48,7 @@ export function AuthForm({ mode, next }: { mode: "in" | "up"; next?: string }) {
         {up && <span id="pw" className="text-sm text-muted">At least 8 characters.</span>}
       </label>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <button className="btn-light !min-h-14 text-lg" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
+      <button className="btn-light !min-h-14 text-lg" disabled={busy || !ready}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
       <p className="text-muted">
         {up ? "Already have an account? " : "New here? "}
         <Link className="link" href={`${up ? "/sign-in" : "/sign-up"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}>{up ? "Sign in" : "Create an account"}</Link>

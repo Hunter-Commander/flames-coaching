@@ -56,4 +56,6 @@ A coach shares a private link (`/join/<code>`) and the client joins by opening i
 body weight need the client's switch, and the food switch also lets the coach set daily targets. Clients never see the coach's training. `coachedBy` in `src/lib/coach-queries.ts` is the single rule for access to a
 client's workouts, so any new screen that shows them should go through it.
 
-A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed.
+A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed. The same goes for a person's own routines, which get their days in the workout builder (`/plans`).
+
+The Workout tab (`/today`) shows one split at a time: planned routines by calendar week, the followed program by program week, and routines with no days.

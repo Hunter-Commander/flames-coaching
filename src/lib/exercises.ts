@@ -1,6 +1,7 @@
 import "server-only";
 import licensed from "../../movekit/catalog.json";
 import data from "@/data/exercises.json";
+import { muscleSets } from "./stats";
 
 export type ExerciseSummary = { slug: string; name: string; muscles: string[]; equipment: string[]; poster?: string };
 export type Exercise = ExerciseSummary & {
@@ -31,6 +32,17 @@ export const summarize = ({ slug, name, muscles, equipment, poster }: Exercise):
 export const summaryOf = (slug: string): ExerciseSummary => {
   const e = getExercise(slug);
   return e ? summarize(e) : { slug, name: slug.replaceAll("-", " "), muscles: [], equipment: [] };
+};
+
+/** Sets per muscle in a list of exercises. */
+export const setsByMuscle = (items: { slug: string; sets: number }[]) => muscleSets(items.map(({ slug, sets }) => {
+  const e = getExercise(slug);
+  return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets };
+}));
+/** The muscles these exercises are for, most sets first. Muscles that only assist are left out. */
+export const mainMuscles = (items: { slug: string; sets: number }[]) => {
+  const main = new Set(items.flatMap((i) => getExercise(i.slug)?.muscles ?? []));
+  return Object.entries(setsByMuscle(items)).filter(([m]) => main.has(m)).sort((a, b) => b[1] - a[1]).map(([m]) => m);
 };
 
 const values = (pick: (e: Exercise) => string[]) => [...new Set(exercises.flatMap(pick))].sort();

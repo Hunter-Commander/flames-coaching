@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useReady } from "@/lib/use-ready";
 
 export function SignOut() {
   const [failed, setFailed] = useState(false);
@@ -22,8 +23,9 @@ function PasswordForm({ button, danger, isNew, run }: {
 }) {
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
   return (
-    <form className="mt-4 flex max-w-sm flex-col gap-4" onSubmit={async (e) => {
+    <form method="post" className="mt-4 flex max-w-sm flex-col gap-4" onSubmit={async (e) => {
       e.preventDefault();
       const form = e.currentTarget, f = new FormData(form);
       setBusy(true);
@@ -43,7 +45,7 @@ function PasswordForm({ button, danger, isNew, run }: {
         </label>
       )}
       {status && <p role="status" className={status.ok ? "text-done" : "text-danger"}>{status.text}</p>}
-      <button className={`btn-quiet self-start ${danger ? "!text-danger" : ""}`} disabled={busy}>{button}</button>
+      <button className={`btn-quiet self-start ${danger ? "!text-danger" : ""}`} disabled={busy || !ready}>{button}</button>
     </form>
   );
 }

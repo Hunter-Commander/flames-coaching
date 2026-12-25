@@ -7,10 +7,11 @@ import { requireUser } from "./auth";
 import { getClientWorkout, getCoachByCode, getMyCoach, getProfile, newCode } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
-import { isDay, type Macros } from "./food";
+import type { Macros } from "./food";
 import { getPlan } from "./queries";
 import { coaching, foodTarget, plan, planExercise, socialProfile, workout, workoutComment, workoutLike } from "./schema";
 import { MAX_WEEKS } from "./schedule";
+import { scheduleInput } from "./schedule-input";
 import { TARGETS_ERROR, targetsInput } from "./targets";
 
 const fail = (error: string): Result => ({ ok: false, error });
@@ -98,10 +99,7 @@ export async function markSeen(list: "coach" | "clients") {
 
 const assignment = z.object({
   planId: z.uuid(), clientIds: z.array(z.string().max(100)).min(1).max(100), note: z.string().trim().max(500),
-  schedule: z.object({
-    days: z.array(z.number().int().min(1).max(7)).min(1).max(7), weeks: z.number().int().min(1).max(MAX_WEEKS),
-    startsOn: z.string().refine((d) => isDay(d) && Math.abs(Date.parse(d) - Date.now()) < 400 * 864e5),
-  }).nullable(),
+  schedule: scheduleInput,
 });
 /** Copies one of the coach's routines to clients, for certain days and weeks if wanted. Sending it again updates their copies. */
 export async function assignRoutine(input: z.input<typeof assignment>): Promise<Result> {
@@ -113,7 +111,7 @@ export async function assignRoutine(input: z.input<typeof assignment>): Promise<
   if (!source?.exercises.length) return fail("Pick one of your routines.");
   const values = {
     name: source.name, coachId: user.id, coachNote: note || null, sentAt: new Date(), updatedAt: new Date(),
-    days: schedule && [...new Set(schedule.days)].sort(), weeks: schedule && schedule.weeks, startsOn: schedule && schedule.startsOn,
+    days: schedule && schedule.days, weeks: schedule && schedule.weeks, startsOn: schedule && schedule.startsOn,
   };
   // Everyone gets it or nobody does.
   const problem = await db.transaction(async (tx) => {

@@ -58,7 +58,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
           const items = itemsFor(p, week, i + 1), done = at?.done.has(`${week}-${i + 1}`);
           return (
             <li key={d.name} className="panel p-5">
-              <div className="flex items-center justify-between gap-3"><h2>Day {i + 1}: {d.name}</h2>{done && <span className="grid size-7 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-4" weight={3.2} /><span className="sr-only">Done</span></span>}</div>
+              <div className="flex items-center justify-between gap-3"><h2><Link href={`/programs/${p.id}/day?week=${week}&day=${i + 1}`} className="inline-flex min-h-11 items-center gap-1 hover:underline">Day {i + 1}: {d.name}<Icon name="next" className="size-5 text-muted" /></Link></h2>{done && <span className="grid size-7 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-4" weight={3.2} /><span className="sr-only">Done</span></span>}</div>
               <ul className="mt-4 flex flex-col gap-3">
                 {items.map((e) => (
                   <li key={e.slug}><Link href={`/exercises/${e.slug}`} className="flex items-center gap-3 hover:underline"><Thumb exercise={summaryOf(e.slug)} className="size-11" /><span className="flex-1 font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="tabular-nums text-muted">{e.sets} × {e.reps}</span></Link></li>

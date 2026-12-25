@@ -64,3 +64,4 @@ export async function getWorkoutLines(ids: string[]) {
   }));
 }
 export const getPlanTimes = async (_: string, ids: string[]) => Object.fromEntries(ids.map((id) => [id, done().filter((w) => w.planId === id).map((w) => w.startedAt)]));
+export const getLogTotals = async (_: string) => ({ n: done().length, last: done().map((w) => w.startedAt).sort((a, b) => +b - +a)[0] ?? null });

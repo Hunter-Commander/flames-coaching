@@ -3,7 +3,7 @@ import { getProgram, itemsFor } from "@/lib/programs";
 import { macrosFor, type Macros, type Target, type Meal, type MealItem } from "@/lib/food";
 import { getUsdaFood } from "@/lib/foods";
 import { weekdayOf } from "@/lib/schedule";
-import { addDays } from "@/lib/stats";
+import { addDays, weekStart } from "@/lib/stats";
 import { templates } from "@/lib/templates";
 export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number };
 export type Plan = { id: string; name: string; exercises: Item[]; coachId?: string | null; coachNote?: string | null; sourceId?: string | null; sentAt?: Date | null; days?: number[] | null; weeks?: number | null; startsOn?: string | null };
@@ -26,7 +26,7 @@ const FOODS = {
   oats: named("Oats, dry"), milk: named("Whole milk"), banana: named("Banana"), chicken: named("Chicken breast, cooked"), rice: named("White rice, cooked"), oil: named("Olive oil"),
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
-const KEY = "barload-preview-8";
+const KEY = "barload-preview-9";
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
@@ -87,6 +87,8 @@ function seed(): State {
   });
   const base = planFrom(templates[2]);
   plans.unshift({ ...base, name: "Pull-up builder", coachId: "maya", coachNote: "Slow on the way down, about three seconds. Stop two reps before failure.", sourceId: "maya-1", sentAt: hours(4), days: [weekdayOf(day0), weekdayOf(addDays(day0, 3))].sort(), weeks: 6, startsOn: day0 });
+  const monday = weekStart(day0);
+  Object.assign(plans[1], { days: [1, 4], weeks: 6, startsOn: monday }); Object.assign(plans[2], { days: [2, 6], weeks: 6, startsOn: monday });
   const push = plans[1];
   const jonas: SampleClient = { id: "jonas", name: "Jonas", since: hours(24 * 60), shareFood: true, shareWeight: true, target: { kcal: 2300, protein: 160, carbs: 230, fat: 75, coachId: null, setAt: hours(24 * 12) }, plans: [{ ...push, id: uid(), coachId: "sample", sourceId: push.id, coachNote: "Add 2.5 kg once every set feels easy.", sentAt: hours(24 * 9), days: [weekdayOf(addDays(day0, -2)), weekdayOf(addDays(day0, 1))].sort(), weeks: 8, startsOn: addDays(day0, -9) }],
     weights: [88.4, 88.1, 87.9, 87.2, 87.3, 86.8].map((weight, i) => ({ id: uid(), day: addDays(day0, (i - 5) * 7), weight })),

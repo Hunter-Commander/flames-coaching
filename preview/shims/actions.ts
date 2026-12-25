@@ -9,13 +9,14 @@ const to = (path: string) => { persist(); go(path); };
 
 export async function savePlan(id: string | null, input: any) {
   if (!input.name.trim()) return fail("Give the routine a name.");
-  const next = { id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ ...i, id: uid() })) };
+  const old = state.plans.find((p) => p.id === id), when = old?.coachId ? {} : { days: input.schedule?.days ?? null, weeks: input.schedule?.weeks ?? null, startsOn: input.schedule?.startsOn ?? null };
+  const next = { ...old, ...when, id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ ...i, id: uid() })) };
   state.plans = [next, ...state.plans.filter((p) => p.id !== id)];
-  to("/today");
+  to("/plans");
   return { ok: true as const };
 }
 export async function addTemplate(id: string) { state.plans.unshift(planFrom(templates.find((t) => t.id === id)!)); persist(); refresh(); }
-export async function deletePlan(id: string) { state.plans = state.plans.filter((p) => p.id !== id); to("/today"); }
+export async function deletePlan(id: string) { state.plans = state.plans.filter((p) => p.id !== id); to("/plans"); }
 async function create(items: Omit<Item, "id">[], values: Partial<Workout> & { name: string }) {
   const active = await getActiveWorkout("");
   if (active) return go(`/workout/${active.id}`);
@@ -33,6 +34,10 @@ async function create(items: Omit<Item, "id">[], values: Partial<Workout> & { na
 export async function startWorkout(planId: string | null) {
   const plan = planId ? await getPlan("", planId) : undefined;
   await create(plan?.exercises ?? [], { planId: plan?.id, name: plan?.name ?? "Open workout" });
+}
+export async function startProgramDayAt(week: number, day: number) {
+  const run = state.run!, program = getProgram(run.programId)!;
+  await create(itemsFor(program, week, day), { name: program.days[day - 1].name, runId: run.id, programWeek: week, programDay: day });
 }
 export async function startProgramDay() {
   const run = await getActiveRun(""), program = run && getProgram(run.programId);

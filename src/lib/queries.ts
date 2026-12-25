@@ -44,6 +44,12 @@ export function getHistory(userId: string, opts: { since?: Date; limit?: number;
     .groupBy(workout.id).orderBy(desc(workout.startedAt)).limit(opts.limit ?? 100).offset(opts.offset ?? 0);
 }
 
+/** How many workouts are finished, and when the latest was. */
+export async function getLogTotals(userId: string) {
+  const [row] = await db.select({ n: count(), last: max(workout.startedAt) }).from(workout).where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt)));
+  return row;
+}
+
 export type LastSets = Record<string, { weight: number; reps: number }[]>;
 
 /** What this person lifted the last time they did each exercise. */

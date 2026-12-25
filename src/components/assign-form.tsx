@@ -3,10 +3,10 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { assignRoutine } from "@/lib/coach-actions";
 import type { Person } from "@/lib/coaching";
-import { parseNumber } from "@/lib/food";
-import { dayNames, lastDay, MAX_WEEKS, plural, scheduleOf, shortDay, WEEKDAYS } from "@/lib/schedule";
+import { scheduleOf } from "@/lib/schedule";
 import { Avatar } from "./avatar";
 import { Icon } from "./icon";
+import { readSchedule, ScheduleFields, scheduleText, WEEKS_ERROR } from "./schedule-fields";
 
 type Copy = { clientId: string; sourceId: string; note: string | null; days: number[] | null; weeks: number | null; startsOn: string | null };
 type Props = { clients: Person[]; routines: { id: string; name: string; detail: string }[]; copies: Copy[]; today: string; client?: string; routine?: string };
@@ -14,33 +14,30 @@ const names = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join("
 
 export function AssignForm({ clients, routines, copies, today, client, routine }: Props) {
   // Opened from a routine that was already sent: start from what that client has.
-  const old = copies.find((c) => c.clientId === client && c.sourceId === routine), plan = old && scheduleOf(old);
+  const old = copies.find((c) => c.clientId === client && c.sourceId === routine);
   const [pick, setPick] = useState(routine ?? "");
   const [who, setWho] = useState<string[]>(client ? [client] : []);
-  const [days, setDays] = useState<number[]>(plan?.days ?? []);
-  const [weeks, setWeeks] = useState(String(plan?.weeks ?? 4));
-  const [start, setStart] = useState(plan?.startsOn ?? today);
+  const [when, setWhen] = useState(() => scheduleText(old ? scheduleOf(old) : null, today));
   const [note, setNote] = useState(old?.note ?? "");
   const [error, setError] = useState("");
   const [sent, setSent] = useState("");
   const [busy, begin] = useTransition();
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
-  const n = parseNumber(weeks) ?? 0, okWeeks = Number.isInteger(n) && n >= 1 && n <= MAX_WEEKS;
-  const schedule = days.length && okWeeks && start ? { days: [...days].sort(), weeks: n, startsOn: start } : null;
+  const schedule = readSchedule(when);
   const have = clients.filter((c) => who.includes(c.id) && copies.some((x) => x.clientId === c.id && x.sourceId === pick));
 
   if (sent) return (
     <section className="panel flex flex-col gap-4 p-5 sm:p-6">
       <p role="status" className="flex items-start gap-3 text-lg font-semibold"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-5" weight={3} /></span>{sent}</p>
       <Link href={client ? `/coach/clients/${client}` : "/coach/clients"} className="btn-light">{client ? `Back to ${clients.find((c) => c.id === client)?.name}` : "Back to clients"}</Link>
-      <button className="btn-quiet" onClick={() => { setSent(""); setPick(""); setDays([]); setNote(""); setStart(today); }}>Assign another routine</button>
+      <button className="btn-quiet" onClick={() => { setSent(""); setPick(""); setWhen(scheduleText(null, today)); setNote(""); }}>Assign another routine</button>
     </section>
   );
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => {
       e.preventDefault();
       if (!who.length) return setError("Pick at least one client.");
-      if (days.length && !schedule) return setError(`Enter a start day and a number of weeks from 1 to ${MAX_WEEKS}.`);
+      if (when.days.length && !schedule) return setError(WEEKS_ERROR);
       setError("");
       begin(async () => {
         const r = await assignRoutine({ planId: pick, clientIds: who, note, schedule }).catch(() => ({ ok: false as const, error: "Couldn't send. Check your connection and try again." }));
@@ -72,21 +69,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
         </ul>
         {have.length > 0 && <p className="mt-3 text-sm text-muted">{names(have.map((c) => c.name))} already {have.length === 1 ? "has" : "have"} this routine. Sending it replaces their copy, note and planned days.</p>}
       </fieldset>
-      <section aria-label="Days and weeks" className="panel flex flex-col gap-4 p-5 sm:p-6">
-        <div><h2>Days and weeks</h2><p className="mt-1 text-muted">Leave the days empty to let them do it whenever they like.</p></div>
-        <div role="group" aria-label="Days" className="grid grid-cols-7 gap-1">
-          {WEEKDAYS.map((d, i) => <button key={d} type="button" aria-pressed={days.includes(i + 1)} onClick={() => setDays(toggle(days, i + 1))} className="chip w-full justify-center !bg-raised !px-0 text-sm aria-pressed:!bg-ink">{d}</button>)}
-        </div>
-        {days.length > 0 && (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="flex min-w-0 flex-col gap-1.5">Number of weeks<input className="field" inputMode="numeric" maxLength={2} value={weeks} onChange={(e) => setWeeks(e.target.value.replace(/\D/g, ""))} /></label>
-              <label className="flex min-w-0 flex-col gap-1.5">Starts<input className="field min-w-0 !px-3" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-            </div>
-            <p aria-live="polite" className="rounded-xl bg-raised px-4 py-3">{schedule ? `${dayNames(days)} for ${plural(n, "week")}: ${plural(n * days.length, "session")}, ending ${shortDay(lastDay(schedule))}.` : `Enter a start day and 1 to ${MAX_WEEKS} weeks.`}</p>
-          </>
-        )}
-      </section>
+      <ScheduleFields value={when} onChange={setWhen} hint="Leave the days empty to let them do it whenever they like." />
       <section className="panel p-5 sm:p-6">
         <label className="flex flex-col gap-2"><span className="text-xl font-semibold">Note</span>
           <textarea className="field min-h-24 py-3" maxLength={500} placeholder="Optional. Leave two reps in the tank on every set" value={note} onChange={(e) => setNote(e.target.value)} />

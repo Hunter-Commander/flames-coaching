@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Icon } from "@/components/icon";
+import { ScheduleLine } from "@/components/schedule-line";
+import { Submit } from "@/components/submit";
+import { WorkoutPreview } from "@/components/workout-preview";
+import { startWorkout } from "@/lib/actions";
+import { requireUser } from "@/lib/auth";
+import { getMyCoach, getProfile } from "@/lib/coach-queries";
+import { dayKey, getActiveWorkout, getPlan, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { scheduleOf } from "@/lib/schedule";
+
+export const metadata = { title: "View workout" };
+
+export default async function View({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser(), plan = await getPlan(user.id, (await params).id);
+  if (!plan) notFound();
+  const [active, coach, profile, times, tz] = await Promise.all([getActiveWorkout(user.id), getMyCoach(user.id), getProfile(user.id), getPlanTimes(user.id, [plan.id]), getTimeZone()]);
+  const from = coach && plan.coachId === coach.id ? coach.name : null, schedule = scheduleOf(plan);
+  return (
+    <>
+      <div><Link href="/today" className="text-muted hover:underline">Workout</Link><h1 className="break-words">{plan.name}</h1>{from && <p className="mt-1 text-muted">From {from}</p>}</div>
+      {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-5">{plan.coachNote}</p>}
+      {schedule && <div className="panel p-5"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}
+      {active ? <Link href={`/workout/${active.id}`} className="btn-light">Continue {active.name}</Link>
+        : <form action={startWorkout.bind(null, plan.id)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>}
+      <WorkoutPreview items={plan.exercises} />
+      <div className="flex flex-col gap-3 sm:flex-row"><Link href={`/plans/${plan.id}`} className="btn-quiet"><Icon name="edit" className="size-5" />Edit</Link>
+        {profile.coaching && <Link href={`/coach/assign?routine=${plan.id}`} className="btn-quiet">Assign to clients</Link>}</div>
+    </>
+  );
+}

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { dayKey, formatDate, getHistory, getTimeZone, getWorkoutLines } from "@/lib/queries";
 import { addDays, weekStart, weekStreak } from "@/lib/stats";
 
-export const metadata = { title: "History" };
+export const metadata = { title: "Workout logs" };
 const PAGE = 50, WEEKS = 16;
 
 export default async function History({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
@@ -28,7 +28,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
   }
   return (
     <>
-      <div><Link href="/progress" className="text-muted hover:underline">Progress</Link><h1>All workouts</h1></div>
+      <div><Link href="/today" className="text-muted hover:underline">Workout</Link><h1>Workout logs</h1></div>
       {!rows.length && <p className="panel p-6 text-muted">{page > 1 ? "Nothing older than this." : <>No finished workouts yet. <Link className="link" href="/today">Start one</Link>.</>}</p>}
       {page === 1 && rows.length > 0 && (
         <section className="panel p-5 sm:p-6">
