@@ -6,6 +6,7 @@ import { BarcodeScanner } from "./barcode-scanner";
 import { AmountField, MacroInputs, MacroLine, noMacros, readMacros } from "./food-fields";
 import { Icon } from "./icon";
 import { Sheet } from "./sheet";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs";
 
 export type Recent = Macros & { id: string; foodKey: string | null; name: string; amount: number; unit: string; food?: Food };
 export type Saved = { id: string; name: string; items: MealItem[] };
@@ -85,8 +86,9 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
             <button className="btn-quiet !min-h-11" onClick={() => { setNote(null); setView({ type: "quick" }); }}>Quick add</button>
             <button className="btn-quiet !min-h-11" onClick={() => { setNote(null); setView({ type: "new" }); }}>New food</button>
           </div>
-          {!query && <div className="flex gap-2 pb-2" role="group" aria-label="Show">{(Object.keys(lists) as (keyof typeof lists)[]).map((l) => <button key={l} className="chip !bg-raised aria-pressed:!bg-ink" aria-pressed={list === l} onClick={() => setList(l)}>{lists[l]}</button>)}</div>}
-          <div className="-mx-4 flex-1 overflow-y-auto">
+          <Tabs value={list} onValueChange={setList} className="flex min-h-0 flex-1 flex-col">
+          {!query && <TabsList label="Show" className="mb-2">{(Object.keys(lists) as (keyof typeof lists)[]).map((l) => <TabsTab key={l} value={l}>{lists[l]}</TabsTab>)}</TabsList>}
+          <TabsPanel value={list} className="-mx-4 flex-1 overflow-y-auto">
             {query ? (
               <>
                 {failed && <p role="alert" className="p-4 text-danger">Search isn&apos;t responding. Check your connection and type again.</p>}
@@ -114,7 +116,8 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
               ))}</ul> : <p className="p-4 text-muted">No saved meals yet. Log a meal, then open its menu and choose “Save as a meal to reuse”.</p>
             ) : own.length ? <ul className="divide-y divide-line">{own.map((f) => <FoodRow key={f.key} food={f} onClick={() => setView({ type: "food", food: f })} />)}</ul>
               : <p className="p-4 text-muted">Add packaged foods or recipes with New food, using the numbers on the label.</p>}
-          </div>
+          </TabsPanel>
+          </Tabs>
         </>
       )}
     </Sheet>

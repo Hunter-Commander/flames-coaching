@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./icon";
+import { LinkTabs } from "./tabs";
 
 type Props = { active: { id: string; name: string; startedAt: number } | null };
 const tabs: [string, string, IconName][] = [["/today", "Workout", "exercises"], ["/food", "Food", "food"], ["/progress", "Progress", "chart"]];
@@ -12,27 +13,13 @@ export function Nav({ active }: Props) {
   // While logging, the whole screen belongs to the workout.
   if (active && path === `/workout/${active.id}`) return null;
 
-  const tab = ([href, label, icon]: (typeof tabs)[number]) => {
-    const on = path.startsWith(href) || (href === "/today" && ["/plans", "/programs", "/history", "/exercises"].some((p) => path.startsWith(p)));
-    return (
-      <li key={href} className="flex-1 sm:flex-none">
-        <Link href={href} aria-current={on ? "page" : undefined}
-          className={`flex h-16 flex-col items-center justify-center gap-1 text-[13px] font-medium leading-none transition-colors sm:h-11 sm:rounded-full sm:px-4 sm:text-base ${on ? "text-ink sm:bg-raised" : "text-muted hover:text-ink"}`}>
-          <Icon name={icon} className="size-6 sm:hidden" weight={on ? 2.6 : 1.9} />
-          {label}
-        </Link>
-      </li>
-    );
-  };
+  const on = (href: string) => path.startsWith(href) || (href === "/today" && ["/plans", "/programs", "/history", "/exercises"].some((p) => path.startsWith(p)));
+  const away = active && path !== "/today";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 sm:static">
-      {active && path !== "/today" && <Resume {...active} />}
-      <nav aria-label="Main" className="border-t border-line bg-bg/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:border-0 sm:bg-transparent sm:backdrop-blur-none">
-        <ul className="flex items-center px-1 sm:gap-1 sm:px-0">
-          {tabs.map(tab)}
-          {active && path !== "/today" && <li className="ml-3 hidden sm:block"><Link href={`/workout/${active.id}`} className="btn-blue !min-h-11 !rounded-full !px-4"><Icon name="play" className="size-4" />Continue workout</Link></li>}
-        </ul>
-      </nav>
+    <div className="fixed inset-x-0 bottom-0 z-20 bg-linear-to-t from-bg from-40% px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:items-center sm:gap-3 sm:bg-none sm:p-0">
+      {away && <Resume {...active} />}
+      <LinkTabs label="Main" className="shadow-2xl ring-1 ring-line sm:shadow-none" items={tabs.map(([href, label, icon]) => ({ href, label, icon, on: on(href) }))} />
+      {away && <Link href={`/workout/${active.id}`} className="btn-blue !hidden !min-h-11 !rounded-full !px-4 sm:!inline-flex"><Icon name="play" className="size-4" />Continue workout</Link>}
     </div>
   );
 }
@@ -45,7 +32,7 @@ function Resume({ id, name, startedAt }: { id: string; name: string; startedAt: 
     return () => clearInterval(t);
   }, []);
   return (
-    <Link href={`/workout/${id}`} className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-white shadow-2xl sm:hidden">
+    <Link href={`/workout/${id}`} className="mb-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-white shadow-2xl sm:hidden">
       <span className="truncate font-semibold">{name}</span>
       <span className="flex shrink-0 items-center gap-1 tabular-nums">{now ? `${Math.max(0, Math.floor((now - startedAt) / 60000))} min` : ""}<Icon name="next" className="size-5" /></span>
     </Link>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs";
 
 export type Week = { label: string; minutes: number; volume: number; sets: number };
 const metrics = { minutes: "Time", volume: "Volume", sets: "Sets" } as const;
@@ -24,14 +25,12 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
   const shown = active ?? weeks.length - 1;
   const tick = (v: number) => (v >= 10000 ? `${v / 1000}K` : v.toLocaleString("en")) + (metric === "minutes" && v ? " h" : "");
   return (
-    <div>
+    <Tabs value={metric} onValueChange={setMetric}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p aria-live="polite"><strong className="figure text-xl">{read(weeks[shown][metric])}</strong> <span className="text-muted">{shown === weeks.length - 1 ? "this week" : `week of ${weeks[shown].label}`}</span></p>
-        <div className="flex rounded-xl bg-raised p-1" role="group" aria-label="Show">
-          {(Object.keys(metrics) as (keyof typeof metrics)[]).map((m) => <button key={m} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-muted transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-bg" aria-pressed={m === metric} onClick={() => setMetric(m)}>{metrics[m]}</button>)}
-        </div>
+        <TabsList label="Show">{(Object.keys(metrics) as (keyof typeof metrics)[]).map((m) => <TabsTab key={m} value={m}>{metrics[m]}</TabsTab>)}</TabsList>
       </div>
-      <div ref={box} className="mt-3">
+      <TabsPanel value={metric} ref={box} className="mt-3">
         <svg width="100%" height={H} role="group" aria-label={`${metrics[metric]} per week, last ${weeks.length} weeks`} onPointerLeave={() => setActive(null)}>
           {[0, step, max].map((v) => <g key={v}><line x1={L} x2={width} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--muted)">{tick(v)}</text></g>)}
           {weeks.map((w, i) => {
@@ -45,7 +44,7 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
             );
           })}
         </svg>
-      </div>
-    </div>
+      </TabsPanel>
+    </Tabs>
   );
 }

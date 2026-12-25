@@ -17,6 +17,7 @@
     "preview": "node preview/build.mjs"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
