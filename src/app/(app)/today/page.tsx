@@ -94,15 +94,16 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
     const now = weekStart(today), asked = q.week && isDay(q.week) ? weekStart(q.week) : now;
     const monday = asked < first ? first : asked > last ? last : asked;
     // Week 1 is the week the first planned routine starts.
-    const number = Math.round((Date.parse(monday) - Date.parse(first)) / 6048e5) + 1;
+    const number = (start: string) => Math.round((Date.parse(start) - Date.parse(first)) / 6048e5) + 1;
     const near = monday === now ? "This week" : monday === addDays(now, 7) ? "Next week" : monday === addDays(now, -7) ? "Last week" : "";
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
     const link = (d: string) => `/today?split=week&week=${d}`;
     const long = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
+    const weekday = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
     const on = (day: string) => dated.filter((p) => isPlanned(p.schedule, day)), first7 = days.findIndex((d) => on(d).length);
     const start = asDay(days.length) ?? Math.max(0, days.includes(today) ? days.indexOf(today) : first7);
     return (
-      <WeekDeck key={`${monday}-${start}`} title={`Week ${number}`} text={near} start={start}
+      <WeekDeck key={`${monday}-${start}`} title={`Week ${number(monday)}`} text={near} start={start}
         back={monday > first ? link(addDays(monday, -7)) : null} next={monday < last ? link(addDays(monday, 7)) : null}
         days={days.map((day, i) => {
           const list = on(day), done = list.every((p) => dayState(p.schedule, trained(p.id), day, today) === "done");
@@ -111,11 +112,11 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         slides={days.map((day) => {
           const list = on(day), ahead = list.length ? undefined : Array.from({ length: 14 }, (_, i) => addDays(day, i + 1)).find((d) => on(d).length);
           if (!list.length) return (
-            <div className="flex min-h-52 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="poster text-6xl">Rest day</h3>
-              {ahead && <p className="text-muted">Next up: {on(ahead)[0].name} on {long(ahead)}</p>}</div>
+            <div className="flex min-h-52 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{weekday(day)}{day === today && ", today"}</p><h3 className="poster text-6xl">Rest day</h3>
+              {ahead && <p className="text-muted">Next up: {on(ahead)[0].name} on {weekday(ahead)}{ahead > days[6] && `, week ${number(weekStart(ahead))}`}</p>}</div>
           );
           const cards = list.map((p) => (
-            <SplitCard key={p.id} flat day={long(day)} name={p.name} items={p.exercises} view={`/plans/${p.id}/view?on=${day}`} start={active ? null : startWorkout.bind(null, p.id)}
+            <SplitCard key={p.id} flat day={weekday(day)} name={p.name} items={p.exercises} view={`/plans/${p.id}/view?on=${day}`} start={active ? null : startWorkout.bind(null, p.id)}
               state={dayState(p.schedule, trained(p.id), day, today) ?? (day === today ? "today" : null)}
               detail={[from(p), `${p.schedule.weeks}-week plan`].filter(Boolean).join(", ")} />
           ));
