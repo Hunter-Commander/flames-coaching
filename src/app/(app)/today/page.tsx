@@ -43,7 +43,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <h1>Workout</h1>
+      <h1 className="-mb-3 sm:mb-0">Workout</h1>
 
       {active && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-accent p-5">
@@ -52,7 +52,8 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         </section>
       )}
 
-      <section aria-label="Your split" className="flex flex-col gap-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
+      <section aria-label="Your split" className="flex min-w-0 flex-col gap-3 sm:gap-4">
         {splits.length > 1 && <div className="chips" role="group" aria-label="Split">{splits.map(([s, label]) => <Link key={s} scroll={false} href={`/today?split=${s}`} className="chip" aria-current={s === split}>{label}</Link>)}</div>}
         {split === "week" ? week() : split === "program" ? programWeek() : split === "any" ? (
           <>
@@ -71,12 +72,13 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       </section>
 
       <nav aria-label="More for workouts">
-        <ul className="panel divide-y divide-line overflow-hidden">
-          <More href="/history" icon="history" title="Workout logs" text={totals.last ? `${plural(totals.n, "workout")}, last on ${formatDate(totals.last, tz)}` : "Nothing logged yet"} />
-          <More href="/exercises" icon="exercises" title="Exercise library" text={`${exercises.length} exercises by muscle and equipment`} />
-          <More href="/plans" icon="edit" title="Workout builder" text={plans.length ? `${plural(plans.length, "routine")}. Make, edit and plan them` : "Make your own workouts and pick their days"} />
+        <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-1">
+          <More href="/history" icon="history" title="Workout logs" short={`${totals.n} logged`} text={totals.last ? `${plural(totals.n, "workout")}, last on ${formatDate(totals.last, tz)}` : "Nothing logged yet"} />
+          <More href="/exercises" icon="exercises" title="Exercise library" short={`${exercises.length} moves`} text={`${exercises.length} exercises by muscle and equipment`} />
+          <More href="/plans" icon="edit" title="Workout builder" short={plural(plans.length, "routine")} text={plans.length ? `${plural(plans.length, "routine")}. Make, edit and plan them` : "Make your own workouts and pick their days"} />
         </ul>
       </nav>
+      </div>
     </>
   );
 
@@ -100,7 +102,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         slides={days.map((day) => {
           const list = on(day), ahead = list.length ? undefined : Array.from({ length: 14 }, (_, i) => addDays(day, i + 1)).find((d) => on(d).length);
           if (!list.length) return (
-            <div className="flex h-full min-h-60 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="text-2xl font-semibold">Rest day</h3>
+            <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="text-2xl font-semibold">Rest day</h3>
               {ahead && <p className="text-muted">Next up: {on(ahead)[0].name} on {long(ahead)}</p>}</div>
           );
           return <div className="flex h-full flex-col gap-6 divide-y divide-line [&>*+*]:pt-6">{list.map((p) => (
@@ -134,10 +136,12 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
   }
 }
 
-function More({ href, icon, title, text }: { href: string; icon: IconName; title: string; text: string }) {
+/** A tile on a phone, a row with more detail beside the split on a wide screen. */
+function More({ href, icon, title, text, short }: { href: string; icon: IconName; title: string; text: string; short: string }) {
   return (
-    <li><Link href={href} className="flex items-center gap-4 p-4 transition hover:bg-raised sm:px-5">
-      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-raised"><Icon name={icon} /></span>
-      <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{title}</span><span className="text-sm text-muted">{text}</span></span><Icon name="next" className="size-5 text-muted" /></Link></li>
+    <li><Link href={href} className="panel flex h-full flex-col items-center gap-1 px-1.5 py-3 text-center transition hover:bg-raised active:scale-[0.98] lg:flex-row lg:gap-4 lg:p-4 lg:text-left">
+      <Icon name={icon} className="size-6 text-link" />
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-tight lg:text-lg">{title}</span><span className="mt-0.5 block text-[13px] text-muted lg:hidden">{short}</span><span className="hidden text-sm text-muted lg:block">{text}</span></span>
+      <Icon name="next" className="hidden size-5 text-muted lg:block" /></Link></li>
   );
 }

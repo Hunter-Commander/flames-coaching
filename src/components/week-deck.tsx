@@ -56,11 +56,11 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
   }
 
   const arrow = (href: string | null, label: string, icon: "back" | "next") => (href
-    ? <Link href={href} scroll={false} aria-label={label} className="grid size-11 place-items-center rounded-full bg-raised transition hover:brightness-125 active:scale-95"><Icon name={icon} className="size-5" /></Link>
+    ? <Link href={href} scroll={false} aria-label={label} className="grid size-11 place-items-center rounded-full text-muted transition hover:bg-raised hover:text-ink active:scale-95"><Icon name={icon} className="size-5" /></Link>
     : <span className="size-11" />);
   const edge = (label: string) => <div className="grid w-full shrink-0 snap-center snap-always place-items-center p-5" inert><span className="text-muted">{label}</span></div>;
   const beside = (i: number, side: "left" | "right") => {
-    const d = days[i], href = side === "left" ? before : after, look = `flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-2 text-sm transition hover:bg-raised ${side === "right" ? "justify-end text-right" : "text-left"}`;
+    const d = days[i], href = side === "left" ? before : after, look = `flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1.5 py-1 text-sm leading-tight transition hover:bg-raised ${side === "right" ? "justify-end text-right" : "text-left"}`;
     const inner = (top: string, bottom: string) => (
       <>
         {side === "left" && <Icon name="back" className="size-4 text-muted" />}
@@ -74,24 +74,24 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
 
   return (
     <div className="panel overflow-hidden">
-      <div className="flex items-center justify-between gap-3 p-3 pb-2">{arrow(back, "Week before", "back")}<div className="text-center"><h2>{title}</h2><p className="text-sm text-muted">{text}</p></div>{arrow(next, "Week after", "next")}</div>
-      <div role="group" aria-label="Days" className="grid gap-1 border-b border-line px-3 pb-3" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+      <div className="flex items-center justify-between gap-2 p-1.5">{arrow(back, "Week before", "back")}<div className="flex flex-wrap items-baseline justify-center gap-x-2 text-center"><h2 className="!text-lg">{title}</h2><p className="text-sm text-muted">{text}</p></div>{arrow(next, "Week after", "next")}</div>
+      <div role="group" aria-label="Days" className="grid gap-1 border-b border-line px-2 pb-2" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}
-            className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl text-sm transition-colors ${i === at ? "bg-ink font-semibold text-bg" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>
+            className={`flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-sm transition-colors ${i === at ? "bg-ink font-semibold text-bg" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>
             <span>{d.short}</span>
-            {d.state === "done" ? <span className="grid size-6 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-4" weight={3.2} /></span>
-              : <span className="grid size-6 place-items-center"><span className={d.state === "planned" ? "size-3 rounded-full bg-(--mark)" : "h-0.5 w-2.5 rounded-full bg-muted/50"} /></span>}
+            {d.state === "done" ? <span className="grid size-5 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-3.5" weight={3.2} /></span>
+              : <span className="grid size-5 place-items-center"><span className={d.state === "planned" ? "size-2.5 rounded-full bg-(--mark)" : "h-0.5 w-2.5 rounded-full bg-muted/50"} /></span>}
           </button>
         ))}
       </div>
       <p className="sr-only" role="status">{days[at].label}, {days[at].plan}</p>
       <div ref={deck} onScroll={moved} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck">
         {before && edge("Week before")}
-        {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-5" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
+        {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 sm:p-6" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
         {after && edge("Week after")}
       </div>
-      <div className="flex items-stretch gap-2 border-t border-line p-2">{beside(at - 1, "left")}{beside(at + 1, "right")}</div>
+      <div className="flex items-stretch gap-2 border-t border-line p-1.5">{beside(at - 1, "left")}{beside(at + 1, "right")}</div>
     </div>
   );
 }
