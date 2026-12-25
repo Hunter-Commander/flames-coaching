@@ -1,11 +1,12 @@
 import { AccountForms } from "@/components/account";
 import { Credit } from "@/components/credit";
 import { SettingsTop } from "@/components/settings-parts";
-import { requireUser } from "@/lib/auth";
+import { getSignInMethods, requireUser } from "@/lib/auth";
 
 export const metadata = { title: "Settings" };
 
-export default async function Settings() {
+export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requireUser();
-  return <><h1>Settings</h1><SettingsTop user={user} /><AccountForms /><Credit /></>;
+  const [methods, { error }] = await Promise.all([getSignInMethods(user.id), searchParams]);
+  return <><h1>Settings</h1><SettingsTop user={user} /><AccountForms methods={methods} problem={error} /><Credit /></>;
 }

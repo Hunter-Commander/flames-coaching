@@ -70,13 +70,16 @@
   ::selection { background: var(--accent); color: var(--on-accent); }
 }
 @layer components {
-  .btn-light, .btn-primary, .btn-quiet, .btn-text, .btn-danger { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
+  .btn-light, .btn-primary, .btn-quiet, .btn-text, .btn-danger, .btn-google { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
   .btn-danger { @apply bg-danger text-bg hover:brightness-110; }
   .btn-light { @apply bg-ink text-bg hover:bg-white/85; }
   .btn-primary, .lead { @apply bg-accent text-on-accent; box-shadow: 0 10px 24px -10px rgb(255 255 255 / 0.28); }
   .btn-primary { @apply hover:bg-white/88; }
   .lead .btn-light { @apply bg-bg text-ink hover:bg-surface; }
   .btn-light { box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.6); }
+  /* Google's dark button colours. */
+  .btn-google { background: #131314; border: 1px solid #8e918f; color: #e3e3e3; }
+  .btn-google:hover { background: #1f1f20; }
   .btn-quiet { @apply bg-raised hover:bg-pill; box-shadow: var(--edge); }
   .btn-text { @apply px-3 text-muted hover:text-ink; }
   .field { @apply min-h-12 w-full rounded-xl border border-line bg-sunken px-4 text-base shadow-[inset_0_2px_6px_rgb(0_0_0/0.4)] placeholder:text-muted focus:border-ink focus:outline-none; }

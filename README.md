@@ -22,6 +22,22 @@ It is a second Vercel project made from the same repository. Deploy Barload firs
 3. Add three environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET` with the same values as Barload, and `BARLOAD_URL` with Barload's address, such as `https://barload.vercel.app`.
 4. Deploy. Invite links made here open at `BARLOAD_URL`, so change it if Barload moves to another domain.
 
+### Google sign-in
+
+Optional. The Google button appears once both keys are set, and both apps can share one pair.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and open **Google Auth Platform**. Fill in the app name and contact email, and choose **External** as the audience.
+2. Under **Clients**, create an OAuth client of type **Web application**.
+3. Add one **Authorized redirect URI** per app address, exactly as people open it:
+   - `https://<barload address>/api/auth/callback/google`
+   - `https://<coach app address>/api/auth/callback/google`
+   - For your own computer: `http://localhost:3000/api/auth/callback/google` and `http://localhost:3001/api/auth/callback/google`
+4. Add the client's ID and secret to **both** Vercel projects as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy each.
+5. Under **Audience**, publish the app. Until then only the test users you list can sign in with Google.
+
+Vercel preview deployments have changing addresses, which Google refuses, so use email there.
+Someone who already has a password connects Google in Settings. It never joins an existing account by itself, because email addresses aren't checked at sign-up.
+
 ## Run locally
 
 Copy `.env.example` to `.env.local`, fill it in, then:

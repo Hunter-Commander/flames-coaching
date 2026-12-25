@@ -1,6 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -17,10 +18,19 @@ const hosts = [
   ...(process.env.VERCEL ? [] : ["localhost:*"]),
 ].filter((h): h is string => !!h);
 
+const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = process.env;
+/** The Google button only shows once both keys are set. */
+export const googleOn = !!clientId && !!clientSecret;
+
 export const auth = betterAuth({
   baseURL: { allowedHosts: hosts, protocol: process.env.VERCEL ? "https" : "http" },
   database: drizzleAdapter(db, { provider: "pg", schema }),
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  // Emails aren't checked at sign-up, so Google never joins an existing account by itself: whoever made it might not own the
+  // address. People connect it in Settings, signed in with their password.
+  socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret, prompt: "select_account" } } : {},
+  account: { encryptOAuthTokens: true, accountLinking: { disableImplicitLinking: true } },
+  onAPIError: { errorURL: "/sign-in" },
   user: {
     additionalFields: { unit: { type: "string", defaultValue: "kg", input: false } },
     deleteUser: { enabled: true },
@@ -34,6 +44,12 @@ export const getUser = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
   return session ? { ...session.user, unit: (session.user.unit === "lb" ? "lb" : "kg") as Unit } : null;
 });
+
+/** The ways this person can sign in. `google` is the id that disconnecting needs. */
+export async function getSignInMethods(userId: string) {
+  const rows = await db.select({ id: schema.account.id, by: schema.account.providerId }).from(schema.account).where(eq(schema.account.userId, userId));
+  return { password: rows.some((r) => r.by === "credential"), google: rows.find((r) => r.by === "google")?.id ?? null, googleOn };
+}
 
 export async function requireUser() {
   return (await getUser()) ?? redirect("/sign-in");

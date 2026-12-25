@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useReady } from "@/lib/use-ready";
+import { GoogleButton, googleProblem } from "./google";
 
 /** `home` is where people land. `welcome` runs once for a new account; if it fails, `home` has to cope. */
-export function AuthForm({ mode, next, home = "/today", welcome }: { mode: "in" | "up"; next?: string; home?: string; welcome?: () => Promise<void> }) {
-  const [error, setError] = useState("");
+export function AuthForm({ mode, next, home = "/today", welcome, google, problem }: { mode: "in" | "up"; google: boolean; problem?: string; next?: string; home?: string; welcome?: () => Promise<void> }) {
+  const [error, setError] = useState(() => googleProblem(problem));
   const [busy, setBusy] = useState(false);
   const ready = useReady();
   const up = mode === "up";
@@ -33,9 +34,16 @@ export function AuthForm({ mode, next, home = "/today", welcome }: { mode: "in" 
     setBusy(false);
   }
 
+  const query = next ? `?next=${encodeURIComponent(next)}` : "";
   // "post" keeps the password out of the address if the browser ever submits this itself.
   return (
     <form method="post" onSubmit={submit} className="flex flex-col gap-4">
+      {google && (
+        <>
+          <GoogleButton to={next ?? home} back={`/sign-in${query}`} onError={setError} className="!min-h-14 w-full text-lg" />
+          <p className="flex items-center gap-4 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p>
+        </>
+      )}
       {up && (
         <label className="flex flex-col gap-1.5">Name
           <input className="field" name="name" autoComplete="name" required maxLength={80} />
@@ -53,7 +61,7 @@ export function AuthForm({ mode, next, home = "/today", welcome }: { mode: "in" 
       <button className="btn-primary !min-h-14 text-lg" disabled={busy || !ready}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
       <p className="text-muted">
         {up ? "Already have an account? " : "New here? "}
-        <Link className="link" href={`${up ? "/sign-in" : "/sign-up"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}>{up ? "Sign in" : "Create an account"}</Link>
+        <Link className="link" href={`${up ? "/sign-in" : "/sign-up"}${query}`}>{up ? "Sign in" : "Create an account"}</Link>
       </p>
     </form>
   );
