@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { ProgramCard } from "@/components/program-card";
 import { SplitCard } from "@/components/split-card";
 import { Submit } from "@/components/submit";
@@ -8,11 +8,10 @@ import { DayWorkouts } from "@/components/day-workouts";
 import { WeekDeck } from "@/components/week-deck";
 import { requireUser } from "@/lib/auth";
 import { getMyCoach } from "@/lib/coach-queries";
-import { exercises } from "@/lib/exercises";
 import { isDay } from "@/lib/food";
 import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
-import { dayKey, formatDate, getActiveRun, getActiveWorkout, getLogTotals, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
-import { dayState, isPlanned, lastDay, plural, progress, scheduleOf, shortDay, WEEKDAYS } from "@/lib/schedule";
+import { dayKey, formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { dayState, isPlanned, lastDay, progress, scheduleOf, shortDay, WEEKDAYS } from "@/lib/schedule";
 import { addDays, weekStart } from "@/lib/stats";
 import { formatVolume } from "@/lib/units";
 
@@ -21,8 +20,8 @@ type Split = "week" | "program" | "any";
 
 export default async function Workout({ searchParams }: { searchParams: Promise<{ split?: string; week?: string; day?: string }> }) {
   const user = await requireUser(), q = await searchParams;
-  const [plans, active, run, dates, totals, tz, coach] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getTimeZone(), getMyCoach(user.id),
+  const [plans, active, run, dates, tz, coach] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id),
   ]);
   const today = dayKey(new Date(), tz), from = (p: (typeof plans)[number]) => (coach && p.coachId === coach.id ? `From ${coach.name}` : "");
 
@@ -33,14 +32,12 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
   const trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
   const program = run && getProgram(run.programId), at = program && progressOf(program, run.trained);
 
-  const splits: [Split, string][] = [];
-  if (dated.length) splits.push(["week", "My week"]);
-  if (program) splits.push(["program", program.name]);
-  if (loose.length) splits.push(["any", "Any day"]);
+  // The address can ask for one of these. The account page links to the program.
+  const splits: Split[] = [...(dated.length ? ["week" as const] : []), ...(program ? ["program" as const] : []), ...(loose.length ? ["any" as const] : [])];
   /** The day asked for in the address, counted from 0. */
   const asDay = (count: number) => { const n = Number(q.day); return Number.isInteger(n) && n >= 1 && n <= count ? n - 1 : null; };
   const running = dated.some((p) => today >= p.schedule.startsOn && today <= lastDay(p.schedule));
-  const split = splits.find(([s]) => s === q.split)?.[0] ?? (running ? "week" : splits.find(([s]) => s !== "week")?.[0] ?? splits[0]?.[0]);
+  const split = splits.find((s) => s === q.split) ?? (running ? "week" : splits.find((s) => s !== "week") ?? splits[0]);
 
   return (
     <>
@@ -53,9 +50,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         </section>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-6">
-      <section aria-label="Your split" className="flex min-w-0 flex-col gap-3 sm:gap-4">
-        {splits.length > 1 && <div className="chips" role="group" aria-label="Split">{splits.map(([s, label]) => <Link key={s} scroll={false} href={`/today?split=${s}`} className="chip" aria-current={s === split}>{label}</Link>)}</div>}
+      <section aria-label="Your split" className="flex min-w-0 flex-col gap-3 sm:gap-4 lg:max-w-3xl">
         {split === "week" ? week() : split === "program" ? programWeek() : split === "any" ? (
           <>
             <p className="text-muted">Workouts with no set days. Edit one in the workout builder to put it in your week.</p>
@@ -71,15 +66,6 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
           </>
         )}
       </section>
-
-      <nav aria-label="More for workouts">
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface lg:flex lg:flex-col lg:gap-3 lg:divide-y-0 lg:rounded-none lg:bg-transparent">
-          <More href="/history" icon="history" title="Workout logs" short={`${totals.n} logged`} text={totals.last ? `${plural(totals.n, "workout")}, last on ${formatDate(totals.last, tz)}` : "Nothing logged yet"} />
-          <More href="/exercises" icon="exercises" title="Exercise library" short={`${exercises.length} moves`} text={`${exercises.length} exercises by muscle and equipment`} />
-          <More href="/plans" icon="edit" title="Workout builder" short={plural(plans.length, "routine")} text={plans.length ? `${plural(plans.length, "routine")}. Make, edit and plan them` : "Make your own workouts and pick their days"} />
-        </ul>
-      </nav>
-      </div>
     </>
   );
 
@@ -136,15 +122,4 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       </>
     );
   }
-}
-
-/** A slim row on a phone, a card with more detail beside the split on a wide screen. */
-function More({ href, icon, title, text, short }: { href: string; icon: IconName; title: string; text: string; short: string }) {
-  return (
-    <li><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised active:bg-raised lg:gap-4 lg:rounded-2xl lg:bg-surface lg:p-4">
-      <Icon name={icon} className="size-5 shrink-0 text-link lg:size-6" />
-      <span className="min-w-0 flex-1"><span className="block font-semibold leading-tight lg:text-lg">{title}</span><span className="mt-0.5 hidden text-sm text-muted lg:block">{text}</span></span>
-      <span className="shrink-0 text-sm text-muted lg:hidden">{short}</span>
-      <Icon name="next" className="size-4 shrink-0 text-muted lg:size-5" /></Link></li>
-  );
 }

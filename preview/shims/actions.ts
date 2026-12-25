@@ -45,7 +45,7 @@ export async function startProgramDay() {
   const at = progressOf(program, run.trained);
   if (!at.finished) await create(itemsFor(program, at.week, at.day), { name: program.days[at.day - 1].name, runId: run.id, programWeek: at.week, programDay: at.day });
 }
-export async function startProgram(programId: string) { state.run = { id: uid(), programId }; to("/today"); }
+export async function startProgram(programId: string) { state.run = { id: uid(), programId }; to("/today?split=program"); }
 export async function endProgram() { state.run = null; persist(); refresh(); }
 export async function saveNote(slug: string, text: string) { if (text.trim()) state.notes[slug] = text.trim(); else delete state.notes[slug]; persist(); return { ok: true as const }; }
 export async function logBodyWeight(weight: number) {

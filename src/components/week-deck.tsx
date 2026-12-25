@@ -69,18 +69,6 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
 
   const arrow = (href: string | null, label: string, side: "left" | "right") => (href ? <SideButton href={href} scroll={false} label={label} side={side} /> : <span className="size-12" />);
   const edge = (label: string) => <div className="grid w-full shrink-0 snap-center snap-always place-items-center p-5" inert><span className="text-muted">{label}</span></div>;
-  const beside = (i: number, side: "left" | "right") => {
-    const d = days[i], href = side === "left" ? before : after, look = `flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1.5 py-1 text-sm leading-tight transition hover:bg-raised ${side === "right" ? "justify-end text-right" : "text-left"}`;
-    const inner = (top: string, bottom: string) => (
-      <>
-        {side === "left" && <Icon name="back" className="size-4 text-muted" />}
-        <span className="min-w-0"><span className="block text-muted">{top}</span><span className="block truncate font-medium">{bottom}</span></span>
-        {side === "right" && <Icon name="next" className="size-4 text-muted" />}
-      </>
-    );
-    if (d) return <button type="button" className={look} aria-label={`${side === "left" ? "Day before" : "Day after"}: ${d.label}, ${d.plan}`} onClick={() => show(i)}>{inner(d.short, d.plan)}</button>;
-    return href ? <Link href={href} replace scroll={false} className={look}>{inner(side === "left" ? "Week before" : "Week after", "Open")}</Link> : <span className="flex-1" />;
-  };
 
   return (
     <div className="panel overflow-hidden">
@@ -101,7 +89,6 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
         {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 sm:p-6" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
         {after && edge("Week after")}
       </div>
-      <div className="flex items-stretch gap-2 border-t border-line p-1.5">{beside(at - 1, "left")}{beside(at + 1, "right")}</div>
     </div>
   );
 }

@@ -135,7 +135,7 @@ export async function startProgram(programId: string) {
     await tx.insert(programRun).values({ userId: user.id, programId }).onConflictDoNothing();
   });
   revalidatePath("/", "layout");
-  redirect("/today");
+  redirect("/today?split=program");
 }
 
 export async function endProgram() {
