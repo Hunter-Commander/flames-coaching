@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Point = { t: number; label: string; value: number };
 
-export function ProgressChart({ points, unit, title }: { points: Point[]; unit: string; title: string }) {
+export function ProgressChart({ points, unit, title, height: H = 220 }: { points: Point[]; unit: string; title: string; height?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState<number | null>(null);
@@ -13,7 +13,7 @@ export function ProgressChart({ points, unit, title }: { points: Point[]; unit: 
     return () => watch.disconnect();
   }, []);
 
-  const H = 220, L = 48, R = 76, T = 16, B = 28;
+  const L = 48, R = 76, T = 16, B = 28;
   const values = points.map((p) => p.value);
   const lo = Math.min(...values), hi = Math.max(...values);
   const raw = Math.max(hi - lo, hi * 0.05, 1) / 3;

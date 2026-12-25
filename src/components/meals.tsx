@@ -18,29 +18,32 @@ export function Meals({ day, entries, recents, own, saved, start }: Props) {
   const [editing, setEditing] = useState<Entry | null>(null);
   return (
     <>
-      {MEALS.map((meal) => {
-        const list = entries.filter((e) => e.meal === meal), sum = total(list);
-        return (
-          <section key={meal} className="panel py-3" aria-label={mealNames[meal]}>
-            <div className="flex items-center gap-2 pl-5 pr-2">
-              <h2 className="flex-1">{mealNames[meal]}</h2>
-              {list.length > 0 && <span className="tabular-nums text-muted">{whole(sum.kcal)} kcal</span>}
-              <button className="grid size-11 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={3.4} /></button>
-            </div>
-            <ul>
-              {list.map((e) => (
-                <li key={e.id}>
-                  <button className="flex min-h-14 w-full items-center gap-4 px-5 py-2 text-left hover:bg-raised" onClick={() => setEditing(e)}>
-                    <span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium leading-snug">{e.name}</span><span className="block text-sm text-muted">{formatAmount(e.amount, e.unit)}, {whole(e.protein)} g protein</span></span>
-                    <span className="font-medium tabular-nums">{whole(e.kcal)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="px-3 pt-1"><button className="btn-text !min-h-11 !px-2 !text-link" aria-label={`Add food to ${mealNames[meal]}`} onClick={() => setAdding(meal)}><Icon name="plus" className="size-5" />Add food</button></div>
-          </section>
-        );
-      })}
+      <div className="panel divide-y divide-line overflow-hidden">
+        {MEALS.map((meal) => {
+          const list = entries.filter((e) => e.meal === meal), sum = total(list);
+          const round = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-raised";
+          return (
+            <section key={meal} className="py-1" aria-label={mealNames[meal]}>
+              <div className="flex items-center pl-4 pr-1.5">
+                <h2 className="flex-1 !text-lg">{mealNames[meal]}</h2>
+                {list.length > 0 && <span className="mr-1 text-sm tabular-nums text-muted">{whole(sum.kcal)} kcal</span>}
+                <button className={`${round} text-muted hover:text-ink`} aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={3.4} /></button>
+                <button className={`${round} text-link`} aria-label={`Add food to ${mealNames[meal]}`} onClick={() => setAdding(meal)}><Icon name="plus" className="size-6" /></button>
+              </div>
+              {list.length > 0 && <ul className="pb-1.5">
+                {list.map((e) => (
+                  <li key={e.id}>
+                    <button className="flex min-h-11 w-full items-center gap-4 px-4 py-1 text-left leading-tight hover:bg-raised" onClick={() => setEditing(e)}>
+                      <span className="min-w-0 flex-1"><span className="line-clamp-2">{e.name}</span><span className="block text-sm text-muted">{formatAmount(e.amount, e.unit)}, {whole(e.protein)} g protein</span></span>
+                      <span className="tabular-nums">{whole(e.kcal)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>}
+            </section>
+          );
+        })}
+      </div>
       {adding && <FoodPicker where={{ day, meal: adding }} recents={recents} own={own} saved={saved} onClose={() => { setAdding(null); if (start) router.replace(path); }} />}
       {menu && <MealMenu where={{ day, meal: menu }} empty={!entries.some((e) => e.meal === menu)} onClose={() => setMenu(null)} />}
       {editing && <EditEntry entry={editing} onClose={() => setEditing(null)} />}

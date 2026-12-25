@@ -19,14 +19,19 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
   const scale = metric === "minutes" ? 60 : 1;
   const top = Math.max(...weeks.map((w) => w[metric] / scale), 1);
   const mag = 10 ** Math.floor(Math.log10(top / 2)), step = [1, 2, 3, 4, 5, 10].map((m) => m * mag).find((s) => s * 2 >= top)!;
-  const H = 180, L = 40, B = 24, T = 8, max = step * 2, band = (width - L) / weeks.length, bar = Math.min(24, band - 6);
+  const H = 148, L = 40, B = 24, T = 8, max = step * 2, band = (width - L) / weeks.length, bar = Math.min(24, band - 6);
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
   const shown = active ?? weeks.length - 1;
   const tick = (v: number) => (v >= 10000 ? `${v / 1000}K` : v.toLocaleString("en")) + (metric === "minutes" && v ? " h" : "");
   return (
     <div>
-      <p aria-live="polite"><strong className="figure text-2xl">{read(weeks[shown][metric])}</strong> <span className="text-muted">{shown === weeks.length - 1 ? "this week" : `week of ${weeks[shown].label}`}</span></p>
-      <div ref={box} className="mt-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <p aria-live="polite"><strong className="figure text-xl">{read(weeks[shown][metric])}</strong> <span className="text-muted">{shown === weeks.length - 1 ? "this week" : `week of ${weeks[shown].label}`}</span></p>
+        <div className="flex rounded-xl bg-raised p-1" role="group" aria-label="Show">
+          {(Object.keys(metrics) as (keyof typeof metrics)[]).map((m) => <button key={m} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-muted transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-bg" aria-pressed={m === metric} onClick={() => setMetric(m)}>{metrics[m]}</button>)}
+        </div>
+      </div>
+      <div ref={box} className="mt-3">
         <svg width="100%" height={H} role="group" aria-label={`${metrics[metric]} per week, last ${weeks.length} weeks`} onPointerLeave={() => setActive(null)}>
           {[0, step, max].map((v) => <g key={v}><line x1={L} x2={width} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--muted)">{tick(v)}</text></g>)}
           {weeks.map((w, i) => {
@@ -40,9 +45,6 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
             );
           })}
         </svg>
-      </div>
-      <div className="mt-4 flex gap-2" role="group" aria-label="Show">
-        {(Object.keys(metrics) as (keyof typeof metrics)[]).map((m) => <button key={m} className="chip !bg-raised aria-pressed:!bg-ink" aria-pressed={m === metric} onClick={() => setMetric(m)}>{metrics[m]}</button>)}
       </div>
     </div>
   );
