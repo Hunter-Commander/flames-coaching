@@ -17,12 +17,14 @@ import { Thumb } from "./thumb";
 // Numbers are kept as typed text, so half-finished input isn't mangled.
 type Row = { key: string; kind: SetKind; weight: string; reps: string; rest: string };
 type Item = { key: string; exercise: ExerciseSummary; rows: Row[] };
-const cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-1.5 sm:grid-cols-[3rem_7rem_7rem_7rem_2.75rem] sm:gap-3";
+const grid = "grid items-center gap-1.5 sm:gap-3";
+const wide = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm:grid-cols-[3rem_7rem_7rem_7rem_2.75rem]`;
+const slim = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm:grid-cols-[3rem_7rem_7rem_2.75rem]`;
 const cell = "h-11 w-full min-w-0 rounded-lg bg-raised text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
-const alike = (a: Row, b: Row) => a.kind === b.kind && a.weight === b.weight && a.reps === b.reps && a.rest === b.rest;
 
-export function PlanEditor({ id, name: initialName, items: initial, unit, schedule = null, today, coach, days = true }: {
-  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; schedule?: Schedule | null; today: string; coach?: string; days?: boolean;
+/** With `forClients`, a coach's routine: sets, reps and rest only. Clients pick their own weights, and the coach plans days when sending it. */
+export function PlanEditor({ id, name: initialName, items: initial, unit, schedule = null, today, coach, forClients = false }: {
+  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean;
 }) {
   const [name, setName] = useState(initialName);
   const [items, setItems] = useState<Item[]>(() => initial.map((item, i) => ({ key: String(i), exercise: item.exercise, rows: item.sets.map((s, j) => ({
@@ -33,6 +35,10 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
   const [busy, start] = useTransition();
   // Open sheet: an exercise's menu, or with `row`, that set's type.
   const [menu, setMenu] = useState<{ item: string; row?: string } | null>(null);
+
+  const cols = forClients ? slim : wide;
+  const alike = (a: Row, b: Row) => a.reps === b.reps && a.rest === b.rest && (forClients || (a.kind === b.kind && a.weight === b.weight));
+  const copy = (from: Row, to: Row): Row => (forClients ? { ...to, reps: from.reps, rest: from.rest } : { ...from, key: to.key });
 
   const patchRows = (key: string, update: (rows: Row[]) => Row[]) => setItems((all) => all.map((i) => (i.key === key ? { ...i, rows: update(i.rows) } : i)));
   const patchRow = (key: string, row: string, change: Partial<Row>) => patchRows(key, (rows) => rows.map((r) => (r.key === row ? { ...r, ...change } : r)));
@@ -70,7 +76,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
       </label>
       {items.length > 0 && (
         <>
-          <p className="text-sm text-muted">{days ? "Leave the weight empty to start from what you lifted last time." : "Leave a weight empty and the client starts from what they lifted last time."} Tap a set&apos;s number to make it a warm-up, drop set or set to failure.</p>
+          <p className="text-sm text-muted">{forClients ? "Clients fill in their own weights when they train." : "Leave the weight empty to start from what you lifted last time. Tap a set's number to make it a warm-up, drop set or set to failure."}</p>
           <ol className="flex flex-col gap-3">
             {items.map((item) => {
               let work = 0;
@@ -78,17 +84,17 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
                 <li key={item.key} aria-label={item.exercise.name} className="panel flex flex-col gap-3 p-edge">
                   <div className="-mr-2 flex items-center gap-3"><Thumb exercise={item.exercise} /><p className="min-w-0 flex-1 font-medium">{item.exercise.name}</p>
                     <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${item.exercise.name}`} onClick={() => setMenu({ item: item.key })}><Icon name="more" weight={2.6} /></button></div>
-                  <div className={`${cols} text-center text-sm text-muted`} aria-hidden><span>Set</span><span>{unit}</span><span>Reps</span><span className="whitespace-nowrap">Rest (s)</span><span /></div>
+                  <div className={`${cols} text-center text-sm text-muted`} aria-hidden><span>Set</span>{!forClients && <span>{unit}</span>}<span>Reps</span><span className="whitespace-nowrap">Rest (s)</span><span /></div>
                   <ol className="-mt-1 flex flex-col gap-1.5">
                     {item.rows.map((r, i) => {
-                      const n = r.kind === "warmup" ? 0 : ++work, set = `Set ${i + 1}`;
+                      const n = r.kind === "warmup" && !forClients ? 0 : ++work, set = `Set ${i + 1}`;
                       const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
                         <input className={cell} type="number" aria-label={`${set} ${label}`} value={r[field]} onFocus={(e) => e.target.select()} onChange={(e) => patchRow(item.key, r.key, { [field]: e.target.value })} {...more} />
                       );
                       return (
                         <li key={r.key} className={cols}>
-                          <button type="button" className={`grid h-11 place-items-center rounded-lg bg-raised font-semibold hover:brightness-125 ${kinds[r.kind].className}`} aria-label={`${set}, ${kinds[r.kind].name}. Change type`} onClick={() => setMenu({ item: item.key, row: r.key })}>{kinds[r.kind].letter || n}</button>
-                          {input("weight", `weight in ${unit}`, { inputMode: "decimal", step: "any", min: 0, max: unit === "kg" ? 1500 : 3300, placeholder: "-" })}
+                          {forClients ? <span className="text-center font-semibold text-muted">{n}</span> : <button type="button" className={`grid h-11 place-items-center rounded-lg bg-raised font-semibold hover:brightness-125 ${kinds[r.kind].className}`} aria-label={`${set}, ${kinds[r.kind].name}. Change type`} onClick={() => setMenu({ item: item.key, row: r.key })}>{kinds[r.kind].letter || n}</button>}
+                          {!forClients && input("weight", `weight in ${unit}`, { inputMode: "decimal", step: "any", min: 0, max: unit === "kg" ? 1500 : 3300, placeholder: "-" })}
                           {input("reps", "reps", { inputMode: "numeric", required: true, min: 1, max: 100 })}
                           {input("rest", "rest in seconds", { inputMode: "numeric", required: true, min: 0, max: 900 })}
                           <button type="button" className="grid h-11 place-items-center rounded-lg text-muted hover:text-ink disabled:opacity-30" disabled={item.rows.length === 1} aria-label={`Remove set ${i + 1}`} onClick={() => patchRows(item.key, (rows) => rows.filter((x) => x.key !== r.key))}><Icon name="close" className="size-5" /></button>
@@ -98,7 +104,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
                   </ol>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="btn-quiet !min-h-11 flex-1 whitespace-nowrap !px-3 sm:flex-none" disabled={item.rows.length >= 20} onClick={() => patchRows(item.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID() }])}><Icon name="plus" className="size-5" />Add set</button>
-                    {item.rows.some((r) => !alike(r, item.rows[0])) && <button type="button" className="btn-text !min-h-11 whitespace-nowrap !px-3" onClick={() => patchRows(item.key, (rows) => rows.map((r) => ({ ...rows[0], key: r.key })))}>Make all like set 1</button>}
+                    {item.rows.some((r) => !alike(r, item.rows[0])) && <button type="button" className="btn-text !min-h-11 whitespace-nowrap !px-3" onClick={() => patchRows(item.key, (rows) => rows.map((r) => copy(rows[0], r)))}>Make all like set 1</button>}
                   </div>
                 </li>
               );
@@ -109,7 +115,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
       <ExercisePicker onPick={(exercise) => setItems((all) => [...all, {
         key: crypto.randomUUID(), exercise, rows: [0, 1, 2].map(() => ({ key: crypto.randomUUID(), kind: "work", weight: "", reps: "10", rest: "90" })),
       }])} />
-      {!days ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
+      {forClients ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
         <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save routine"}</button>

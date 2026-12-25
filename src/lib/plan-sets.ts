@@ -16,6 +16,9 @@ export function toColumns(list: PlanSet[]) {
   return { sets: list.length, reps: main.reps, restSeconds: main.restSeconds, setList: plain ? null : list };
 }
 
+/** What a coach sends: sets, reps and rest. Weights and set types they planned for themselves stay behind. */
+export const forClient = (e: Columns) => toColumns(setsOf(e).map((s) => ({ ...s, kind: "work", weight: null })));
+
 /** The reps to beat before going heavier. None when the plan sets the weights or changes the reps from set to set. */
 export function targetReps(e: Columns) {
   const work = setsOf(e).filter((s) => s.kind !== "warmup");
