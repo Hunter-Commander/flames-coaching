@@ -17,7 +17,7 @@ export default async function ProgramDay({ params, searchParams }: { params: Pro
   const [run, active] = await Promise.all([getActiveRun(user.id), getActiveWorkout(user.id)]), following = run?.programId === p.id;
   return (
     <>
-      <div><Link href={following ? `/today?split=program&week=${week}` : `/programs/${p.id}?week=${week}`} className="text-muted hover:underline">{following ? "Workout" : p.name}</Link><h1>{p.days[day - 1].name}</h1>
+      <div><Link href={following ? `/today?split=program&week=${week}&day=${day}` : `/programs/${p.id}?week=${week}`} className="text-muted hover:underline">{following ? "Workout" : p.name}</Link><h1>{p.days[day - 1].name}</h1>
         <p className="mt-1 text-muted">{p.name}, week {week}, day {day}. {phaseOf(p, week).label}.</p></div>
       {active ? <Link href={`/workout/${active.id}`} className="btn-light">Continue {active.name}</Link>
         : following ? <form action={startProgramDayAt.bind(null, week, day)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>

@@ -10,17 +10,19 @@ type Props = {
   /** The day, such as "Mon, Dec 28" or "Day 2". */
   day?: string; name: string; detail?: string; items: Items; view: string;
   state?: "done" | "missed" | "today" | "next" | null;
+  /** Inside another panel, so it has no frame of its own. */
+  flat?: boolean;
   /** Null while another workout is in progress. */
   start: (() => Promise<void>) | null;
 };
 const badge = { today: "Today", next: "Next", missed: "Missed" };
 
 /** One day of a split: what it trains, how long it takes, and the two things you can do with it. */
-export function SplitCard({ day, name, detail, items, view, state, start }: Props) {
+export function SplitCard({ day, name, detail, items, view, state, flat, start }: Props) {
   const muscles = mainMuscles(items), more = muscles.length - 4;
   const now = state === "today" || state === "next";
   return (
-    <article aria-label={day ? `${day}: ${name}` : name} className={`panel flex h-full flex-col gap-4 p-5 ${now ? "ring-2 ring-(--accent)" : ""}`}>
+    <article aria-label={day ? `${day}: ${name}` : name} className={`flex h-full flex-col gap-4 ${flat ? "" : "panel p-5"}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex min-h-7 flex-wrap items-center gap-2 text-sm text-muted">{day}
