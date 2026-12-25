@@ -73,7 +73,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       </section>
 
       <nav aria-label="More for workouts">
-        <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-1">
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl bg-surface lg:flex lg:flex-col lg:gap-3 lg:divide-y-0 lg:rounded-none lg:bg-transparent">
           <More href="/history" icon="history" title="Workout logs" short={`${totals.n} logged`} text={totals.last ? `${plural(totals.n, "workout")}, last on ${formatDate(totals.last, tz)}` : "Nothing logged yet"} />
           <More href="/exercises" icon="exercises" title="Exercise library" short={`${exercises.length} moves`} text={`${exercises.length} exercises by muscle and equipment`} />
           <More href="/plans" icon="edit" title="Workout builder" short={plural(plans.length, "routine")} text={plans.length ? `${plural(plans.length, "routine")}. Make, edit and plan them` : "Make your own workouts and pick their days"} />
@@ -138,12 +138,13 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
   }
 }
 
-/** A tile on a phone, a row with more detail beside the split on a wide screen. */
+/** A slim row on a phone, a card with more detail beside the split on a wide screen. */
 function More({ href, icon, title, text, short }: { href: string; icon: IconName; title: string; text: string; short: string }) {
   return (
-    <li><Link href={href} className="panel flex h-full flex-col items-center gap-1 px-1.5 py-3 text-center transition hover:bg-raised active:scale-[0.98] lg:flex-row lg:gap-4 lg:p-4 lg:text-left">
-      <Icon name={icon} className="size-6 text-link" />
-      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-tight lg:text-lg">{title}</span><span className="mt-0.5 block text-[13px] text-muted lg:hidden">{short}</span><span className="hidden text-sm text-muted lg:block">{text}</span></span>
-      <Icon name="next" className="hidden size-5 text-muted lg:block" /></Link></li>
+    <li><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised active:bg-raised lg:gap-4 lg:rounded-2xl lg:bg-surface lg:p-4">
+      <Icon name={icon} className="size-5 shrink-0 text-link lg:size-6" />
+      <span className="min-w-0 flex-1"><span className="block font-semibold leading-tight lg:text-lg">{title}</span><span className="mt-0.5 hidden text-sm text-muted lg:block">{text}</span></span>
+      <span className="shrink-0 text-sm text-muted lg:hidden">{short}</span>
+      <Icon name="next" className="size-4 shrink-0 text-muted lg:size-5" /></Link></li>
   );
 }
