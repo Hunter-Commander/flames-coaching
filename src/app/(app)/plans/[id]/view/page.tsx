@@ -28,7 +28,7 @@ export default async function View({ params, searchParams }: { params: Promise<{
       </WorkoutHero>
       {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-edge">{plan.coachNote}</p>}
       {schedule && <div className="panel p-edge"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}
-      <WorkoutPreview items={plan.exercises} />
+      <WorkoutPreview unit={user.unit} items={plan.exercises} />
       <div className="flex flex-col gap-3 sm:flex-row"><Link href={`/plans/${plan.id}`} className="btn-quiet"><Icon name="edit" className="size-5" />Edit</Link></div>
     </>
   );

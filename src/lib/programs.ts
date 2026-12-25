@@ -1,4 +1,6 @@
-export type Item = { slug: string; sets: number; reps: number; restSeconds: number };
+import type { PlanSet } from "./plan-sets";
+
+export type Item = { slug: string; sets: number; reps: number; restSeconds: number; setList?: PlanSet[] | null };
 type Row = [slug: string, sets: number, reps: number, restSeconds: number];
 export type Program = {
   id: string; name: string; level: "Beginner" | "Intermediate" | "Advanced"; goal: string; weeks: number; needs: string; blurb: string;

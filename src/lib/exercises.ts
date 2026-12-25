@@ -1,3 +1,4 @@
+import type { Item } from "./programs";
 import "server-only";
 import licensed from "../../movekit/catalog.json";
 import data from "@/data/exercises.json";
@@ -35,12 +36,13 @@ export const summaryOf = (slug: string): ExerciseSummary => {
 };
 
 /** Sets per muscle in a list of exercises. */
-export const setsByMuscle = (items: { slug: string; sets: number }[]) => muscleSets(items.map(({ slug, sets }) => {
+export const setsByMuscle = (items: Pick<Item, "slug" | "sets" | "setList">[]) => muscleSets(items.map(({ slug, sets: all, setList }) => {
+  const sets = setList ? setList.filter((s) => s.kind !== "warmup").length : all;
   const e = getExercise(slug);
   return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets };
 }));
 /** The muscles these exercises are for, most sets first. Muscles that only assist are left out. */
-export const mainMuscles = (items: { slug: string; sets: number }[]) => {
+export const mainMuscles = (items: Pick<Item, "slug" | "sets" | "setList">[]) => {
   const main = new Set(items.flatMap((i) => getExercise(i.slug)?.muscles ?? []));
   return Object.entries(setsByMuscle(items)).filter(([m]) => main.has(m)).sort((a, b) => b[1] - a[1]).map(([m]) => m);
 };

@@ -7,6 +7,7 @@ import { requireUser } from "./auth";
 import { db } from "./db";
 import { getExercise } from "./exercises";
 import { getProgram, itemsFor, progressOf, type Item } from "./programs";
+import { startingSets, toColumns } from "./plan-sets";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
 import { bodyWeight, exerciseNote, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
 import { scheduleInput } from "./schedule-input";
@@ -17,15 +18,18 @@ const fail = (error: string): Result => ({ ok: false, error });
 
 const slug = z.string().refine((s) => !!getExercise(s));
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
+const kind = z.enum(["work", "warmup", "drop", "failure"]);
 const planInput = z.object({
   name: z.string().trim().min(1).max(80),
-  items: z.array(z.object({ slug, sets: int(1, 20), reps: int(1, 100), restSeconds: int(0, 900) })).min(1).max(30),
+  items: z.array(z.object({
+    slug, sets: z.array(z.object({ kind, weight: z.number().min(0).max(1500).nullable(), reps: int(1, 100), restSeconds: int(0, 900) })).min(1).max(20),
+  }).transform((i) => ({ slug: i.slug, ...toColumns(i.sets) }))).min(1).max(30),
   schedule: scheduleInput,
 });
 const setsInput = z.array(z.object({
   slug, exercisePosition: int(0, 100), position: int(0, 100), weight: z.number().min(0).max(1500),
   reps: int(0, 1000), restSeconds: int(0, 900), done: z.boolean(),
-  kind: z.enum(["work", "warmup", "drop", "failure"]),
+  kind,
 })).max(500);
 
 export type PlanInput = z.input<typeof planInput>;
@@ -68,7 +72,7 @@ export async function addTemplate(templateId: string) {
   const t = templates.find((x) => x.id === templateId);
   if (!t) return;
   await insertPlan(user.id, {
-    name: t.name, schedule: null, items: t.items.map(([slug, sets, reps, restSeconds]) => ({ slug, sets, reps, restSeconds })),
+    name: t.name, schedule: null, items: t.items.map(([slug, sets, reps, restSeconds]) => ({ slug, sets, reps, restSeconds, setList: null })),
   });
   revalidatePath("/", "layout");
 }
@@ -89,10 +93,7 @@ async function createWorkout(userId: string, items: Item[], values: Omit<typeof 
   const id = await db.transaction(async (tx) => {
     const [row] = await tx.insert(workout).values({ ...values, userId }).onConflictDoNothing().returning({ id: workout.id });
     if (!row) return null; // A second tap got here first.
-    const sets = items.flatMap((e, exercisePosition) => Array.from({ length: e.sets }, (_, position) => ({
-      workoutId: row.id, slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds,
-      weight: (last[e.slug]?.[position] ?? last[e.slug]?.at(-1))?.weight ?? 0,
-    })));
+    const sets = items.flatMap((e, exercisePosition) => startingSets(e, last[e.slug]).map((s, position) => ({ ...s, workoutId: row.id, slug: e.slug, exercisePosition, position })));
     if (sets.length) await tx.insert(workoutSet).values(sets);
     return row.id;
   }) ?? (await getActiveWorkout(userId))?.id;

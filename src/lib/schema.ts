@@ -4,6 +4,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { Meal, MealItem } from "./food";
+import type { PlanSet } from "./plan-sets";
 
 /** Warm-ups are logged but never count towards volume, records or suggestions. */
 export type SetKind = "work" | "warmup" | "drop" | "failure";
@@ -96,6 +97,8 @@ export const planExercise = pgTable("plan_exercise", {
   sets: integer("sets").notNull(),
   reps: integer("reps").notNull(),
   restSeconds: integer("rest_seconds").notNull(),
+  /** Every set on its own, when they aren't all the same. The three columns above then describe the main ones. */
+  setList: jsonb("set_list").$type<PlanSet[]>(),
 }, (t) => [index().on(t.planId)]);
 
 /** A person following one of the programs in programs.ts. */

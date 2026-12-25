@@ -3,28 +3,48 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { savePlan } from "@/lib/actions";
 import type { ExerciseSummary } from "@/lib/exercises";
-import { Icon } from "./icon";
+import type { PlanSet } from "@/lib/plan-sets";
 import type { Schedule } from "@/lib/schedule";
+import type { SetKind } from "@/lib/schema";
+import { fromKg, toKg, type Unit } from "@/lib/units";
 import { ExercisePicker } from "./exercise-picker";
+import { Icon } from "./icon";
 import { readSchedule, ScheduleFields, scheduleText, WEEKS_ERROR } from "./schedule-fields";
+import { kinds, SetKinds } from "./set-tag";
+import { Sheet } from "./sheet";
+import { Thumb } from "./thumb";
 
-type Item = { exercise: ExerciseSummary; sets: number | string; reps: number | string; restSeconds: number | string };
-const fields = [["sets", "Sets", 1, 20], ["reps", "Reps", 1, 100], ["restSeconds", "Rest (s)", 0, 900]] as const;
+// Numbers are kept as typed text, so half-finished input isn't mangled.
+type Row = { key: string; kind: SetKind; weight: string; reps: string; rest: string };
+type Item = { key: string; exercise: ExerciseSummary; rows: Row[] };
+const cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] items-center gap-1.5 sm:grid-cols-[3rem_7rem_7rem_7rem_2.75rem] sm:gap-3";
+const cell = "h-11 w-full min-w-0 rounded-lg bg-raised text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
+const alike = (a: Row, b: Row) => a.kind === b.kind && a.weight === b.weight && a.reps === b.reps && a.rest === b.rest;
 
-export function PlanEditor({ id, name: initialName, items: initial, schedule = null, today, coach, days = true }: { id: string | null; name: string; items: Item[]; schedule?: Schedule | null; today: string; coach?: string; days?: boolean }) {
+export function PlanEditor({ id, name: initialName, items: initial, unit, schedule = null, today, coach, days = true }: {
+  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; schedule?: Schedule | null; today: string; coach?: string; days?: boolean;
+}) {
   const [name, setName] = useState(initialName);
-  const [items, setItems] = useState(() => initial.map((item, key) => ({ ...item, key: String(key) })));
+  const [items, setItems] = useState<Item[]>(() => initial.map((item, i) => ({ key: String(i), exercise: item.exercise, rows: item.sets.map((s, j) => ({
+    key: `${i}-${j}`, kind: s.kind, weight: s.weight === null ? "" : String(fromKg(s.weight, unit)), reps: String(s.reps), rest: String(s.restSeconds),
+  })) })));
   const [when, setWhen] = useState(() => scheduleText(schedule, today));
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
+  // Open sheet: an exercise's menu, or with `row`, that set's type.
+  const [menu, setMenu] = useState<{ item: string; row?: string } | null>(null);
 
-  const patch = (key: string, change: Partial<Item>) =>
-    setItems((all) => all.map((i) => (i.key === key ? { ...i, ...change } : i)));
-  const move = (from: number, by: number) => setItems((all) => {
-    const next = [...all];
-    next.splice(from + by, 0, ...next.splice(from, 1));
-    return next;
-  });
+  const patchRows = (key: string, update: (rows: Row[]) => Row[]) => setItems((all) => all.map((i) => (i.key === key ? { ...i, rows: update(i.rows) } : i)));
+  const patchRow = (key: string, row: string, change: Partial<Row>) => patchRows(key, (rows) => rows.map((r) => (r.key === row ? { ...r, ...change } : r)));
+  const move = (from: number, by: number) => {
+    setItems((all) => {
+      const next = [...all];
+      next.splice(from + by, 0, ...next.splice(from, 1));
+      return next;
+    });
+    setMenu(null);
+  };
+  const at = items.findIndex((i) => i.key === menu?.item), picked = items[at], pickedRow = picked?.rows.find((r) => r.key === menu?.row);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,40 +54,61 @@ export function PlanEditor({ id, name: initialName, items: initial, schedule = n
     setError("");
     start(async () => {
       const result = await savePlan(id, {
-        name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, sets: +i.sets, reps: +i.reps, restSeconds: +i.restSeconds })),
+        name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, sets: i.rows.map((r) => ({
+          kind: r.kind, weight: r.weight === "" ? null : toKg(+r.weight, unit), reps: +r.reps, restSeconds: +r.rest,
+        })) })),
       });
       if (result && !result.ok) setError(result.error);
     });
   }
 
   return (
+    <>
     <form onSubmit={submit} className="flex flex-col gap-5">
       <label className="flex flex-col gap-1.5">Name
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="Push day" />
       </label>
       {items.length > 0 && (
-        <ol className="flex flex-col gap-3">
-          {items.map((item, i) => (
-            <li key={item.key} className="panel flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-edge">
-              <p className="w-full font-medium">{item.exercise.name}</p>
-              <div className="flex w-full gap-2 sm:w-auto">
-                {fields.map(([field, label, min, max]) => (
-                  <label key={field} className="flex flex-1 flex-col sm:w-20 sm:flex-none gap-1 text-sm text-muted">{label}
-                    <input className="field text-ink tabular-nums" type="number" inputMode="numeric" required min={min} max={max}
-                      value={item[field]} onChange={(e) => patch(item.key, { [field]: e.target.value })} />
-                  </label>
-                ))}
-              </div>
-              <div className="-ml-3 flex sm:ml-0">
-                <button type="button" className="btn-text" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${item.exercise.name} up`}><Icon name="up" className="size-5" /></button>
-                <button type="button" className="btn-text" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${item.exercise.name} down`}><Icon name="down" className="size-5" /></button>
-                <button type="button" className="btn-text" onClick={() => setItems((all) => all.filter((x) => x.key !== item.key))} aria-label={`Remove ${item.exercise.name}`}>Remove</button>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <>
+          <p className="text-sm text-muted">{days ? "Leave the weight empty to start from what you lifted last time." : "Leave a weight empty and the client starts from what they lifted last time."} Tap a set&apos;s number to make it a warm-up, drop set or set to failure.</p>
+          <ol className="flex flex-col gap-3">
+            {items.map((item) => {
+              let work = 0;
+              return (
+                <li key={item.key} aria-label={item.exercise.name} className="panel flex flex-col gap-3 p-edge">
+                  <div className="-mr-2 flex items-center gap-3"><Thumb exercise={item.exercise} /><p className="min-w-0 flex-1 font-medium">{item.exercise.name}</p>
+                    <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${item.exercise.name}`} onClick={() => setMenu({ item: item.key })}><Icon name="more" weight={2.6} /></button></div>
+                  <div className={`${cols} text-center text-sm text-muted`} aria-hidden><span>Set</span><span>{unit}</span><span>Reps</span><span className="whitespace-nowrap">Rest (s)</span><span /></div>
+                  <ol className="-mt-1 flex flex-col gap-1.5">
+                    {item.rows.map((r, i) => {
+                      const n = r.kind === "warmup" ? 0 : ++work, set = `Set ${i + 1}`;
+                      const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
+                        <input className={cell} type="number" aria-label={`${set} ${label}`} value={r[field]} onFocus={(e) => e.target.select()} onChange={(e) => patchRow(item.key, r.key, { [field]: e.target.value })} {...more} />
+                      );
+                      return (
+                        <li key={r.key} className={cols}>
+                          <button type="button" className={`grid h-11 place-items-center rounded-lg bg-raised font-semibold hover:brightness-125 ${kinds[r.kind].className}`} aria-label={`${set}, ${kinds[r.kind].name}. Change type`} onClick={() => setMenu({ item: item.key, row: r.key })}>{kinds[r.kind].letter || n}</button>
+                          {input("weight", `weight in ${unit}`, { inputMode: "decimal", step: "any", min: 0, max: unit === "kg" ? 1500 : 3300, placeholder: "-" })}
+                          {input("reps", "reps", { inputMode: "numeric", required: true, min: 1, max: 100 })}
+                          {input("rest", "rest in seconds", { inputMode: "numeric", required: true, min: 0, max: 900 })}
+                          <button type="button" className="grid h-11 place-items-center rounded-lg text-muted hover:text-ink disabled:opacity-30" disabled={item.rows.length === 1} aria-label={`Remove set ${i + 1}`} onClick={() => patchRows(item.key, (rows) => rows.filter((x) => x.key !== r.key))}><Icon name="close" className="size-5" /></button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="btn-quiet !min-h-11 flex-1 whitespace-nowrap !px-3 sm:flex-none" disabled={item.rows.length >= 20} onClick={() => patchRows(item.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID() }])}><Icon name="plus" className="size-5" />Add set</button>
+                    {item.rows.some((r) => !alike(r, item.rows[0])) && <button type="button" className="btn-text !min-h-11 whitespace-nowrap !px-3" onClick={() => patchRows(item.key, (rows) => rows.map((r) => ({ ...rows[0], key: r.key })))}>Make all like set 1</button>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
       )}
-      <ExercisePicker onPick={(exercise) => setItems((all) => [...all, { key: crypto.randomUUID(), exercise, sets: 3, reps: 10, restSeconds: 90 }])} />
+      <ExercisePicker onPick={(exercise) => setItems((all) => [...all, {
+        key: crypto.randomUUID(), exercise, rows: [0, 1, 2].map(() => ({ key: crypto.randomUUID(), kind: "work", weight: "", reps: "10", rest: "90" })),
+      }])} />
       {!days ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
@@ -75,5 +116,15 @@ export function PlanEditor({ id, name: initialName, items: initial, schedule = n
         <Link href="/plans" className="btn-text">Cancel</Link>
       </div>
     </form>
+    {/* Outside the form, so its buttons can't submit it. */}
+    {picked && !menu?.row && (
+      <Sheet title={picked.exercise.name} onClose={() => setMenu(null)}>
+        {at > 0 && <button className="sheet-item" onClick={() => move(at, -1)}><Icon name="up" />Move up</button>}
+        {at < items.length - 1 && <button className="sheet-item" onClick={() => move(at, 1)}><Icon name="down" />Move down</button>}
+        <button className="sheet-item text-danger" onClick={() => { setItems((all) => all.filter((x) => x.key !== picked.key)); setMenu(null); }}><Icon name="trash" />Remove exercise</button>
+      </Sheet>
+    )}
+    {picked && pickedRow && <Sheet title="Set type" onClose={() => setMenu(null)}><SetKinds value={pickedRow.kind} onPick={(kind) => { patchRow(picked.key, pickedRow.key, { kind }); setMenu(null); }} /></Sheet>}
+    </>
   );
 }

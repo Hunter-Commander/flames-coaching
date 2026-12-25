@@ -1,4 +1,5 @@
 // Same functions as src/lib/actions.ts, writing the sample data.
+import { startingSets, toColumns } from "@/lib/plan-sets";
 import { templates } from "@/lib/templates";
 import { go, refresh } from "./navigation";
 import { getProgram, itemsFor, progressOf } from "@/lib/programs";
@@ -10,7 +11,7 @@ const to = (path: string) => { persist(); go(path); };
 export async function savePlan(id: string | null, input: any) {
   if (!input.name.trim()) return fail("Give the routine a name.");
   const old = state.plans.find((p) => p.id === id), when = old?.coachId ? {} : { days: input.schedule?.days ?? null, weeks: input.schedule?.weeks ?? null, startsOn: input.schedule?.startsOn ?? null };
-  const next = { ...old, ...when, id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ ...i, id: uid() })) };
+  const next = { ...old, ...when, id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ slug: i.slug, ...toColumns(i.sets), id: uid() })) };
   state.plans = [next, ...state.plans.filter((p) => p.id !== id)];
   to("/plans");
   return { ok: true as const };
@@ -24,10 +25,7 @@ async function create(items: Omit<Item, "id">[], values: Partial<Workout> & { na
   const id = uid();
   state.workouts.push({
     ...values, id, startedAt: new Date(), finishedAt: null,
-    sets: items.flatMap((e, exercisePosition) => Array.from({ length: e.sets }, (_, position) => ({
-      id: uid(), slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds, done: false, kind: "work" as const,
-      weight: (last[e.slug]?.[position] ?? last[e.slug]?.at(-1))?.weight ?? 0,
-    }))),
+    sets: items.flatMap((e, exercisePosition) => startingSets(e, last[e.slug]).map((s, position) => ({ ...s, id: uid(), slug: e.slug, exercisePosition, position, done: false }))),
   });
   to(`/workout/${id}`);
 }

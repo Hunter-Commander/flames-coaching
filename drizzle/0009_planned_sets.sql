@@ -1,0 +1,1 @@
+ALTER TABLE "plan_exercise" ADD COLUMN "set_list" jsonb;

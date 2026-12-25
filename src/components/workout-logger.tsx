@@ -10,7 +10,7 @@ import { BAR, estimateMax, fromKg, toKg, type Unit } from "@/lib/units";
 import { Barbell, describePlates } from "./barbell";
 import { ExercisePicker } from "./exercise-picker";
 import { Icon } from "./icon";
-import { kinds } from "./set-tag";
+import { kinds, SetKinds } from "./set-tag";
 import { Sheet } from "./sheet";
 import { ConfirmSheet, Submit } from "./submit";
 import { Thumb } from "./thumb";
@@ -263,7 +263,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
               {noting === entry.key
                 ? <textarea className="field mt-2" rows={2} maxLength={500} autoFocus defaultValue={entry.note} aria-label={`Note for ${entry.exercise.name}`} placeholder="Seat height, grip, how it felt" onBlur={(e) => writeNote(entry, e.target.value)} />
                 : entry.note && <button className="mt-2 block w-full whitespace-pre-line text-left text-muted" aria-label={`Edit note: ${entry.note}`} onClick={() => setNoting(entry.key)}>{entry.note}</button>}
-              <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>
+              <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{entry.rows.some((r) => r.kind !== "warmup" && r.restSeconds !== restFor) ? "Rest differs by set" : restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>
             </div>
             {next && untouched && entry.rows.some((r) => r.kind !== "warmup" && number(r.weight) < number(nextText)) && (
               <div className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5 sm:mx-5">
@@ -334,13 +334,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
       )}
       {menu?.type === "set" && menuEntry && menuRow && (
         <Sheet title="Set type" onClose={() => setMenu(null)}>
-          {(Object.keys(kinds) as SetKind[]).map((k) => (
-            <button key={k} className="sheet-item py-2" aria-pressed={menuRow.kind === k} onClick={() => { patchRow(menuEntry.key, menuRow.key, { kind: k }, 0); setMenu(null); }}>
-              <span className={`grid size-9 place-items-center rounded-lg bg-raised ${kinds[k].className}`}>{kinds[k].letter || "1"}</span>
-              <span className="flex-1"><span className="block">{kinds[k].name}</span><span className="text-sm font-normal text-muted">{kinds[k].hint}</span></span>
-              {menuRow.kind === k && <Icon name="check" className="size-5" weight={3} />}
-            </button>
-          ))}
+          <SetKinds value={menuRow.kind} onPick={(kind) => { patchRow(menuEntry.key, menuRow.key, { kind }, 0); setMenu(null); }} />
           <button className="sheet-item text-danger" onClick={() => { patchRows(menuEntry.key, (rows) => rows.filter((x) => x.key !== menuRow.key), 0); setMenu(null); }}><Icon name="trash" />{menuEntry.rows.length > 1 ? "Remove set" : "Remove exercise"}</button>
         </Sheet>
       )}

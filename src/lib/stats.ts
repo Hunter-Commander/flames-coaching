@@ -1,3 +1,5 @@
+import { setsOf } from "./plan-sets";
+import type { Item } from "./programs";
 import type { Unit } from "./units";
 import { estimateMax } from "./units";
 
@@ -56,5 +58,5 @@ export function isRecord(set: SetLike, best: Best | undefined) {
 }
 
 /** Rough length: each set takes about 40 seconds plus its rest. */
-export const planMinutes = (items: { sets: number; restSeconds: number }[]) =>
-  Math.max(5, Math.round(items.reduce((n, i) => n + i.sets * (i.restSeconds + 40), 0) / 300) * 5);
+export const planMinutes = (items: Item[]) =>
+  Math.max(5, Math.round(items.reduce((n, i) => n + setsOf(i).reduce((m, s) => m + s.restSeconds + 40, 0), 0) / 300) * 5);

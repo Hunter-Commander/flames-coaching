@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { getMyCoach, getReactions } from "@/lib/coach-queries";
 import { timeAgo } from "@/lib/coaching";
 import { summaryOf } from "@/lib/exercises";
+import { targetReps } from "@/lib/plan-sets";
 import { getProgram, itemsFor } from "@/lib/programs";
 import { getActiveRun, getBests, getLastSets, getNotes, getPlan, getTimeZone, getWorkout } from "@/lib/queries";
 
@@ -30,12 +31,13 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
     const run = w.runId && w.programWeek && w.programDay ? await getActiveRun(user.id) : null;
     const program = run && run.id === w.runId ? getProgram(run.programId) : undefined;
     const targets = program ? itemsFor(program, w.programWeek!, w.programDay!) : plan?.exercises;
+    const targetOf = (slug: string) => { const e = targets?.find((x) => x.slug === slug); return e && targetReps(e); };
     return (
       <>
         <WorkoutLogger key={w.id} id={w.id} name={w.name} startedAt={w.startedAt.getTime()} unit={user.unit}
           initial={groups.map((g) => ({
             exercise: summaryOf(g.slug), last: last[g.slug] ?? [], best: bests[g.slug],
-            note: notes[g.slug] ?? "", target: targets?.find((e) => e.slug === g.slug)?.reps,
+            note: notes[g.slug] ?? "", target: targetOf(g.slug),
             sets: g.sets.map(({ weight, reps, restSeconds, done, kind }) => ({ weight, reps, restSeconds, done, kind })),
           }))} />
       </>

@@ -1,11 +1,12 @@
 // Sample data, kept in this browser only.
+import type { PlanSet } from "@/lib/plan-sets";
 import { getProgram, itemsFor } from "@/lib/programs";
 import { macrosFor, type Macros, type Target, type Meal, type MealItem } from "@/lib/food";
 import { getUsdaFood } from "@/lib/foods";
 import { weekdayOf } from "@/lib/schedule";
 import { addDays, weekStart } from "@/lib/stats";
 import { templates } from "@/lib/templates";
-export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number };
+export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number; setList?: PlanSet[] | null };
 export type Plan = { id: string; name: string; exercises: Item[]; coachId?: string | null; coachNote?: string | null; sourceId?: string | null; sentAt?: Date | null; days?: number[] | null; weeks?: number | null; startsOn?: string | null };
 export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; kind: "work" | "warmup" | "drop" | "failure" };
 export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; hidden?: boolean; sets: WSet[] };

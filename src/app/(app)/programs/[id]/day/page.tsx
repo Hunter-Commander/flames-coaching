@@ -24,7 +24,7 @@ export default async function ProgramDay({ params, searchParams }: { params: Pro
           : following ? <form action={startProgramDayAt.bind(null, week, day)}><Submit className="btn-primary !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>
           : <Link href={`/programs/${p.id}`} className="btn-primary !min-h-14 text-lg">See the program</Link>}
       </WorkoutHero>
-      <WorkoutPreview items={itemsFor(p, week, day)} />
+      <WorkoutPreview unit={user.unit} items={itemsFor(p, week, day)} />
     </>
   );
 }
