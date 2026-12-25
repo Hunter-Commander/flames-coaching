@@ -26,6 +26,7 @@ After editing `src/lib/schema.ts`, run `npm run db:generate` and commit the new 
 ## Exercise data and clips
 
 - `src/data/exercises.json`: 711 exercises, reduced from the MoveKit open dataset (CC BY 4.0). Keep the credit shown in the app.
+- Icons (`src/components/icon.tsx`, `mail-check.tsx`): Lucide Animated (MIT) and Lucide (ISC). Keep the files in `licenses/`.
 - `movekit/` and `public/movekit/`: 12 free sample clips under the MoveKit licence. After buying more, set `MOVEKIT_API_KEY`
   in `.env.local` and run `MOVEKIT_ASSETS_DIR=public/movekit npx movekit import`. They appear in the app automatically.
 

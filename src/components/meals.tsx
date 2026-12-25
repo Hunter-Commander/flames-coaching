@@ -25,7 +25,7 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
               <div className="flex items-center pl-edge pr-2.5">
                 <h2 className="flex-1">{mealNames[meal]}</h2>
                 {list.length > 0 && <span className="mr-1 text-sm text-muted"><span className="figure text-xl text-ink">{whole(sum.kcal)}</span> kcal</span>}
-                <button className={`${round} text-muted hover:text-ink`} aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={3.4} /></button>
+                <button className={`${round} text-muted hover:text-ink`} aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={2.6} /></button>
                 <button className={`${round} text-link`} aria-label={`Add food to ${mealNames[meal]}`} onClick={() => setAdding(meal)}><Icon name="plus" className="size-6" /></button>
               </div>
               {list.length > 0 && <ul className="pb-1.5">

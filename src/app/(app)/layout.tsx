@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { initialOf } from "@/components/avatar";
 import { CoachLink } from "@/components/coach-link";
+import { IconMotion } from "@/components/icon-motion";
 import { Nav } from "@/components/nav";
 import { TimeZone } from "@/components/time-zone";
 import { requireUser } from "@/lib/auth";
@@ -24,6 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-6">{children}</main>
+      <IconMotion />
       <TimeZone current={tz} />
     </div>
   );

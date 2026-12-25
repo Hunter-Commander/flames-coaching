@@ -1,22 +1,76 @@
-const paths = {
-  coach: "M9 5a3.5 3.5 0 100 7 3.5 3.5 0 000-7M2.5 20c0-3.6 2.9-5.5 6.5-5.5 1.6 0 3 .4 4.1 1.1M15 18l2.5 2.5L22 15",
-  heart: "M12 20S3.5 15 3.5 9.2A4.6 4.6 0 0112 6.8a4.6 4.6 0 018.5 2.4C20.5 15 12 20 12 20z",
-  comment: "M4 5h16v11h-8l-5 4v-4H4z", share: "M12 15V4M8 7.5L12 4l4 3.5M6 11H5v9h14v-9h-1",
-  food: "M7 3v7a2.5 2.5 0 005 0V3M9.5 3v18M17 21v-8M17 13c-2 0-3-2-3-5s1.2-5 3-5z",
-  barcode: "M4 6v12M7.5 6v12M10.5 6v12M14 6v12M17 6v12M20 6v12",
-  chart: "M5 20V11M12 20V4M19 20v-6", program: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", swap: "M5 9h13l-4-4M19 15H6l4 4", note: "M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6M9 13h3",
-  clock: "M12 8v4.5l2.5 1.5M12 4a8.5 8.5 0 100 17 8.5 8.5 0 000-17M9 2h6", more: "M12 5.5v.01M12 12v.01M12 18.5v.01", plate: "M12 3a9 9 0 100 18 9 9 0 000-18M12 9a3 3 0 100 6 3 3 0 000-6",
-  trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", edit: "M4 20l1-4L16 5l3 3L8 19z",
-  today: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", plans: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
-  exercises: "M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10", history: "M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18",
-  plus: "M12 5v14M5 12h14", minus: "M5 12h14", check: "M5 12.5l4.5 4.5L19 7.5", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
-  play: "M8 5.5v13l10.5-6.5z", up: "M12 19V6M6 12l6-6 6 6", down: "M12 5v13M6 12l6 6 6-6", close: "M6 6l12 12M18 6L6 18",
-  trophy: "M8 4h8v5a4 4 0 01-8 0zM8 5H5a3 3 0 003 5M16 5h3a3 3 0 01-3 5M12 13v4M8.5 20h7M12 17v3", search: "M11 5a6 6 0 100 12 6 6 0 000-12M15.5 15.5L20 20",
-};
-export type IconName = keyof typeof paths;
+/*
+ * Icons from Lucide Animated (https://lucide-animated.com, MIT, Copyright (c) 2024-2026 pqoqubbw) and, for the shapes that
+ * set doesn't have, from Lucide (https://lucide.dev, ISC, Copyright (c) 2026 Lucide Icons and Contributors).
+ * Full licences: licenses/lucide-animated.txt and licenses/lucide.txt.
+ *
+ * Changed here: the movements are CSS (see "Icons" in globals.css) and play when the button or link around an icon is
+ * touched or hovered (see icon-motion.tsx), so they need no animation package.
+ */
+import type { ReactNode } from "react";
+const draw = (d: string, n = 0) => <path className={`i-draw i-n${n}`} pathLength={1} d={d} />;
+const icons = {
+  // Lucide Animated
+  coach: <><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" />{draw("m16 19 2 2 4-4")}</>,
+  heart: <path className="i-beat" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />,
+  comment: <path className="i-wag" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+  share: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path className="i-up" d="m17 8-5-5-5 5M12 3v12" /></>,
+  chart: <><path d="M3 3v16a2 2 0 0 0 2 2h16" />{draw("M8 17v-3")}{draw("M13 17V9", 1)}{draw("M18 17V5", 2)}</>,
+  program: (
+    <>
+      <path d="M8 2v4M16 2v4M3 10h18" /><rect width="18" height="18" x="3" y="4" rx="2" />
+      {[8, 12, 16, 8, 12, 16].map((x, i) => <circle key={i} className={`i-blink i-n${i}`} cx={x} cy={i < 3 ? 14 : 18} r="1" fill="currentColor" stroke="none" />)}
+    </>
+  ),
+  note: (
+    <>
+      <path d="m18 5-2.414-2.414A2 2 0 0 0 14.172 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2" /><path d="M8 18h1" />
+      <path className="i-write" d="M21.378 12.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path className="i-write" d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+    </>
+  ),
+  clock: <><path d="M10 2h4" /><circle cx="12" cy="14" r="8" /><path className="i-turn" style={{ transformOrigin: "12px 14px" }} d="m12 14 3-3" /></>,
+  trash: <><path className="i-lid" d="M3 6h18M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><path d="M19 8v12c0 1-1 2-2 2H7c-1 0-2-1-2-2V8M10 11v6M14 11v6" /></>,
+  today: <><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />{draw("M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8")}</>,
+  history: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5" /><path className="i-turn i-back" style={{ transformOrigin: "12px 12px" }} d="M12 7v5l4 2" /></>,
+  plus: <path className="i-half" d="M5 12h14M12 5v14" />,
+  check: draw("M4 12 9 17L20 6"),
+  back: <path className="i-left" d="m15 18-6-6 6-6" />,
+  next: <path className="i-right" d="m9 18 6-6-6-6" />,
+  play: <path className="i-play" d="M6 3 20 12 6 21z" />,
+  up: <path className="i-up" d="m5 12 7-7 7 7M12 19V5" />,
+  down: <path className="i-down" d="m19 12-7 7-7-7M12 5v14" />,
+  close: <>{draw("M18 6 6 18")}{draw("m6 6 12 12", 2)}</>,
+  search: <g className="i-look"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></g>,
+  // Lucide, with movements in the same manner
+  food: <><path className="i-up" d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20" /><path className="i-down" d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></>,
+  barcode: <>{[3, 8, 12, 17, 21].map((x, i) => <path key={x} className={`i-blink i-n${i}`} d={`M${x} 5v14`} />)}</>,
+  exercises: (
+    <g className="i-wag">
+      <path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" />
+      <path d="m2.5 21.5 1.4-1.4M20.1 3.9l1.4-1.4M9.6 14.4l4.8-4.8" />
+      <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" />
+    </g>
+  ),
+  trophy: (
+    <g className="i-wag">
+      <path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2M4 22h16" />
+      <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" />
+      <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" />
+    </g>
+  ),
+  swap: <><path className="i-left" d="M8 3 4 7l4 4M4 7h16" /><path className="i-right" d="m16 21 4-4-4-4M20 17H4" /></>,
+  minus: draw("M5 12h14"),
+  more: <>{[5, 12, 19].map((y, i) => <circle key={y} className={`i-blink i-n${i}`} cx="12" cy={y} r="1" fill="currentColor" />)}</>,
+} satisfies Record<string, ReactNode>;
+export type IconName = keyof typeof icons;
 export function Icon({ name, className = "size-6", weight = 2, filled }: { name: IconName; className?: string; weight?: number; filled?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill={filled || name === "play" ? "currentColor" : "none"} stroke="currentColor" strokeWidth={weight}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={paths[name]} /></svg>
+    <svg viewBox="0 0 24 24" data-icon={name} className={`shrink-0 overflow-visible ${className}`} fill={filled || name === "play" ? "currentColor" : "none"} stroke="currentColor" strokeWidth={weight}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden>{icons[name]}</svg>
   );
 }
