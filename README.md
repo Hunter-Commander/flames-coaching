@@ -49,3 +49,8 @@ Only the database, sign-in and routing are replaced, by the files in `preview/sh
 Scanning runs in the browser with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), and needs https or localhost for the camera. After upgrading that
 package, copy its `dist/reader/zxing_reader.wasm` to `public/zxing/reader-<version>.wasm`. Products are looked up on [Open Food Facts](https://world.openfoodfacts.org)
 (Open Database License, credit required). Set `FOOD_FACTS_AGENT` to your app's name and contact before you launch, as they ask.
+
+## Friends
+
+People connect through a private link (`/add/<code>`), and each request needs approval. Friends see finished workouts only. `visibleTo` in
+`src/lib/friend-queries.ts` is the single rule for who can see a workout, so any new screen that shows someone else's training should go through it.

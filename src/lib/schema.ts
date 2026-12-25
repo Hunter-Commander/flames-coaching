@@ -164,6 +164,8 @@ export const workout = pgTable("workout", {
   name: text("name").notNull(),
   startedAt: ts("started_at").notNull().defaultNow(),
   finishedAt: ts("finished_at"),
+  /** Kept out of friends' feeds. */
+  hidden: boolean("hidden").notNull().default(false),
 }, (t) => [
   index().on(t.userId, t.startedAt),
   // A person can only have one workout in progress.
@@ -183,6 +185,40 @@ export const workoutSet = pgTable("workout_set", {
   kind: text("kind").$type<SetKind>().notNull().default("work"),
   done: boolean("done").notNull().default(false),
 }, (t) => [index().on(t.workoutId), index().on(t.slug)]);
+
+/* ---------- Friends ---------- */
+
+export const socialProfile = pgTable("social_profile", {
+  userId: userRef().primaryKey(),
+  /** The secret part of this person's invite link. */
+  code: text("code").notNull().unique(),
+  sharing: boolean("sharing").notNull().default(true),
+  /** When they last looked at their activity. */
+  seenAt: ts("seen_at").notNull().defaultNow(),
+});
+
+/** One row per pair, with the ids in a fixed order (see pairOf). Pending until acceptedAt is set. */
+export const friendship = pgTable("friendship", {
+  a: text("a").notNull().references(() => user.id, { onDelete: "cascade" }),
+  b: text("b").notNull().references(() => user.id, { onDelete: "cascade" }),
+  requestedBy: text("requested_by").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  acceptedAt: ts("accepted_at"),
+}, (t) => [primaryKey({ columns: [t.a, t.b] }), index().on(t.b)]);
+
+export const workoutLike = pgTable("workout_like", {
+  workoutId: uuid("workout_id").notNull().references(() => workout.id, { onDelete: "cascade" }),
+  userId: userRef(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.workoutId, t.userId] }), index().on(t.userId)]);
+
+export const workoutComment = pgTable("workout_comment", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workoutId: uuid("workout_id").notNull().references(() => workout.id, { onDelete: "cascade" }),
+  userId: userRef(),
+  text: text("text").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [index().on(t.workoutId, t.createdAt), index().on(t.userId, t.createdAt)]);
 
 export const planRelations = relations(plan, ({ many }) => ({ exercises: many(planExercise) }));
 export const planExerciseRelations = relations(planExercise, ({ one }) => ({

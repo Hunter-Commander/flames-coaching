@@ -7,10 +7,12 @@ import { templates } from "@/lib/templates";
 export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number };
 export type Plan = { id: string; name: string; exercises: Item[] };
 export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; kind: "work" | "warmup" | "drop" | "failure" };
-export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; sets: WSet[] };
+export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; hidden?: boolean; sets: WSet[] };
+export type Friend = { id: string; name: string; standing: "friends" | "received" | "sent"; workouts: Workout[] };
+export type Social = { code: string; sharing: boolean; seenAt: Date; friends: Friend[]; likes: { workoutId: string; userId: string; createdAt: Date }[]; comments: { id: string; workoutId: string; userId: string; text: string; createdAt: Date }[] };
 type State = { signedIn: boolean; user: { id: string; name: string; email: string; unit: "kg" | "lb" }; plans: Plan[]; workouts: Workout[];
   run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string>;
-  targets: Macros | null; entries: FoodEntry[]; own: OwnFood[]; saved: { id: string; name: string; items: MealItem[] }[] };
+  social: Social; targets: Macros | null; entries: FoodEntry[]; own: OwnFood[]; saved: { id: string; name: string; items: MealItem[] }[] };
 export type FoodEntry = MealItem & { id: string; day: string; meal: Meal; createdAt: Date };
 export type OwnFood = Macros & { id: string; name: string; serving: string; grams: number | null; barcode?: string | null };
 export const uid = () => crypto.randomUUID();
@@ -23,7 +25,7 @@ const FOODS = {
   oats: named("Oats, dry"), milk: named("Whole milk"), banana: named("Banana"), chicken: named("Chicken breast, cooked"), rice: named("White rice, cooked"), oil: named("Olive oil"),
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
-const KEY = "barload-preview-4";
+const KEY = "barload-preview-5";
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
@@ -76,7 +78,22 @@ function seed(): State {
   });
   const own = [{ id: uid(), name: "Protein bar", serving: "1 bar", grams: 60, kcal: 210, protein: 20, carbs: 21, fat: 7 }];
   const saved = [{ id: uid(), name: "Oats and banana", items: entries.slice(0, 3).map(({ foodKey, name, amount, unit, kcal, protein, carbs, fat }) => ({ foodKey, name, amount, unit, kcal, protein, carbs, fat })) }];
-  return { targets: { kcal: 2600, protein: 160, carbs: 310, fat: 80 }, entries, own, saved, run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, user: { id: "sample", name: "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
+  // Made-up friends, training on the ready-made routines.
+  const hours = (h: number) => new Date(Date.now() - h * 36e5);
+  const session = (name: string, items: [string, number, number, number][], h: number, min: number): Workout => ({
+    id: uid(), name, startedAt: new Date(+hours(h) - min * 6e4), finishedAt: hours(h),
+    sets: items.flatMap(([slug, sets, reps, weight], exercisePosition) => Array.from({ length: sets }, (_, position) => ({ id: uid(), slug, exercisePosition, position, reps, weight, restSeconds: 120, done: true, kind: "work" as const }))),
+  });
+  const maya: Friend = { id: "maya", name: "Maya", standing: "friends", workouts: [
+    session("Leg day", [["barbell-squat", 4, 6, 82.5], ["barbell-romanian-deadlift", 3, 8, 70], ["machine-leg-press", 3, 10, 130], ["lying-leg-curl", 3, 12, 35]], 3, 64),
+    session("Push", [["barbell-bench-press", 4, 6, 50], ["dumbbell-lateral-raise", 3, 15, 8]], 51, 47), session("Leg day", [["barbell-squat", 4, 6, 77.5], ["barbell-romanian-deadlift", 3, 8, 70]], 170, 52)] };
+  const jonas: Friend = { id: "jonas", name: "Jonas", standing: "friends", workouts: [
+    session("Pull", [["barbell-deadlift", 3, 5, 150], ["lat-pulldown", 4, 10, 65], ["dumbbell-curl", 3, 12, 16]], 27, 58), session("Pull", [["barbell-deadlift", 3, 5, 145], ["lat-pulldown", 4, 10, 65]], 195, 55)] };
+  const latest = workouts.at(-1)!.id;
+  const social: Social = { code: "sample", sharing: true, seenAt: hours(8), friends: [maya, jonas, { id: "priya", name: "Priya", standing: "received", workouts: [session("Full body", [["barbell-squat", 3, 8, 60], ["barbell-bench-press", 3, 8, 40]], 6, 45)] }],
+    likes: [{ workoutId: latest, userId: "maya", createdAt: hours(2) }, { workoutId: latest, userId: "jonas", createdAt: hours(9) }, { workoutId: maya.workouts[0].id, userId: "jonas", createdAt: hours(2) }],
+    comments: [{ id: uid(), workoutId: latest, userId: "jonas", text: "Strong session. Same time Thursday?", createdAt: hours(5) }, { id: uid(), workoutId: maya.workouts[0].id, userId: "jonas", text: "Those squats are moving up fast!", createdAt: hours(2) }] };
+  return { social, targets: { kcal: 2600, protein: 160, carbs: 310, fat: 80 }, entries, own, saved, run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, user: { id: "sample", name: "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
 }
 function load(): State {
   try {

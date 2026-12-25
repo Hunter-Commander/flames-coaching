@@ -5,7 +5,7 @@ const counted = (w: { sets: WSet[] }) => w.sets.filter((s) => s.kind !== "warmup
 const done = () => state.workouts.filter((w) => w.finishedAt).sort((a, b) => +b.startedAt - +a.startedAt);
 export const getPlans = async (_: string) => [...state.plans];
 export const getPlan = async (_: string, id: string) => state.plans.find((p) => p.id === id);
-export const getWorkout = async (_: string, id: string) => state.workouts.find((w) => w.id === id);
+export const getWorkout = async (_: string, id: string) => state.workouts.filter((w) => w.id === id).map((w) => ({ ...w, hidden: !!w.hidden }))[0];
 export const getActiveWorkout = async (_: string) => state.workouts.find((w) => !w.finishedAt);
 export async function getHistory(_: string, o: { since?: Date; limit?: number; offset?: number } = {}) {
   return done().filter((w) => !o.since || w.startedAt >= o.since).slice(o.offset ?? 0, (o.offset ?? 0) + (o.limit ?? 100)).map((w) => ({
@@ -20,9 +20,10 @@ export async function getLastSets(_: string, slugs: string[]) {
   }
   return out;
 }
-export async function getBests(_: string, slugs: string[], before?: Date) {
+export async function getBests(who: string, slugs: string[], before?: Date) {
   const out: Record<string, { max: number; reps: number }> = {};
-  for (const w of done()) if (!before || w.startedAt < before) for (const s of counted(w)) if (slugs.includes(s.slug)) {
+  const theirs = state.social.friends.find((f) => f.id === who)?.workouts;
+  for (const w of theirs ?? done()) if (!before || w.startedAt < before) for (const s of counted(w)) if (slugs.includes(s.slug)) {
     const b = (out[s.slug] ??= { max: 0, reps: 0 });
     b.max = Math.max(b.max, estimateMax(s.weight, s.reps)); b.reps = Math.max(b.reps, s.reps);
   }
@@ -53,7 +54,7 @@ export async function getActiveRun(_: string) {
 export const getBodyWeights = async (_: string) => state.weights;
 export const getNotes = async (_: string, _slugs: string[]) => state.notes;
 export async function getWorkoutLines(ids: string[]) {
-  return Object.fromEntries(state.workouts.filter((w) => ids.includes(w.id)).map((w) => {
+  return Object.fromEntries([...state.workouts, ...state.social.friends.flatMap((f) => f.workouts)].filter((w) => ids.includes(w.id)).map((w) => {
     const lines: { slug: string; sets: number; at: number }[] = [];
     for (const s of counted(w)) {
       const line = lines.find((l) => l.at === s.exercisePosition);

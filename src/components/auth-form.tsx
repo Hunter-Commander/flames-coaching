@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
-export function AuthForm({ mode }: { mode: "in" | "up" }) {
+export function AuthForm({ mode, next }: { mode: "in" | "up"; next?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const up = mode === "up";
@@ -19,7 +19,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
         ? await authClient.signUp.email({ email, password, name })
         : await authClient.signIn.email({ email, password });
       // A full load, so nothing cached from a previous account can show.
-      if (!error) return window.location.assign("/today");
+      if (!error) return window.location.assign(next ?? "/today");
       setError(error.status === 429
         ? "Too many attempts. Wait a minute, then try again."
         : error.message ?? "That didn't work. Try again.");
@@ -48,7 +48,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       <button className="btn-light !min-h-14 text-lg" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
       <p className="text-muted">
         {up ? "Already have an account? " : "New here? "}
-        <Link className="link" href={up ? "/sign-in" : "/sign-up"}>{up ? "Sign in" : "Create an account"}</Link>
+        <Link className="link" href={`${up ? "/sign-in" : "/sign-up"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}>{up ? "Sign in" : "Create an account"}</Link>
       </p>
     </form>
   );

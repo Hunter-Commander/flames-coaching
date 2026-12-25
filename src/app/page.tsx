@@ -15,6 +15,7 @@ export default async function Home() {
     ["Follow a program", `${programs.length} programs from beginner to advanced. Each day is laid out, and the reps change as the weeks go on.`],
     ["Log it in seconds", "Last time's numbers sit next to today's. Tap to finish a set and the rest timer starts."],
     ["Eat for your goal", "Set daily calorie and macro targets, then log meals from a list of over 8,000 foods or add your own."],
+    ["Train with friends", "Share a private link, then follow each other's workouts. You approve everyone, and food and body weight stay private."],
     ["See the work add up", "Strength charts, personal bests, muscles trained and body weight, all in one place."],
   ];
   return (
@@ -36,7 +37,7 @@ export default async function Home() {
         </div>
       </div>
       <main className="mx-auto flex max-w-5xl flex-col gap-16 px-4 py-14 sm:px-8 sm:py-20">
-        <div className="grid gap-8 sm:grid-cols-2">{points.map(([title, text]) => <div key={title}><h2>{title}</h2><p className="mt-2 text-muted">{text}</p></div>)}</div>
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{points.map(([title, text]) => <div key={title}><h2>{title}</h2><p className="mt-2 text-muted">{text}</p></div>)}</div>
         <div>
           <h2 className="poster !text-5xl sm:!text-7xl">Pick your program</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2">

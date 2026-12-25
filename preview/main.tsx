@@ -20,6 +20,9 @@ import Progress from "@/app/(app)/progress/page";
 import FoodPage from "@/app/(app)/food/page";
 import Targets from "@/app/(app)/food/targets/page";
 import History from "@/app/(app)/history/page";
+import Friends from "@/app/(app)/friends/page";
+import People from "@/app/(app)/friends/people/page";
+import Invite from "@/app/add/[code]/page";
 import Settings from "@/app/(app)/settings/page";
 import { searchFoods } from "@/lib/foods";
 import { searchExercises, summarize } from "@/lib/exercises";
@@ -40,11 +43,12 @@ const routes: [RegExp, Page, Page | null][] = [
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],
   [/^\/programs$/, Programs, AppLayout], [/^\/programs\/(?<id>[^/]+)$/, ProgramPage, AppLayout], [/^\/progress$/, Progress, AppLayout],
   [/^\/food$/, FoodPage, AppLayout], [/^\/food\/targets$/, Targets, AppLayout],
+  [/^\/friends$/, Friends, AppLayout], [/^\/friends\/people$/, People, AppLayout], [/^\/add\/(?<code>[^/]+)$/, Invite, null],
   [/^\/history$/, History, AppLayout], [/^\/settings$/, Settings, AppLayout],
 ];
 
 async function render(full: string) {
-  const [path, query] = full.split("?");
+  const [path, query] = full.split("#")[0].split("?");
   const route = routes.find(([re]) => re.test(path));
   if (!route) return <NotFound />;
   const [re, Page, Layout] = route;

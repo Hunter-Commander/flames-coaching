@@ -12,6 +12,7 @@ const swaps = {
   "@/lib/auth": shim("auth.ts"), "@/lib/auth-client": shim("auth-client.ts"),
   "@/lib/actions": shim("actions.ts"), "@/lib/queries": shim("queries.ts"),
   "@/lib/food-actions": shim("food-actions.ts"), "@/lib/food-queries": shim("food-queries.ts"),
+  "@/lib/friend-actions": shim("friend-actions.ts"), "@/lib/friend-queries": shim("friend-queries.ts"),
 };
 rmSync(at("dist"), { recursive: true, force: true });
 mkdirSync(at("dist"));
@@ -27,7 +28,7 @@ await build({
       b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "" }));
       // Media sits beside the page rather than at the site root.
       b.onLoad({ filter: /lib[\\/]exercises\.ts$/ }, (a) => ({ loader: "ts", contents: readFileSync(a.path, "utf8").replace('"../public", ""', '"../public/", ""') }));
-      b.onLoad({ filter: /components[\\/][^\\/]+\.tsx$/ }, (a) => ({ loader: "tsx", contents: readFileSync(a.path, "utf8").replaceAll("window.location.assign(", "(window as any).__go(") }));
+      b.onLoad({ filter: /components[\\/][^\\/]+\.tsx$/ }, (a) => ({ loader: "tsx", contents: readFileSync(a.path, "utf8").replaceAll("window.location.assign(", "(window as any).__go(").replaceAll("window.location.origin", '"https://your-app.example"') }));
       b.onLoad({ filter: /movekit[\\/]catalog\.json$/ }, (a) => ({
         loader: "json", contents: JSON.stringify({
           exercises: JSON.parse(readFileSync(a.path, "utf8")).exercises.map(({ slug, instructions, commonMistakes, files }) => ({
