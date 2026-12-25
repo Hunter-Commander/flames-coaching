@@ -122,6 +122,16 @@ export async function getPlanDates(userId: string): Promise<Record<string, Date>
   return Object.fromEntries(rows.map((r) => [r.id!, r.at!]));
 }
 
+/** Every time each of these plans was finished. */
+export async function getPlanTimes(userId: string, ids: string[]): Promise<Record<string, Date[]>> {
+  if (!ids.length) return {};
+  const rows = await db.select({ id: workout.planId, at: workout.startedAt }).from(workout)
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), inArray(workout.planId, ids)));
+  const out: Record<string, Date[]> = {};
+  for (const r of rows) (out[r.id!] ??= []).push(r.at);
+  return out;
+}
+
 export async function getExerciseLog(userId: string, slug: string) {
   const rows = await db.select({
     id: workout.id, startedAt: workout.startedAt, weight: workoutSet.weight, reps: workoutSet.reps,

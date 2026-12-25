@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { ProgramCard } from "@/components/program-card";
+import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
 import { Thumb } from "@/components/thumb";
 import { endProgram, startProgramDay, startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
-import { getMyCoach } from "@/lib/coach-queries";
+import { getMyCoach, getProfile } from "@/lib/coach-queries";
 import { summaryOf } from "@/lib/exercises";
 import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
-import { formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getTimeZone } from "@/lib/queries";
+import { dayKey, formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { progress, scheduleOf } from "@/lib/schedule";
 import { planMinutes } from "@/lib/stats";
 import { formatVolume } from "@/lib/units";
 
@@ -16,9 +18,13 @@ export const metadata = { title: "Workout" };
 
 export default async function Today() {
   const user = await requireUser();
-  const [plans, active, run, dates, tz, coach] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id),
+  const [plans, active, run, dates, tz, coach, profile] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id), getProfile(user.id),
   ]);
+  const mine = coach ? plans.filter((p) => p.coachId === coach.id && scheduleOf(p)) : [];
+  const times = await getPlanTimes(user.id, mine.map((p) => p.id)), today = dayKey(new Date(), tz);
+  const trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
+  const due = mine.filter((p) => progress(scheduleOf(p)!, trained(p.id), today).due);
   const program = run && getProgram(run.programId);
   const at = program && progressOf(program, run.trained);
   const items = program && at ? itemsFor(program, at.week, at.day) : [];
@@ -31,6 +37,20 @@ export default async function Today() {
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-accent p-5">
           <div><p className="text-sm">In progress</p><h2>{active.name}</h2></div>
           <Link href={`/workout/${active.id}`} className="btn-light w-full sm:w-auto"><Icon name="play" className="size-5" />Continue workout</Link>
+        </section>
+      )}
+
+      {due.length > 0 && (
+        <section aria-label="Planned for today" className="flex flex-col gap-3">
+          <h2>Planned for today</h2>
+          <ul className="flex flex-col gap-3">
+            {due.map((p) => { const s = scheduleOf(p)!; return (
+              <li key={p.id} className="panel flex flex-wrap items-center gap-4 p-5">
+                <div className="min-w-0 flex-1 basis-40"><h3 className="break-words text-lg">{p.name}</h3><p className="text-sm text-muted">From {coach!.name}, week {progress(s, trained(p.id), today).week} of {s.weeks}</p></div>
+                {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-light"><Icon name="play" className="size-5" />Start</Submit></form>}
+              </li>
+            ); })}
+          </ul>
         </section>
       )}
 
@@ -92,8 +112,10 @@ export default async function Today() {
               </div>
               {coach && p.coachId === coach.id && p.coachNote && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3">{p.coachNote}</p>}
               <p className="line-clamp-2 flex-1 text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
+              {coach && p.coachId === coach.id && scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
               <p className="text-sm text-muted">{planMinutes(p.exercises)} min. {dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
               {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-blue w-full">Start routine</Submit></form>}
+              {profile.coaching && <Link href={`/coach/assign?routine=${p.id}`} className="btn-quiet !min-h-11">Assign to clients</Link>}
             </li>
           ))}
         </ul>

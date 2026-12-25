@@ -63,3 +63,4 @@ export async function getWorkoutLines(ids: string[]) {
     return [w.id, lines];
   }));
 }
+export const getPlanTimes = async (_: string, ids: string[]) => Object.fromEntries(ids.map((id) => [id, done().filter((w) => w.planId === id).map((w) => w.startedAt)]));

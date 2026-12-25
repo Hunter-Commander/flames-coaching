@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, max, ne, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import type { Activity, Client, Coaching, Comment, FeedItem, Person, Standing } from "./coaching";
-import { coaching, foodTarget, plan, planExercise, socialProfile, user, workout, workoutComment, workoutLike, workoutSet } from "./schema";
+import { coaching, foodTarget, plan, socialProfile, user, workout, workoutComment, workoutLike, workoutSet } from "./schema";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -150,13 +150,20 @@ export async function getReplies(me: string, seenAt: Date): Promise<Activity[]> 
   return newest(rows, seenAt);
 }
 
-/** Routines a coach sent to one client, with when each was last done. */
+/** Routines a coach sent to one client, with every time each was done. */
 export async function getSentRoutines(me: string, clientId: string) {
   const [plans, done] = await Promise.all([
-    db.query.plan.findMany({ where: and(eq(plan.userId, clientId), eq(plan.coachId, me)), orderBy: desc(plan.sentAt), with: { exercises: { orderBy: asc(planExercise.position) } } }),
-    db.select({ id: workout.planId, at: max(workout.finishedAt), n: count() }).from(workout).where(and(eq(workout.userId, clientId), coachedBy(me), isNotNull(workout.planId))).groupBy(workout.planId),
+    db.select().from(plan).where(and(eq(plan.userId, clientId), eq(plan.coachId, me))).orderBy(desc(plan.sentAt)),
+    db.select({ id: workout.planId, at: workout.startedAt }).from(workout).where(and(eq(workout.userId, clientId), coachedBy(me), isNotNull(workout.planId))).orderBy(desc(workout.startedAt)),
   ]);
-  return plans.map((p) => { const d = done.find((x) => x.id === p.id); return { id: p.id, name: p.name, note: p.coachNote, sentAt: p.sentAt, sourceId: p.sourceId, exercises: p.exercises.length, last: d?.at ?? null, times: d?.n ?? 0 }; });
+  return plans.map((p) => ({ ...p, times: done.filter((d) => d.id === p.id).map((d) => d.at) }));
+}
+
+/** Which clients already have which of the coach's routines, with the note and schedule. */
+export async function getCopies(me: string) {
+  const rows = await db.select({ clientId: plan.userId, sourceId: plan.sourceId, note: plan.coachNote, days: plan.days, weeks: plan.weeks, startsOn: plan.startsOn })
+    .from(plan).where(and(eq(plan.coachId, me), isNotNull(plan.sourceId)));
+  return rows.map((r) => ({ ...r, sourceId: r.sourceId! }));
 }
 
 /** Numbers for the badge in the header: things for a client, and things for a coach. */

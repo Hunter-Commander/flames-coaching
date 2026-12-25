@@ -7,15 +7,18 @@ const s = () => state.social;
 export async function startCoaching() { s().coaching = true; persist(); go("/coach/clients"); }
 export async function stopCoaching() { s().coaching = false; persist(); go("/coach"); return { ok: true as const }; }
 export async function joinCoach(_: string) { s().coach = { id: "maya", name: "Maya", since: new Date(), shareFood: false, shareWeight: false }; return saved(); }
-export async function leaveCoach() { s().coach = null; for (const p of state.plans) p.coachId = p.sourceId = null; if (state.targets) state.targets.coachId = null; return saved(); }
+export async function leaveCoach() { s().coach = null; for (const p of state.plans) { p.coachId = p.sourceId = p.startsOn = null; } if (state.targets) state.targets.coachId = null; return saved(); }
 export async function removeClient(id: string) { s().clients = s().clients.filter((c) => c.id !== id); persist(); go("/coach/clients"); return { ok: true as const }; }
 export async function setShare(what: "food" | "weight", on: boolean) { s().coach![what === "food" ? "shareFood" : "shareWeight"] = on; return saved(); }
 export async function setHidden(id: string, hidden: boolean) { state.workouts.find((w) => w.id === id)!.hidden = hidden; return saved(); }
 export async function resetCode() { s().code = uid().replaceAll("-", "").slice(0, 14); return saved(); }
 export async function markSeen(list: "coach" | "clients") { s()[list === "coach" ? "seenAt" : "clientsSeenAt"] = new Date(); persist(); }
-export async function sendRoutine(clientId: string, planId: string, note: string) {
-  const c = s().clients.find((x) => x.id === clientId)!, plan = state.plans.find((p) => p.id === planId)!, old = c.plans.find((p) => p.sourceId === planId);
-  c.plans = [{ ...plan, id: old?.id ?? uid(), coachId: state.user.id, sourceId: planId, coachNote: note.trim() || null, sentAt: new Date() }, ...c.plans.filter((p) => p !== old)];
+export async function assignRoutine({ planId, clientIds, note, schedule }: { planId: string; clientIds: string[]; note: string; schedule: { days: number[]; weeks: number; startsOn: string } | null }) {
+  const plan = state.plans.find((p) => p.id === planId)!;
+  for (const c of s().clients.filter((x) => clientIds.includes(x.id))) {
+    const old = c.plans.find((p) => p.sourceId === planId);
+    c.plans = [{ ...plan, id: old?.id ?? uid(), coachId: state.user.id, sourceId: planId, coachNote: note.trim() || null, sentAt: new Date(), days: schedule?.days ?? null, weeks: schedule?.weeks ?? null, startsOn: schedule?.startsOn ?? null }, ...c.plans.filter((p) => p !== old)];
+  }
   return saved();
 }
 export async function setClientTargets(id: string, t: any): Promise<Result> {

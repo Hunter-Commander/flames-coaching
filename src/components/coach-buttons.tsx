@@ -1,8 +1,7 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { joinCoach, leaveCoach, markSeen, removeClient, resetCode, sendRoutine, setClientTargets, setHidden, setShare, stopCoaching, takeBackRoutine } from "@/lib/coach-actions";
+import { joinCoach, leaveCoach, markSeen, removeClient, resetCode, setClientTargets, setHidden, setShare, stopCoaching, takeBackRoutine } from "@/lib/coach-actions";
 import { codeFrom, type Result } from "@/lib/coaching";
 import { whole, type Macros } from "@/lib/food";
 import { MacroInputs, macroText, noMacros, readMacros } from "./food-fields";
@@ -54,7 +53,7 @@ function Confirm({ label, title, text, action, job, icon }: { label: string; tit
   );
 }
 export const LeaveCoach = ({ name }: { name: string }) =>
-  <Confirm label="Leave this coach" title={`Leave ${name}?`} text={`${name} stops seeing your training right away. You keep the routines and comments.`} action="Leave coach" job={leaveCoach} />;
+  <Confirm label="Leave this coach" title={`Leave ${name}?`} text={`${name} stops seeing your training right away. You keep the routines and comments, but the planned days end.`} action="Leave coach" job={leaveCoach} />;
 export const RemoveClient = ({ id, name }: { id: string; name: string }) =>
   <Confirm label="Remove client" title={`Remove ${name}?`} text={`You stop seeing ${name}'s training. They keep the routines you sent.`} action="Remove client" job={() => removeClient(id)} />;
 export const TakeBack = ({ id, name, client }: { id: string; name: string; client: string }) =>
@@ -62,37 +61,6 @@ export const TakeBack = ({ id, name, client }: { id: string; name: string; clien
 export function StopCoaching() {
   const { busy, run, error } = useRun();
   return <div className="text-center"><button className="btn-text" disabled={busy} onClick={() => run(stopCoaching)}>Stop coaching</button>{error}</div>;
-}
-
-export function SendRoutine({ client, routines, sent }: { client: { id: string; name: string }; routines: { id: string; name: string; detail: string }[]; sent: Record<string, string | null> }) {
-  const { busy, run, error } = useRun();
-  const [pick, setPick] = useState("");
-  const [note, setNote] = useState("");
-  const [done, setDone] = useState("");
-  const again = pick in sent;
-  if (!routines.length) return <p className="text-muted">You send routines from your own list. <Link className="link" href="/plans/new">Make a routine</Link> or <Link className="link" href="/programs#routines">add a ready-made one</Link>, then come back.</p>;
-  return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => {
-      e.preventDefault();
-      const name = routines.find((r) => r.id === pick)?.name;
-      setDone("");
-      run(() => sendRoutine(client.id, pick, note), () => { setDone(`${again ? "Updated" : "Sent"} ${name}.`); setPick(""); setNote(""); });
-    }}>
-      <label className="flex flex-col gap-1.5">Routine
-        <select className="field" required value={pick} onChange={(e) => { setPick(e.target.value); setNote(sent[e.target.value] ?? ""); setDone(""); }}>
-          <option value="">Choose one of your routines</option>
-          {routines.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.detail}{r.id in sent ? " (sent)" : ""}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1.5">Note (optional)
-        <textarea className="field min-h-24 py-3" maxLength={500} placeholder="Leave two reps in the tank on every set" value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      {again && <p className="text-sm text-muted">{client.name} already has this one. Sending it again replaces their copy, including any changes they made.</p>}
-      {error}
-      {done && <p role="status" className="rounded-xl bg-done-bg px-4 py-2.5">{done}</p>}
-      <button className="btn-light" disabled={busy || !pick}>{again ? "Update routine" : "Send routine"}</button>
-    </form>
-  );
 }
 
 export function ClientTargets({ client, current }: { client: { id: string; name: string }; current: Macros | null }) {

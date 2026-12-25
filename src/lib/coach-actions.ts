@@ -1,15 +1,16 @@
 "use server";
-import { and, count, eq, gt, inArray, or } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "./auth";
-import { getClient, getClientWorkout, getCoachByCode, getMyCoach, getProfile, newCode } from "./coach-queries";
+import { getClientWorkout, getCoachByCode, getMyCoach, getProfile, newCode } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
-import type { Macros } from "./food";
+import { isDay, type Macros } from "./food";
 import { getPlan } from "./queries";
 import { coaching, foodTarget, plan, planExercise, socialProfile, workout, workoutComment, workoutLike } from "./schema";
+import { MAX_WEEKS } from "./schedule";
 import { TARGETS_ERROR, targetsInput } from "./targets";
 
 const fail = (error: string): Result => ({ ok: false, error });
@@ -47,12 +48,12 @@ export async function joinCoach(code: string): Promise<Result> {
   return { ok: true };
 }
 
-/** Routines and targets stay with the client as their own. Access ends at once. */
+/** Routines and targets stay with the client as their own, without the schedule. Access ends at once. */
 async function end(clientId: string, coachId: string) {
   await db.transaction(async (tx) => {
     const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
     if (rows.length) await tx.update(foodTarget).set({ coachId: null }).where(and(eq(foodTarget.userId, clientId), eq(foodTarget.coachId, coachId)));
-    if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
+    if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null, days: null, weeks: null, startsOn: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
   });
   refresh();
 }
@@ -95,29 +96,42 @@ export async function markSeen(list: "coach" | "clients") {
   await db.update(socialProfile).set(list === "coach" ? { seenAt: new Date() } : { clientsSeenAt: new Date() }).where(eq(socialProfile.userId, user.id));
 }
 
-/** Copies one of the coach's routines to a client. Sending it again updates the client's copy. */
-export async function sendRoutine(clientId: string, planId: string, note: string): Promise<Result> {
+const assignment = z.object({
+  planId: z.uuid(), clientIds: z.array(z.string().max(100)).min(1).max(100), note: z.string().trim().max(500),
+  schedule: z.object({
+    days: z.array(z.number().int().min(1).max(7)).min(1).max(7), weeks: z.number().int().min(1).max(MAX_WEEKS),
+    startsOn: z.string().refine((d) => isDay(d) && Math.abs(Date.parse(d) - Date.now()) < 400 * 864e5),
+  }).nullable(),
+});
+/** Copies one of the coach's routines to clients, for certain days and weeks if wanted. Sending it again updates their copies. */
+export async function assignRoutine(input: z.input<typeof assignment>): Promise<Result> {
   const user = await requireUser();
-  const [client, source] = await Promise.all([getClient(user.id, String(clientId)), getPlan(user.id, String(planId))]);
-  if (!client) return fail("This person is no longer your client.");
+  const parsed = assignment.safeParse(input);
+  if (!parsed.success) return fail(`Check the form. Pick at least one client, and keep it to ${MAX_WEEKS} weeks and 500 characters.`);
+  const { planId, note, schedule } = parsed.data, ids = [...new Set(parsed.data.clientIds)].sort();
+  const source = await getPlan(user.id, planId);
   if (!source?.exercises.length) return fail("Pick one of your routines.");
-  const text = String(note).trim();
-  if (text.length > 500) return fail("Keep the note under 500 characters.");
-  const values = { name: source.name, coachId: user.id, coachNote: text || null, sentAt: new Date(), updatedAt: new Date() };
-  const done = await db.transaction(async (tx) => {
-    // Holds the pairing still, so a client who leaves right now can't be sent anything.
-    const [pair] = await tx.select({ id: coaching.clientId }).from(coaching).where(and(eq(coaching.clientId, client.id), eq(coaching.coachId, user.id))).for("update");
-    if (!pair) return "gone";
-    const [{ n }] = await tx.select({ n: count() }).from(plan).where(and(eq(plan.userId, client.id), eq(plan.coachId, user.id)));
-    if (n >= 50) return "full";
-    const [row] = await tx.insert(plan).values({ ...values, userId: client.id, sourceId: source.id })
-      .onConflictDoUpdate({ target: [plan.userId, plan.sourceId], set: values }).returning({ id: plan.id });
-    await tx.delete(planExercise).where(eq(planExercise.planId, row.id));
-    await tx.insert(planExercise).values(source.exercises.map(({ slug, position, sets, reps, restSeconds }) => ({ planId: row.id, slug, position, sets, reps, restSeconds })));
-    return "ok";
+  const values = {
+    name: source.name, coachId: user.id, coachNote: note || null, sentAt: new Date(), updatedAt: new Date(),
+    days: schedule && [...new Set(schedule.days)].sort(), weeks: schedule && schedule.weeks, startsOn: schedule && schedule.startsOn,
+  };
+  // Everyone gets it or nobody does.
+  const problem = await db.transaction(async (tx) => {
+    // Holds the pairings still, so a client who leaves right now can't be sent anything.
+    const pairs = await tx.select({ id: coaching.clientId }).from(coaching).where(and(inArray(coaching.clientId, ids), eq(coaching.coachId, user.id))).orderBy(coaching.clientId).for("update");
+    if (pairs.length < ids.length) return ids.length === 1 ? "This person is no longer your client." : "Someone you picked is no longer your client. Nothing was sent. Reload the page and try again.";
+    const others = await tx.select({ id: plan.userId, n: count() }).from(plan)
+      .where(and(inArray(plan.userId, ids), eq(plan.coachId, user.id), or(isNull(plan.sourceId), ne(plan.sourceId, source.id)))).groupBy(plan.userId);
+    if (others.some((o) => o.n >= 50)) return "A client you picked already has 50 routines from you. Take one back first. Nothing was sent.";
+    for (const clientId of ids) {
+      const [row] = await tx.insert(plan).values({ ...values, userId: clientId, sourceId: source.id })
+        .onConflictDoUpdate({ target: [plan.userId, plan.sourceId], set: values }).returning({ id: plan.id });
+      await tx.delete(planExercise).where(eq(planExercise.planId, row.id));
+      await tx.insert(planExercise).values(source.exercises.map(({ slug, position, sets, reps, restSeconds }) => ({ planId: row.id, slug, position, sets, reps, restSeconds })));
+    }
+    return null;
   });
-  if (done === "gone") return fail("This person is no longer your client.");
-  if (done === "full") return fail("This client already has 50 routines from you. Take one back first.");
+  if (problem) return fail(problem);
   refresh();
   return { ok: true };
 }

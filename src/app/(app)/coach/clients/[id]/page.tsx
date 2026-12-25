@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
-import { ClientTargets, RemoveClient, SendRoutine, TakeBack } from "@/components/coach-buttons";
+import { ClientTargets, RemoveClient, TakeBack } from "@/components/coach-buttons";
 import { FeedCard } from "@/components/feed-card";
+import { Icon } from "@/components/icon";
 import { ProgressChart } from "@/components/progress-chart";
+import { ScheduleLine } from "@/components/schedule-line";
 import { requireUser } from "@/lib/auth";
 import { getClient, getClients, getFeed, getSentRoutines } from "@/lib/coach-queries";
 import { timeAgo } from "@/lib/coaching";
 import { whole } from "@/lib/food";
 import { getFoodDays, getTargets } from "@/lib/food-queries";
-import { dayKey, formatDate, getBodyWeights, getPlans, getTimeZone, getWorkoutLines } from "@/lib/queries";
+import { dayKey, formatDate, getBodyWeights, getTimeZone, getWorkoutLines } from "@/lib/queries";
+import { plural, scheduleOf } from "@/lib/schedule";
 import { addDays } from "@/lib/stats";
 import { fromKg } from "@/lib/units";
 
@@ -22,8 +25,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   if (!client) notFound();
   const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
   const tz = await getTimeZone(), today = dayKey(new Date(), tz);
-  const [clients, sent, mine, feed, weights, food, target] = await Promise.all([
-    getClients(user.id), getSentRoutines(user.id, client.id), getPlans(user.id), getFeed(user.id, { who: client.id, before }),
+  const [clients, sent, feed, weights, food, target] = await Promise.all([
+    getClients(user.id), getSentRoutines(user.id, client.id), getFeed(user.id, { who: client.id, before }),
     // Read only when the client has turned these on.
     client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null,
   ]);
@@ -41,16 +44,23 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <div><dd className="figure text-2xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
             <div><dd className="figure text-2xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
           </dl>
-          <section aria-label="Routines" className="panel p-5 sm:p-6">
-            <h2 className="mb-4">Send a routine</h2>
-            <SendRoutine client={{ id: client.id, name: client.name }} sent={Object.fromEntries(sent.flatMap((s) => (s.sourceId ? [[s.sourceId, s.note]] : [])))}
-              routines={mine.map((p) => ({ id: p.id, name: p.name, detail: `${p.exercises.length} ${p.exercises.length === 1 ? "exercise" : "exercises"}` }))} />
-            {sent.length > 0 && (
-              <><h3 className="mt-6 text-lg">Sent so far</h3>
-                <ul className="mt-1 divide-y divide-line">{sent.map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 py-3"><div className="min-w-0 flex-1"><p className="break-words font-medium">{s.name}</p><p className="text-sm text-muted">{s.last ? `Done ${s.times} ${s.times === 1 ? "time" : "times"}, last ${timeAgo(s.last, tz, true)}` : `Sent ${s.sentAt ? timeAgo(s.sentAt, tz, true) : ""}, not done yet`}</p></div><TakeBack id={s.id} name={s.name} client={client.name} /></li>
-                ))}</ul></>
-            )}
+          <section aria-label="Routines" className="panel flex flex-col gap-4 p-5 sm:p-6">
+            <h2>Routines you sent</h2>
+            {sent.length ? (
+              <ul className="-my-1 divide-y divide-line">{sent.map((s) => {
+                const schedule = scheduleOf(s), last = s.times[0];
+                return (
+                  <li key={s.id} className="py-4 first:pt-0">
+                    <div className="flex items-center gap-1"><p className="min-w-0 flex-1 break-words font-semibold">{s.name}</p>
+                      {s.sourceId && <Link href={`/coach/assign?client=${client.id}&routine=${s.sourceId}`} aria-label={`Change ${s.name}`} className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink"><Icon name="edit" className="size-5" /></Link>}
+                      <TakeBack id={s.id} name={s.name} client={client.name} /></div>
+                    {schedule && <div className="mb-2"><ScheduleLine schedule={schedule} today={today} trained={s.times.map((t) => dayKey(t, tz))} /></div>}
+                    <p className="text-sm text-muted">{last ? `Done ${plural(s.times.length, "time")}, last ${timeAgo(last, tz, true)}` : `Sent ${s.sentAt ? timeAgo(s.sentAt, tz, true) : ""}, not done yet`}</p>
+                  </li>
+                );
+              })}</ul>
+            ) : <p className="text-muted">Nothing yet. Send one of your routines, for certain days and weeks if you like.</p>}
+            <Link href={`/coach/assign?client=${client.id}`} className="btn-light">Assign a routine</Link>
           </section>
           {weights && (
             <section aria-label="Body weight" className="panel p-5 sm:p-6">

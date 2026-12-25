@@ -5,6 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { FoodSwitch, LeaveCoach, MarkSeen, PasteLink, WeightSwitch } from "@/components/coach-buttons";
 import { CoachTabs } from "@/components/coach-tabs";
 import { MacroLine } from "@/components/food-fields";
+import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
@@ -12,7 +13,9 @@ import { startCoaching } from "@/lib/coach-actions";
 import { getFeedback, getMyCoach, getProfile } from "@/lib/coach-queries";
 import { summaryOf } from "@/lib/exercises";
 import { getTargets } from "@/lib/food-queries";
-import { formatDate, getActiveWorkout, getPlanDates, getPlans, getTimeZone } from "@/lib/queries";
+import { dayKey, formatDate, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { isPlanned, scheduleOf } from "@/lib/schedule";
+import { addDays } from "@/lib/stats";
 
 export const metadata = { title: "Coach" };
 
@@ -38,12 +41,25 @@ export default async function Coach() {
     );
   }
   const [plans, active, dates, feedback, target, tz] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTargets(user.id), getTimeZone()]);
-  const routines = plans.filter((p) => p.coachId === coach.id);
+  const routines = plans.filter((p) => p.coachId === coach.id), times = await getPlanTimes(user.id, routines.map((p) => p.id));
+  const today = dayKey(new Date(), tz), trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, plans: routines.filter((p) => { const s = scheduleOf(p); return s && isPlanned(s, day); }) }));
   return (
     <>
       <h1>Coach</h1>
       {profile.coaching && <CoachTabs on="coach" />}
       <section aria-label="Your coach" className="panel flex items-center gap-4 p-5"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="break-words">{coach.name}</h2><p className="text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
+      {week.some((d) => d.plans.length) && (
+        <section aria-label="Next 7 days" className="flex flex-col gap-3">
+          <h2>Next 7 days</h2>
+          <ol className="panel divide-y divide-line">
+            {week.map(({ day, plans: list }, i) => (
+              <li key={day} className="flex items-baseline gap-4 px-5 py-3"><span className={`w-24 shrink-0 ${i ? "text-muted" : "font-semibold"}`}>{i ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", day: "numeric", timeZone: "UTC" }) : "Today"}</span>
+                {list.length ? <span className="min-w-0 break-words font-medium">{list.map((p) => p.name).join(", ")}{!i && list.every((p) => trained(p.id).includes(today)) && <span className="ml-2 text-done">Done</span>}</span> : <span className="text-muted">Nothing planned</span>}</li>
+            ))}
+          </ol>
+        </section>
+      )}
       <section aria-label="Routines from your coach" className="flex flex-col gap-3">
         <h2>Routines from {coach.name}</h2>
         {!routines.length && <p className="panel p-5 text-muted">Nothing yet. Routines {coach.name} sends you show up here and in your Workout tab.</p>}
@@ -53,6 +69,7 @@ export default async function Coach() {
               <div className="flex items-center justify-between gap-3"><h3 className="text-lg">{p.name}</h3>{p.sentAt && p.sentAt > profile.seenAt && <NewDot />}</div>
               {p.coachNote && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3">{p.coachNote}</p>}
               <p className="line-clamp-2 flex-1 text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
+              {scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
               <p className="text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
               {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-blue w-full">Start routine</Submit></form>}
             </li>

@@ -2,10 +2,11 @@
 import { getProgram, itemsFor } from "@/lib/programs";
 import { macrosFor, type Macros, type Target, type Meal, type MealItem } from "@/lib/food";
 import { getUsdaFood } from "@/lib/foods";
+import { weekdayOf } from "@/lib/schedule";
 import { addDays } from "@/lib/stats";
 import { templates } from "@/lib/templates";
 export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number };
-export type Plan = { id: string; name: string; exercises: Item[]; coachId?: string | null; coachNote?: string | null; sourceId?: string | null; sentAt?: Date | null };
+export type Plan = { id: string; name: string; exercises: Item[]; coachId?: string | null; coachNote?: string | null; sourceId?: string | null; sentAt?: Date | null; days?: number[] | null; weeks?: number | null; startsOn?: string | null };
 export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; kind: "work" | "warmup" | "drop" | "failure" };
 export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; hidden?: boolean; sets: WSet[] };
 export type SampleClient = { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean; workouts: Workout[]; plans: Plan[]; weights: { id: string; day: string; weight: number }[]; food: { day: string; kcal: number; protein: number }[]; target: Target | null };
@@ -25,7 +26,7 @@ const FOODS = {
   oats: named("Oats, dry"), milk: named("Whole milk"), banana: named("Banana"), chicken: named("Chicken breast, cooked"), rice: named("White rice, cooked"), oil: named("Olive oil"),
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
-const KEY = "barload-preview-7";
+const KEY = "barload-preview-8";
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
@@ -85,9 +86,9 @@ function seed(): State {
     sets: items.flatMap(([slug, sets, reps, weight], exercisePosition) => Array.from({ length: sets }, (_, position) => ({ id: uid(), slug, exercisePosition, position, reps, weight, restSeconds: 120, done: true, kind: "work" as const }))),
   });
   const base = planFrom(templates[2]);
-  plans.unshift({ ...base, name: "Pull-up builder", coachId: "maya", coachNote: "Slow on the way down, about three seconds. Stop two reps before failure.", sourceId: "maya-1", sentAt: hours(4) });
+  plans.unshift({ ...base, name: "Pull-up builder", coachId: "maya", coachNote: "Slow on the way down, about three seconds. Stop two reps before failure.", sourceId: "maya-1", sentAt: hours(4), days: [weekdayOf(day0), weekdayOf(addDays(day0, 3))].sort(), weeks: 6, startsOn: day0 });
   const push = plans[1];
-  const jonas: SampleClient = { id: "jonas", name: "Jonas", since: hours(24 * 60), shareFood: true, shareWeight: true, target: { kcal: 2300, protein: 160, carbs: 230, fat: 75, coachId: null, setAt: hours(24 * 12) }, plans: [{ ...push, id: uid(), coachId: "sample", sourceId: push.id, coachNote: "Add 2.5 kg once every set feels easy.", sentAt: hours(24 * 20) }],
+  const jonas: SampleClient = { id: "jonas", name: "Jonas", since: hours(24 * 60), shareFood: true, shareWeight: true, target: { kcal: 2300, protein: 160, carbs: 230, fat: 75, coachId: null, setAt: hours(24 * 12) }, plans: [{ ...push, id: uid(), coachId: "sample", sourceId: push.id, coachNote: "Add 2.5 kg once every set feels easy.", sentAt: hours(24 * 9), days: [weekdayOf(addDays(day0, -2)), weekdayOf(addDays(day0, 1))].sort(), weeks: 8, startsOn: addDays(day0, -9) }],
     weights: [88.4, 88.1, 87.9, 87.2, 87.3, 86.8].map((weight, i) => ({ id: uid(), day: addDays(day0, (i - 5) * 7), weight })),
     food: [2280, 2410, 2195, 2360, 2240].map((kcal, i) => ({ day: addDays(day0, -i - 1), kcal, protein: 150 + i * 4 })),
     workouts: [

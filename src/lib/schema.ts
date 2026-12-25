@@ -80,6 +80,10 @@ export const plan = pgTable("plan", {
   sourceId: uuid("source_id").references((): AnyPgColumn => plan.id, { onDelete: "set null" }),
   coachNote: text("coach_note"),
   sentAt: ts("sent_at"),
+  /** The coach's schedule: weekdays (1 is Monday), for this many weeks counted from the start day. All three or none. */
+  days: integer("days").array(),
+  weeks: integer("weeks"),
+  startsOn: date("starts_on", { mode: "string" }),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [index().on(t.userId), index().on(t.coachId), uniqueIndex("one_copy_per_client").on(t.userId, t.sourceId)]);
