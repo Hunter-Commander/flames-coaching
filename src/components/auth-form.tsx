@@ -1,0 +1,55 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
+
+export function AuthForm({ mode }: { mode: "in" | "up" }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const up = mode === "up";
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const email = String(f.get("email")), password = String(f.get("password")), name = String(f.get("name") ?? "").trim();
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = up
+        ? await authClient.signUp.email({ email, password, name })
+        : await authClient.signIn.email({ email, password });
+      // A full load, so nothing cached from a previous account can show.
+      if (!error) return window.location.assign("/today");
+      setError(error.status === 429
+        ? "Too many attempts. Wait a minute, then try again."
+        : error.message ?? "That didn't work. Try again.");
+    } catch {
+      setError("Couldn't reach the server. Check your connection and try again.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      {up && (
+        <label className="flex flex-col gap-1.5">Name
+          <input className="field" name="name" autoComplete="name" required maxLength={80} />
+        </label>
+      )}
+      <label className="flex flex-col gap-1.5">Email
+        <input className="field" name="email" type="email" autoComplete="email" required />
+      </label>
+      <label className="flex flex-col gap-1.5">Password
+        <input className="field" name="password" type="password" required minLength={up ? 8 : undefined} maxLength={128}
+          autoComplete={up ? "new-password" : "current-password"} aria-describedby={up ? "pw" : undefined} />
+        {up && <span id="pw" className="text-sm text-muted">At least 8 characters.</span>}
+      </label>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <button className="btn-primary" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
+      <p className="text-muted">
+        {up ? "Already have an account? " : "New here? "}
+        <Link className="link" href={up ? "/sign-in" : "/sign-up"}>{up ? "Sign in" : "Create an account"}</Link>
+      </p>
+    </form>
+  );
+}

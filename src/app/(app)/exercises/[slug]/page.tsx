@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Clip } from "@/components/clip";
+import { ProgressChart } from "@/components/progress-chart";
+import { requireUser } from "@/lib/auth";
+import { getExercise } from "@/lib/exercises";
+import { formatDate, getExerciseLog, getTimeZone } from "@/lib/queries";
+import { estimateMax, formatWeight, fromKg } from "@/lib/units";
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  return { title: getExercise((await params).slug)?.name ?? "Not found" };
+}
+
+export default async function ExercisePage({ params }: Props) {
+  const user = await requireUser();
+  const e = getExercise((await params).slug);
+  if (!e) notFound();
+  const [log, tz] = await Promise.all([getExerciseLog(user.id, e.slug), getTimeZone()]);
+
+  const weighted = log.some((w) => w.sets.some((s) => s.weight > 0));
+  const title = weighted ? "Estimated one-rep max" : "Most reps in a set";
+  const points = log.map((w) => ({
+    t: w.date.getTime(), label: formatDate(w.date, tz),
+    value: weighted ? fromKg(Math.max(...w.sets.map((s) => estimateMax(s.weight, s.reps))), user.unit) : Math.max(...w.sets.map((s) => s.reps)),
+  }));
+  const facts = [
+    ["Works", e.muscles], ["Also works", e.secondary], ["Equipment", e.equipment], ["Level", [e.difficulty]],
+  ] as const;
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <Link href="/exercises" className="text-muted hover:underline">Exercises</Link>
+        <h1>{e.name}</h1>
+      </div>
+      {e.video && e.poster && <Clip video={e.video} poster={e.poster} name={e.name} />}
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+        {facts.map(([term, list]) => list.length > 0 && (
+          <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="font-medium first-letter:uppercase">{list.join(", ")}</dd></div>
+        ))}
+      </dl>
+      {e.instructions.length > 0 && (
+        <div className="grid gap-8 sm:grid-cols-2">
+          <section><h2>How to do it</h2><ol className="mt-3 list-decimal space-y-2 pl-5">{e.instructions.map((s) => <li key={s}>{s}</li>)}</ol></section>
+          <section><h2>Watch out for</h2><ul className="mt-3 list-disc space-y-2 pl-5">{e.mistakes.map((s) => <li key={s}>{s}</li>)}</ul></section>
+        </div>
+      )}
+      <section className="flex flex-col gap-3">
+        <h2>Your history</h2>
+        {!log.length && <p className="text-muted">You haven&apos;t logged this one yet. Your sets will show up here.</p>}
+        {points.length > 1 && (
+          <figure className="panel p-5">
+            <figcaption className="mb-3 font-medium">{title}</figcaption>
+            <ProgressChart points={points} unit={weighted ? user.unit : "reps"} title={title} />
+          </figure>
+        )}
+        {log.length > 0 && (
+          <div className="panel overflow-x-auto px-5">
+            <table className="w-full text-left">
+              <thead className="text-sm text-muted"><tr>
+                <th className="py-3 pr-4 font-normal">Date</th><th className="py-3 pr-4 font-normal">Sets</th>
+                <th className="py-3 text-right font-normal">{weighted ? "Est. max" : "Best set"}</th>
+              </tr></thead>
+              <tbody className="divide-y divide-line border-t border-line">
+                {log.map((w, i) => (
+                  <tr key={w.id}>
+                    <td className="whitespace-nowrap py-3 pr-4"><Link className="link" href={`/workout/${w.id}`}>{points[i].label}</Link></td>
+                    <td className="py-3 pr-4 tabular-nums">{w.sets.map((s) => (weighted ? `${formatWeight(s.weight, user.unit)} × ${s.reps}` : s.reps)).join(", ")}</td>
+                    <td className="whitespace-nowrap py-3 text-right tabular-nums">{points[i].value.toLocaleString("en", { maximumFractionDigits: 1 })} {weighted ? user.unit : "reps"}</td>
+                  </tr>
+                )).reverse()}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
