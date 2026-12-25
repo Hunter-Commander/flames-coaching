@@ -7,7 +7,7 @@ import { SideButton } from "./side-button";
 
 export type DeckDay = { key: string; short: string; label: string; plan: string; state: "done" | "planned" | "rest"; today?: boolean; /** Workouts that day, when it can be more than one. */ count?: number };
 type Props = {
-  title: string; text: string; days: DeckDay[]; start: number;
+  title: string; text: string; /** Reads the text out without showing it. */ quiet?: boolean; days: DeckDay[]; start: number;
   /** The weeks on either side, or null at the ends. */
   back: string | null; next: string | null;
   /** One per day, in order. */
@@ -16,7 +16,7 @@ type Props = {
 const useEarly = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** A week in one panel. Swipe the workout to change day; going past either end opens the week next to it. */
-export function WeekDeck({ title, text, days, start, back, next, slides }: Props) {
+export function WeekDeck({ title, text, quiet, days, start, back, next, slides }: Props) {
   const router = useRouter(), deck = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [at, setAt] = useState(start);
   const lead = back ? 1 : 0; // The page before the first day, which leads to the week before.
@@ -73,7 +73,12 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
 
   return (
     <div className="flex flex-col gap-2 sm:gap-3">
-      <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5"><h2 className="!text-3xl sm:!text-4xl">{title}</h2>{text && <p className="text-sm text-muted">{text}</p>}</div><div className="-mr-1.5 flex">{arrow(back, "Week before", "left")}{arrow(next, "Week after", "right")}</div></div>
+      {/* The arrow columns keep their width when there is no arrow, so the title stays in the middle. */}
+      <div className="-mx-1.5 grid min-h-12 grid-cols-[3rem_minmax(0,1fr)_3rem] items-center">
+        <div>{arrow(back, "Week before", "left")}</div>
+        <div className="text-center"><h2 className="!text-3xl sm:!text-4xl">{title}</h2>{text && <p className={quiet ? "sr-only" : "text-sm text-muted"}>{text}</p>}</div>
+        <div>{arrow(next, "Week after", "right")}</div>
+      </div>
       <div role="group" aria-label="Days" className="-mx-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}

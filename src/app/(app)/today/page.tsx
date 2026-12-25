@@ -103,7 +103,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
     const on = (day: string) => dated.filter((p) => isPlanned(p.schedule, day)), first7 = days.findIndex((d) => on(d).length);
     const start = asDay(days.length) ?? Math.max(0, days.includes(today) ? days.indexOf(today) : first7);
     return (
-      <WeekDeck key={`${monday}-${start}`} title={`Week ${number(monday)}`} text={near} start={start}
+      <WeekDeck key={`${monday}-${start}`} title={`Week ${number(monday)}`} text={near} quiet start={start}
         back={monday > first ? link(addDays(monday, -7)) : null} next={monday < last ? link(addDays(monday, 7)) : null}
         days={days.map((day, i) => {
           const list = on(day), done = list.every((p) => dayState(p.schedule, trained(p.id), day, today) === "done");
