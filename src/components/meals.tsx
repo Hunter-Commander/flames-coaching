@@ -19,7 +19,7 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
       <div className="panel divide-y divide-line overflow-hidden">
         {MEALS.map((meal) => {
           const list = entries.filter((e) => e.meal === meal), sum = total(list);
-          const round = "grid size-11 shrink-0 place-items-center rounded-xl hover:bg-raised";
+          const round = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-raised";
           return (
             <section key={meal} className="py-1" aria-label={mealNames[meal]}>
               <div className="flex items-center pl-edge pr-2.5">

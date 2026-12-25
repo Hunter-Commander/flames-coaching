@@ -35,7 +35,7 @@ export default async function Builder() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><h3 className="break-words"><Link href={`/plans/${p.id}/view`} className="-my-2.5 inline-block py-2.5 hover:underline">{p.name}</Link></h3>
                     <p className="mt-0.5 text-sm text-muted">{[mine && `From ${coach.name}`, plural(p.exercises.length, "exercise"), `${planMinutes(p.exercises)} min`].filter(Boolean).join(", ")}</p></div>
-                  <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
+                  <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
                 </div>
                 {mine && p.coachNote && <p className="whitespace-pre-line break-words border-l-2 border-muted pl-3 text-muted">{p.coachNote}</p>}
                 <div className="flex-1">{schedule ? <ScheduleLine schedule={schedule} trained={(times[p.id] ?? []).map((t) => dayKey(t, tz))} today={today} />

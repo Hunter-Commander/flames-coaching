@@ -27,8 +27,8 @@ export function SplitCard({ day, name, detail, items, view, state, flat, start }
         <BodyMap levels={toLevels(setsByMuscle(items))} className={`absolute -right-2 -top-1 ${flat ? "h-38 sm:h-72" : "h-32"}`} />
         <div className={`relative flex flex-1 flex-col items-start ${flat ? "min-h-37 pr-28 min-[360px]:pr-32 sm:min-h-72 sm:pr-64" : "min-h-32 pr-28"}`}>
           {(day || state) && <p className="flex min-h-6 sm:mb-auto flex-wrap items-center gap-x-2 gap-y-1 pb-3 text-sm text-muted">
-            {state === "done" ? <span className="inline-flex items-center gap-1 rounded-md bg-done px-2.5 py-1 font-semibold leading-none text-on-done"><Icon name="check" className="size-3.5" weight={3.2} />Done</span>
-              : state && <span className={`rounded-md px-2.5 py-1 font-semibold leading-none ${now ? "bg-ink text-bg" : "bg-raised"}`}>{badge[state]}</span>}
+            {state === "done" ? <span className="inline-flex items-center gap-1 rounded-full bg-done px-2.5 py-1 font-semibold leading-none text-on-done"><Icon name="check" className="size-3.5" weight={3.2} />Done</span>
+              : state && <span className={`rounded-full px-2.5 py-1 font-semibold leading-none ${now ? "bg-ink text-bg" : "bg-raised"}`}>{badge[state]}</span>}
             {day}
           </p>}
           <h3 className={`poster hyphens-auto break-words ${!flat ? "text-3xl" : name.length > 22 ? "text-4xl sm:text-6xl" : "text-4xl min-[360px]:text-5xl sm:text-7xl"}`} style={{ overflowWrap: "anywhere" }}>{name}</h3>

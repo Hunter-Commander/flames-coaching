@@ -22,7 +22,7 @@ export function FeedCard({ item, lines, unit, timeZone }: { item: FeedItem; line
       </Link>
       <div className="flex flex-wrap items-center gap-1 border-t border-line px-2 py-1">
         <LikeButton id={item.id} name={item.name} liked={item.liked} />
-        <Link href={`/workout/${item.id}#comments`} aria-label={`Comments on ${item.name}`} className="flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium text-muted transition hover:bg-raised"><Icon name="comment" className="size-5.5" /><span className="tabular-nums">{item.comments || "Comment"}</span></Link>
+        <Link href={`/workout/${item.id}#comments`} aria-label={`Comments on ${item.name}`} className="flex min-h-11 items-center gap-2 rounded-full px-3 font-medium text-muted transition hover:bg-raised"><Icon name="comment" className="size-5.5" /><span className="tabular-nums">{item.comments || "Comment"}</span></Link>
       </div>
     </article>
   );

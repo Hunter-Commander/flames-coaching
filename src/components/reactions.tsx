@@ -14,7 +14,7 @@ export function LikeButton({ id, name, liked }: { id: string; name: string; like
   const [busy, begin] = useTransition();
   return (
     <>
-      <button aria-pressed={on} aria-label={`Like ${name}`} aria-busy={busy} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium transition hover:bg-raised active:scale-95 ${on ? "text-ink" : "text-muted"}`}
+      <button aria-pressed={on} aria-label={`Like ${name}`} aria-busy={busy} className={`flex min-h-11 items-center gap-2 rounded-full px-3 font-medium transition hover:bg-raised active:scale-95 ${on ? "text-ink" : "text-muted"}`}
         onClick={() => {
           if (busy) return;
           const next = !on;
@@ -39,7 +39,7 @@ export function Comments({ id, comments, hint, canPost }: { id: string; comments
             <li key={c.id} className="flex gap-3">
               <Avatar name={c.person.name} className="size-9 text-sm" />
               <div className="min-w-0 flex-1"><p className="text-sm"><span className="font-semibold">{c.person.name}</span> <span className="text-muted">{c.when}</span></p><p className="whitespace-pre-line break-words">{c.text}</p></div>
-              {c.canDelete && <button className="-mr-3 -mt-1 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-danger" disabled={busy} aria-label={`Delete comment by ${c.person.name}: ${c.text.slice(0, 40)}`}
+              {c.canDelete && <button className="-mr-3 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-danger" disabled={busy} aria-label={`Delete comment by ${c.person.name}: ${c.text.slice(0, 40)}`}
                 onClick={() => begin(async () => { const r = await deleteComment(c.id).catch(() => offline); setError(r.ok ? "" : r.error); })}><Icon name="trash" className="size-5" /></button>}
             </li>
           ))}

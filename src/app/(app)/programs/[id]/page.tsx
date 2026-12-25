@@ -30,7 +30,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
     <>
       <section className="panel -mx-4 -mt-2 overflow-hidden !rounded-t-none sm:mx-0 sm:!rounded-t-2xl">
         <Cover program={p} tall>
-          <Link href="/programs" aria-label="All programs" className="absolute left-3 top-3 grid size-11 place-items-center rounded-xl bg-bg/70"><Icon name="back" /></Link>
+          <Link href="/programs" aria-label="All programs" className="absolute left-3 top-3 grid size-11 place-items-center rounded-full bg-bg/70"><Icon name="back" /></Link>
           <div className="flex flex-col items-center text-center">
             <LevelChip level={p.level} />
             <h1 className="poster mt-4 !text-6xl sm:!text-7xl">{p.name}</h1>
