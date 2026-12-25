@@ -30,7 +30,7 @@ export default async function Exercises({ searchParams }: { searchParams: Promis
         <ul className="panel grid gap-x-px overflow-hidden sm:grid-cols-2">
           {found.slice(0, show).map((e) => (
             <li key={e.slug} className="-mb-px border-b border-line">
-              <Link href={`/exercises/${e.slug}`} prefetch={false} className="flex h-full items-center gap-4 p-3 pr-4 transition hover:bg-raised">
+              <Link href={`/exercises/${e.slug}`} prefetch={false} className="flex h-full items-center gap-4 px-edge py-3 transition hover:bg-raised">
                 <Thumb exercise={e} className="size-14" />
                 <span className="flex-1"><span className="block font-semibold leading-snug">{e.name}</span>
                   <span className="text-sm text-muted">{[...e.muscles, ...e.equipment].join(", ")}</span></span>

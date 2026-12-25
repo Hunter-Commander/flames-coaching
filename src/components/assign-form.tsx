@@ -27,7 +27,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
   const have = clients.filter((c) => who.includes(c.id) && copies.some((x) => x.clientId === c.id && x.sourceId === pick));
 
   if (sent) return (
-    <section className="panel flex flex-col gap-4 p-5 sm:p-6">
+    <section className="panel flex flex-col gap-4 p-edge">
       <p role="status" className="flex items-start gap-3 text-lg font-semibold"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-5" weight={3} /></span>{sent}</p>
       <Link href={client ? `/coach/clients/${client}` : "/coach/clients"} className="btn-blue">{client ? `Back to ${clients.find((c) => c.id === client)?.name}` : "Back to clients"}</Link>
       <button className="btn-quiet" onClick={() => { setSent(""); setPick(""); setWhen(scheduleText(null, today)); setNote(""); }}>Assign another routine</button>
@@ -46,16 +46,16 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
         scrollTo(0, 0);
       });
     }}>
-      <section className="panel p-5 sm:p-6">
-        <label className="flex flex-col gap-2"><span className="text-xl font-semibold">Routine</span>
+      <section className="panel p-edge">
+        <label className="flex flex-col gap-2"><span className="text-lg font-semibold">Routine</span>
           <select className="field" required value={pick} onChange={(e) => setPick(e.target.value)}>
             <option value="">Choose one of your routines</option>
             {routines.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.detail}</option>)}
           </select>
         </label>
       </section>
-      <fieldset className="panel p-5 sm:p-6">
-        <legend className="contents"><span className="flex items-center justify-between gap-3"><span className="text-xl font-semibold">Clients</span></span></legend>
+      <fieldset className="panel p-edge">
+        <legend className="contents"><span className="flex items-center justify-between gap-3"><span className="text-lg font-semibold">Clients</span></span></legend>
         {clients.length > 1 && <button type="button" className="btn-text -ml-2 !min-h-11 !px-2" onClick={() => setWho(who.length === clients.length ? [] : clients.map((c) => c.id))}>{who.length === clients.length ? "Clear all" : "Select all"}</button>}
         <ul className="divide-y divide-line">
           {clients.map((c) => (
@@ -70,8 +70,8 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
         {have.length > 0 && <p className="mt-3 text-sm text-muted">{names(have.map((c) => c.name))} already {have.length === 1 ? "has" : "have"} this routine. Sending it replaces their copy, note and planned days.</p>}
       </fieldset>
       <ScheduleFields value={when} onChange={setWhen} hint="Leave the days empty to let them do it whenever they like." />
-      <section className="panel p-5 sm:p-6">
-        <label className="flex flex-col gap-2"><span className="text-xl font-semibold">Note</span>
+      <section className="panel p-edge">
+        <label className="flex flex-col gap-2"><span className="text-lg font-semibold">Note</span>
           <textarea className="field min-h-24 py-3" maxLength={500} placeholder="Optional. Leave two reps in the tank on every set" value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
       </section>

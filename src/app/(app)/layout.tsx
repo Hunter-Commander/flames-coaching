@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="mx-auto max-w-5xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] sm:px-8 sm:pb-16">
       <header className="flex items-center justify-between gap-4 py-3 sm:py-5">
-        <Link href="/today" className="poster text-2xl">{APP_NAME}</Link>
+        <Link href="/today" className="poster flex min-h-11 items-center text-2xl">{APP_NAME}</Link>
         <div className="flex items-center gap-2 sm:gap-3">
           <Nav active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null} />
           <CoachLink {...news} clientsOnly={!coach && profile.coaching} />

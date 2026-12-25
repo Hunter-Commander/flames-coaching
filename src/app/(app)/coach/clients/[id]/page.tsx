@@ -43,10 +43,10 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       {!before && (
         <>
           <dl className="stage grid grid-cols-2 divide-x divide-line py-4 text-center">
-            <div><dd className="figure text-4xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
-            <div><dd className="figure text-4xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
+            <div><dd className="figure text-3xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
+            <div><dd className="figure text-3xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
           </dl>
-          <section aria-label="Routines" className="panel flex flex-col gap-4 p-5 sm:p-6">
+          <section aria-label="Routines" className="panel flex flex-col gap-4 p-edge">
             <h2>Routines you sent</h2>
             {sent.length ? (
               <ul className="-my-1 divide-y divide-line">{sent.map((s) => {
@@ -65,21 +65,21 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <Link href={`/coach/assign?client=${client.id}`} className="btn-blue">Assign a routine</Link>
           </section>
           {weights && (
-            <section aria-label="Body weight" className="panel p-5 sm:p-6">
+            <section aria-label="Body weight" className="panel p-edge">
               <h2>Body weight</h2>
               {weights.length ? <p className="mt-2"><Stat>{`${fromKg(weights.at(-1)!.weight, user.unit)} ${user.unit}`}</Stat> <span className="text-muted">{show(weights.at(-1)!.day)}</span></p> : <p className="mt-1 text-muted">Nothing logged yet.</p>}
               {weights.length > 1 && <div className="mt-5"><ProgressChart unit={user.unit} title="Body weight" points={weights.map((e) => ({ t: Date.parse(e.day), label: show(e.day), value: fromKg(e.weight, user.unit) }))} /></div>}
             </section>
           )}
           {food && (
-            <section aria-label="Daily targets" className="panel p-5 sm:p-6">
+            <section aria-label="Daily targets" className="panel p-edge">
               <h2>Daily targets</h2>
               <p className="mt-1 text-muted">{!target ? `${client.name} has no targets yet.` : target.coachId === user.id ? `Set by you${target.setAt ? ` ${timeAgo(target.setAt, tz, true)}` : ""}.` : `Set by ${client.name}${target.setAt ? ` ${timeAgo(target.setAt, tz, true)}` : ""}. Saving replaces them.`}</p>
               <ClientTargets client={{ id: client.id, name: client.name }} current={target} />
             </section>
           )}
           {food && (
-            <section aria-label="Food" className="panel p-5 sm:p-6">
+            <section aria-label="Food" className="panel p-edge">
               <h2>Food, last 7 days</h2>
               {days.length ? (
                 <>
@@ -96,7 +96,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       <section aria-label="Workouts" className="flex flex-col gap-3">
         <h2>Workouts</h2>
         {feed.items.length ? <div className="grid items-start gap-3 md:grid-cols-2">{feed.items.map((i) => <FeedCard key={i.id} item={i} lines={lines[i.id] ?? []} unit={user.unit} timeZone={tz} />)}</div>
-          : <p className="panel p-5 text-muted">{before ? "Nothing older than this." : `${client.name} has no finished workouts yet.`}</p>}
+          : <p className="panel p-edge text-muted">{before ? "Nothing older than this." : `${client.name} has no finished workouts yet.`}</p>}
         <div className="flex gap-2">
           {before && <Link className="btn-quiet" href={`/coach/clients/${client.id}`}>Newest</Link>}
           {feed.more && <Link className="btn-quiet" href={`/coach/clients/${client.id}?before=${feed.more.getTime()}`}>Older</Link>}

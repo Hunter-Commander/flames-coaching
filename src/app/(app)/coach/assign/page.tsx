@@ -20,7 +20,7 @@ export default async function Assign({ searchParams }: { searchParams: Promise<{
       {plans.length ? (
         <AssignForm key={`${client}-${routine}`} client={client} routine={routine} copies={copies} today={dayKey(new Date(), tz)} clients={clients.map(({ id, name }) => ({ id, name }))}
           routines={plans.map((p) => ({ id: p.id, name: p.name, detail: plural(p.exercises.length, "exercise") }))} />
-      ) : <p className="panel p-5 text-muted">You send routines from your own list. <Link className="link" href="/plans/new">Make a routine</Link> or <Link className="link" href="/programs#routines">add a ready-made one</Link>, then come back.</p>}
+      ) : <p className="panel p-edge text-muted">You send routines from your own list. <Link className="link" href="/plans/new">Make a routine</Link> or <Link className="link" href="/programs#routines">add a ready-made one</Link>, then come back.</p>}
     </>
   );
 }

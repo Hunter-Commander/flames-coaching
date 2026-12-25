@@ -48,7 +48,7 @@ export default async function ExercisePage({ params }: Props) {
 
   return (
     <>
-      <section className="stage flex flex-col gap-5 p-5 sm:p-8" aria-label={e.name}>
+      <section className="stage flex flex-col gap-5 p-edge sm:p-8" aria-label={e.name}>
         <div><Back href="/exercises">Exercise library</Back><h1 className={`poster mt-2 break-words ${e.name.length > 28 ? "!text-4xl sm:!text-6xl" : "!text-5xl sm:!text-7xl"}`}>{e.name}</h1></div>
         <div className="grid grid-cols-[9.5rem_1fr] items-center gap-5 sm:grid-cols-[16rem_1fr] sm:gap-8">
           <BodyMap className="w-full" levels={Object.fromEntries([...e.secondary.map((m) => [m, 0.3]), ...e.muscles.map((m) => [m, 1])])} />
@@ -70,7 +70,7 @@ export default async function ExercisePage({ params }: Props) {
         <h2>Your history</h2>
         {!log.length && <p className="text-muted">You haven&apos;t logged this one yet. Your sets will show up here.</p>}
         {figures.length > 0 && (
-          <div className="panel p-5">
+          <div className="panel p-edge">
             <dl className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
               {figures.map(([k, v], i) => <div key={k} className="flex flex-col"><dd className="leading-none"><Stat className={i ? "text-3xl" : "text-6xl"}>{v}</Stat></dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}
             </dl>
@@ -78,7 +78,7 @@ export default async function ExercisePage({ params }: Props) {
           </div>
         )}
         {log.length > 0 && (
-          <div className="panel overflow-x-auto px-5">
+          <div className="panel overflow-x-auto px-edge">
             <table className="w-full text-left">
               <thead className="text-sm text-muted"><tr>
                 <th className="py-3 pr-4 font-normal">Date</th><th className="py-3 pr-4 font-normal">{weighted ? `Sets (${user.unit} × reps)` : "Reps"}</th>
@@ -87,7 +87,7 @@ export default async function ExercisePage({ params }: Props) {
               <tbody className="divide-y divide-line border-t border-line">
                 {log.map((w, i) => (
                   <tr key={w.id}>
-                    <td className="whitespace-nowrap py-3 pr-4"><Link className="link" href={`/workout/${w.id}`}>{points[i].label}</Link></td>
+                    <td className="whitespace-nowrap pr-4"><Link className="link inline-flex min-h-11 items-center" href={`/workout/${w.id}`}>{points[i].label}</Link></td>
                     <td className="py-3 pr-4 tabular-nums">{w.sets.map((s) => (weighted ? `${fromKg(s.weight, user.unit)}\u00a0×\u00a0${s.reps}` : s.reps)).join(", ")}</td>
                     <td className="whitespace-nowrap py-3 text-right tabular-nums">{points[i].value.toLocaleString("en", { maximumFractionDigits: 1 })} {weighted ? user.unit : "reps"}</td>
                   </tr>

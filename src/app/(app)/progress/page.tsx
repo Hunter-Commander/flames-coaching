@@ -49,9 +49,9 @@ export default async function Progress() {
       <h1 className="-mb-3 sm:mb-0">Progress</h1>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-          <section className="stage p-5 sm:p-6">
+          <section className="stage p-edge">
             <WeeklyBars weeks={weeks} unit={user.unit} />
-            <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-white/10 pt-4"><h2 className="!text-lg">Days trained</h2>{streak > 0 && <p className="text-sm text-muted"><strong className="font-semibold text-ink">{streak} {streak === 1 ? "week" : "weeks"}</strong> in a row</p>}</div>
+            <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-white/10 pt-4"><h2>Days trained</h2>{streak > 0 && <p className="text-sm text-muted"><strong className="font-semibold text-ink">{streak} {streak === 1 ? "week" : "weeks"}</strong> in a row</p>}</div>
             <ol className="mt-3 grid grid-cols-7 text-center text-sm">
               {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {
                 const hit = days.includes(day);
@@ -66,11 +66,11 @@ export default async function Progress() {
               })}
             </ol>
           </section>
-          <section className="panel p-4 sm:p-5"><BodyWeight entries={weights} unit={user.unit} /></section>
+          <section className="panel p-edge"><BodyWeight entries={weights} unit={user.unit} /></section>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-          <section className="panel p-4 sm:p-5">
-            <h2 className="!text-lg">Muscles, last 7 days</h2>
+          <section className="panel p-edge">
+            <h2>Muscles, last 7 days</h2>
             {top.length ? (
               <>
                 <div className="mt-3 flex items-center gap-3 min-[360px]:gap-4 sm:gap-6">
@@ -86,8 +86,8 @@ export default async function Progress() {
               </>
             ) : <p className="mt-1 text-muted">Finish a workout and the muscles you trained light up here.</p>}
           </section>
-          <section className="panel p-4 sm:p-5">
-            <h2 className="!text-lg">All time</h2>
+          <section className="panel p-edge">
+            <h2>All time</h2>
             <dl className="mt-3 flex justify-between gap-1">
               {tiles.map(([value, unit, label]) => (
                 <div key={label} className="flex min-w-0 flex-col gap-1"><dd className="figure order-first flex h-8 items-baseline text-3xl">{value}{unit && <span className="ml-0.5 font-sans text-sm font-medium leading-none text-muted">{unit}</span>}</dd><dt className="whitespace-nowrap text-sm text-muted max-[359px]:text-[13px]">{label}</dt></div>
@@ -104,11 +104,11 @@ export default async function Progress() {
             </ul>}
           </section>
           <section className="panel overflow-hidden pb-1.5">
-            <div className="flex items-center justify-between pl-4 pr-2 pt-1 sm:pl-5"><h2 className="!text-lg">Recent workouts</h2><Link href="/history" className="flex min-h-11 items-center px-2 text-sm font-semibold text-link">See all</Link></div>
-            {!history.length && <p className="px-4 pb-3 text-muted sm:px-5">No finished workouts yet. <Link className="link" href="/today">Start one</Link>.</p>}
+            <div className="flex items-center justify-between pl-edge pr-3 pt-1 sm:pr-4"><h2>Recent workouts</h2><Link href="/history" className="flex min-h-11 items-center px-2 text-sm font-semibold text-link">See all</Link></div>
+            {!history.length && <p className="px-edge pb-3 text-muted">No finished workouts yet. <Link className="link" href="/today">Start one</Link>.</p>}
             <ul>
               {history.slice(0, 3).map((w) => (
-                <li key={w.id}><Link href={`/workout/${w.id}`} className="flex min-h-14 items-center gap-3 px-4 py-1.5 leading-snug transition hover:bg-raised sm:px-5">
+                <li key={w.id}><Link href={`/workout/${w.id}`} className="flex min-h-14 items-center gap-3 px-edge py-1.5 leading-snug transition hover:bg-raised">
                   <span className="min-w-0 flex-1"><span className="block truncate font-medium">{w.name}</span><span className="block text-sm text-muted">{[formatDuration(w.startedAt, w.finishedAt), `${w.sets} ${w.sets === 1 ? "set" : "sets"}`, ...(w.volume ? [formatVolume(w.volume, user.unit)] : [])].join(", ")}</span></span>
                   <span className="shrink-0 text-sm text-muted">{formatDate(w.startedAt, tz)}</span><Icon name="next" className="size-4 shrink-0 text-muted" />
                 </Link></li>

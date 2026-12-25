@@ -22,7 +22,7 @@ export default async function Programs() {
         <p className="text-muted">Not after a full program? Copy one of these and edit it as you like.</p>
         <ul className="panel divide-y divide-line">
           {templates.map((t) => (
-            <li key={t.id} className="flex items-center gap-4 p-4 sm:px-5">
+            <li key={t.id} className="flex items-center gap-4 px-edge py-4 sm:px-5">
               <div className="flex-1"><p className="font-semibold">{t.name}</p><p className="line-clamp-2 text-sm text-muted">{t.items.map(([slug]) => summaryOf(slug).name).join(", ")}</p></div>
               <form action={addTemplate.bind(null, t.id)}><Submit className="btn-quiet">Add</Submit></form>
             </li>

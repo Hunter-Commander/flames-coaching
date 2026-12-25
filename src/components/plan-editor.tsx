@@ -48,7 +48,7 @@ export function PlanEditor({ id, name: initialName, items: initial, schedule = n
       {items.length > 0 && (
         <ol className="flex flex-col gap-3">
           {items.map((item, i) => (
-            <li key={item.key} className="panel flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-4">
+            <li key={item.key} className="panel flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-edge">
               <p className="w-full font-medium">{item.exercise.name}</p>
               <div className="flex w-full gap-2 sm:w-auto">
                 {fields.map(([field, label, min, max]) => (

@@ -9,8 +9,8 @@ type Props = { workout: { id: string; name: string; startedAt: Date; finishedAt:
 export function WorkoutRow({ workout: w, lines, unit, timeZone }: Props) {
   const part = (o: Intl.DateTimeFormatOptions) => w.startedAt.toLocaleDateString("en", { ...o, timeZone });
   return (
-    <Link href={`/workout/${w.id}`} className="flex items-center gap-4 px-4 py-3.5 transition hover:bg-raised sm:px-5">
-      <span className="w-9 shrink-0 text-center"><span className="block text-sm text-muted">{part({ weekday: "short" })}</span><span className="figure block text-3xl">{part({ day: "numeric" })}</span></span>
+    <Link href={`/workout/${w.id}`} className="flex items-center gap-4 px-edge py-3.5 transition hover:bg-raised sm:px-5">
+      <span className="w-9 shrink-0 text-center"><span className="block text-sm text-muted">{part({ weekday: "short" })}</span><span className="figure block text-2xl">{part({ day: "numeric" })}</span></span>
       <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold leading-snug">{w.name}</span>
         <span className="block text-sm text-muted">{[formatDuration(w.startedAt, w.finishedAt), `${w.sets} ${w.sets === 1 ? "set" : "sets"}`, ...(w.volume ? [formatVolume(w.volume, unit)] : [])].join(", ")}</span>
         <span className="block truncate text-sm text-muted">{lines.map((l) => summaryOf(l.slug).name).join(", ")}</span></span>

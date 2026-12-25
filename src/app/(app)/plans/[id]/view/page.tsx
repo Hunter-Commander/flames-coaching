@@ -26,8 +26,8 @@ export default async function View({ params, searchParams }: { params: Promise<{
         {active ? <Link href={`/workout/${active.id}`} className="btn-blue !min-h-14 text-lg">Continue {active.name}</Link>
           : <form action={startWorkout.bind(null, plan.id)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>}
       </WorkoutHero>
-      {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-5">{plan.coachNote}</p>}
-      {schedule && <div className="panel p-5"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}
+      {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-edge">{plan.coachNote}</p>}
+      {schedule && <div className="panel p-edge"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}
       <WorkoutPreview items={plan.exercises} />
       <div className="flex flex-col gap-3 sm:flex-row"><Link href={`/plans/${plan.id}`} className="btn-quiet"><Icon name="edit" className="size-5" />Edit</Link>
         {profile.coaching && <Link href={`/coach/assign?routine=${plan.id}`} className="btn-quiet">Assign to clients</Link>}</div>

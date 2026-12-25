@@ -38,7 +38,7 @@ export function LinkTabs({ label, items, className = "" }: { label: string; item
         {items.map(({ href, label, on, icon }) => (
           <li key={href}>
             <Link href={href} aria-current={on ? "page" : undefined}
-              className={`flex items-center justify-center whitespace-nowrap rounded-full transition-colors ${icon ? "h-13 flex-col gap-1 text-[13px] font-medium leading-none sm:h-10 sm:px-4 sm:text-base" : "h-11 px-4 font-semibold"} ${on ? "text-ink" : "text-muted hover:text-ink"}`}>
+              className={`flex items-center justify-center whitespace-nowrap rounded-full transition-colors ${icon ? "h-13 flex-col gap-1 text-xs font-medium leading-none sm:h-10 sm:px-4 sm:text-base" : "h-11 px-4 font-semibold"} ${on ? "text-ink" : "text-muted hover:text-ink"}`}>
               {icon && <Icon name={icon} className="size-5.5 sm:hidden" weight={on ? 2.6 : 1.9} />}
               {label}
             </Link>

@@ -12,7 +12,7 @@ const rest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${
 /** The workout you're about to do: its name, what it trains, how much it is, and the way in. */
 export function WorkoutHero({ back, name, detail, items, children }: { back: React.ReactNode; name: string; detail?: string; items: Items; children: React.ReactNode }) {
   return (
-    <section className="stage flex flex-col gap-5 p-5 sm:p-8" aria-label={name}>
+    <section className="stage flex flex-col gap-5 p-edge sm:p-8" aria-label={name}>
       <div>{back}</div>
       <div className="flex flex-col gap-5 sm:flex-row-reverse sm:items-end sm:justify-between">
         <BodyMap levels={toLevels(setsByMuscle(items))} className="-mt-8 h-56 shrink-0 sm:-mt-16 sm:h-80" />
@@ -33,7 +33,7 @@ export function WorkoutPreview({ items }: { items: Items }) {
         <h2>Exercises</h2>
         <ol className="panel divide-y divide-line overflow-hidden">
           {items.map((e, i) => (
-            <li key={i}><Link href={`/exercises/${e.slug}`} className="flex items-center gap-3 p-4 transition hover:bg-raised">
+            <li key={i}><Link href={`/exercises/${e.slug}`} className="flex items-center gap-3 px-edge py-4 transition hover:bg-raised">
               <Thumb exercise={summaryOf(e.slug)} /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="text-sm text-muted">{e.restSeconds ? `Rest ${rest(e.restSeconds)}` : "No rest"}</span></span>
               <span className="figure text-2xl">{e.sets} × {e.reps}</span></Link></li>
           ))}
@@ -41,7 +41,7 @@ export function WorkoutPreview({ items }: { items: Items }) {
       </section>
       <section className="flex flex-col gap-3">
         <h2>Muscles</h2>
-        <div className="panel p-5">
+        <div className="panel p-edge">
           <ul className="flex flex-col gap-3">{muscles.map((m) => <li key={m}><span className="flex justify-between gap-4"><span>{m}</span><span className="tabular-nums text-muted">{sets[m]} {sets[m] === 1 ? "set" : "sets"}</span></span><span aria-hidden className="mt-1.5 block h-1.5 rounded-full bg-raised"><span className="block h-full rounded-full bg-(--mark)" style={{ width: `${(sets[m] / most) * 100}%` }} /></span></li>)}</ul>
           <p className="mt-4 text-sm text-muted">A muscle that only assists counts as half a set.</p>
         </div>

@@ -38,7 +38,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
           </div>
         </Cover>
         <dl className="grid grid-cols-3 divide-x divide-line px-2 pb-6 pt-2 text-center">
-          {[[`${p.days.length}×`, "Per week"], [String(p.weeks), "Weeks"], [range, "Minutes"]].map(([v, k]) => <div key={k}><dd className="figure text-4xl">{v}</dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}
+          {[[`${p.days.length}×`, "Per week"], [String(p.weeks), "Weeks"], [range, "Minutes"]].map(([v, k]) => <div key={k}><dd className="figure text-3xl">{v}</dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}
         </dl>
         <div className="px-5 pb-5 sm:px-8 sm:pb-8">
           {at && !at.finished && !active ? <form action={startProgramDay}><Submit className="btn-blue !min-h-14 w-full text-lg">Start week {at.week}, day {at.day}</Submit></form>
@@ -57,7 +57,7 @@ export default async function ProgramPage({ params, searchParams }: Props) {
         {p.days.map((d, i) => {
           const items = itemsFor(p, week, i + 1), done = at?.done.has(`${week}-${i + 1}`);
           return (
-            <li key={d.name} className="panel p-5">
+            <li key={d.name} className="panel p-edge">
               <div className="flex items-center justify-between gap-3"><h2><Link href={`/programs/${p.id}/day?week=${week}&day=${i + 1}`} className="inline-flex min-h-11 items-center gap-1 hover:underline">Day {i + 1}: {d.name}<Icon name="next" className="size-5 text-muted" /></Link></h2>{done && <span className="grid size-7 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-4" weight={3.2} /><span className="sr-only">Done</span></span>}</div>
               <ul className="mt-4 flex flex-col gap-3">
                 {items.map((e) => (

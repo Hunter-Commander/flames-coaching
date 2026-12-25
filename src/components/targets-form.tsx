@@ -38,7 +38,7 @@ export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weig
   const chip = "chip w-full justify-center !bg-raised aria-pressed:!bg-ink";
   return (
     <div className="grid gap-4 md:grid-cols-2 md:items-start">
-      <section className="panel flex flex-col gap-5 p-5 sm:p-6">
+      <section className="panel flex flex-col gap-5 p-edge">
         <div><h2>Work it out for me</h2><p className="mt-1 text-muted">These details are only used for the sum. They aren&apos;t saved.</p></div>
         <div role="group" aria-label="Goal" className="grid grid-cols-3 gap-2">{goals.map(([g, label]) => <button key={g} type="button" className={`${chip} !h-auto min-h-11 !whitespace-normal !px-2 leading-tight`} aria-pressed={goal === g} onClick={() => setGoal(g)}>{label}</button>)}</div>
         <div role="group" aria-label="Sex" className="grid grid-cols-2 gap-2">{(["male", "female"] as const).map((s) => <button key={s} type="button" className={`${chip} capitalize`} aria-pressed={sex === s} onClick={() => setSex(s)}>{s}</button>)}</div>
@@ -57,7 +57,7 @@ export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weig
         <button type="button" className="btn-blue" onClick={work}>Work out targets</button>
         {note && <p role="status">{note}</p>}
       </section>
-      <form className="panel flex flex-col gap-5 p-5 sm:p-6" onSubmit={(e) => {
+      <form className="panel flex flex-col gap-5 p-edge" onSubmit={(e) => {
         e.preventDefault();
         begin(async () => {
           const r = await saveTargets(m).catch((x) => { if (String(x?.digest ?? "").startsWith("NEXT_REDIRECT")) throw x; return { ok: false as const, error: "Couldn't save. Check your connection and try again." }; });

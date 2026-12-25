@@ -239,7 +239,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
       </div>
 
       {error && (
-        <div role="alert" className="panel flex items-center justify-between gap-4 border border-danger p-4">
+        <div role="alert" className="panel flex items-center justify-between gap-4 border border-danger p-edge">
           <p>{error}</p>
           {status === "failed" && <button className="btn-quiet" onClick={save}>Save again</button>}
         </div>
@@ -256,7 +256,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
         return (
           <section key={entry.key} id={`entry-${entry.key}`} className="panel scroll-mt-36 overflow-hidden py-3 sm:py-4" aria-label={entry.exercise.name}>
             <div className="flex items-center gap-3 pl-3 pr-1 sm:pl-5 sm:pr-3">
-              <Link href={`/exercises/${entry.exercise.slug}`} className="flex min-w-0 flex-1 items-center gap-3 hover:underline"><Thumb exercise={entry.exercise} /><h2 className="!text-lg">{entry.exercise.name}</h2></Link>
+              <Link href={`/exercises/${entry.exercise.slug}`} className="flex min-w-0 flex-1 items-center gap-3 hover:underline"><Thumb exercise={entry.exercise} /><h2>{entry.exercise.name}</h2></Link>
               <button className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${entry.exercise.name}`} onClick={() => setMenu({ type: "exercise", entry: entry.key })}><Icon name="more" weight={3.4} /></button>
             </div>
             <div className="px-3 sm:px-5">

@@ -71,7 +71,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
           </>
         ) : (
           <>
-            <div className="panel flex flex-col gap-4 p-5"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-blue">Build a workout</Link></div>
+            <div className="panel flex flex-col gap-4 p-edge"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-blue">Build a workout</Link></div>
             <ProgramCard program={programs[0]} /><Link href="/programs" className="btn-quiet">See all programs</Link>
           </>
         )}
@@ -79,7 +79,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       <nav aria-label="Your training" className="panel overflow-hidden">
         <ul className="divide-y divide-line">
           {links.map(([href, icon, title, note]) => (
-            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised">
+            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-edge transition hover:bg-raised">
               <Icon name={icon} className="size-5 shrink-0 text-muted" /><span className="min-w-0 flex-1 truncate font-medium">{title}</span>
               <span className="shrink-0 text-sm text-muted">{note}</span><Icon name="next" className="size-4 shrink-0 text-muted" /></Link></li>
           ))}
@@ -129,7 +129,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
     return (
       <>
         {at.finished && (
-          <div className="panel flex flex-col gap-3 p-5"><h2>Program complete</h2><p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
+          <div className="panel flex flex-col gap-3 p-edge"><h2>Program complete</h2><p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
             <form action={endProgram}><Submit className="btn-blue w-full">Choose a new program</Submit></form></div>
         )}
         <WeekDeck key={`${n}-${start}`} title={`Week ${n} of ${program.weeks}`} text={phaseOf(program, n).label} back={n > 1 ? link(n - 1) : null} next={n < program.weeks ? link(n + 1) : null} start={start}

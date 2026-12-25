@@ -22,8 +22,8 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
           const round = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-raised";
           return (
             <section key={meal} className="py-1" aria-label={mealNames[meal]}>
-              <div className="flex items-center pl-4 pr-1.5">
-                <h2 className="flex-1 !text-lg">{mealNames[meal]}</h2>
+              <div className="flex items-center pl-edge pr-2.5">
+                <h2 className="flex-1">{mealNames[meal]}</h2>
                 {list.length > 0 && <span className="mr-1 text-sm text-muted"><span className="figure text-xl text-ink">{whole(sum.kcal)}</span> kcal</span>}
                 <button className={`${round} text-muted hover:text-ink`} aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={3.4} /></button>
                 <button className={`${round} text-link`} aria-label={`Add food to ${mealNames[meal]}`} onClick={() => setAdding(meal)}><Icon name="plus" className="size-6" /></button>
@@ -31,7 +31,7 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
               {list.length > 0 && <ul className="pb-1.5">
                 {list.map((e) => (
                   <li key={e.id}>
-                    <button className="flex min-h-11 w-full items-center gap-4 px-4 py-1 text-left leading-tight hover:bg-raised" onClick={() => setEditing(e)}>
+                    <button className="flex min-h-11 w-full items-center gap-4 px-edge py-1 text-left leading-tight hover:bg-raised" onClick={() => setEditing(e)}>
                       <span className="min-w-0 flex-1"><span className="line-clamp-2">{e.name}</span><span className="block text-sm text-muted">{formatAmount(e.amount, e.unit)}, {whole(e.protein)} g protein</span></span>
                       <span className="tabular-nums text-muted">{whole(e.kcal)}</span>
                     </button>

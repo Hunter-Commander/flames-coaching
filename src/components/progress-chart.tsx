@@ -58,7 +58,7 @@ export function ProgressChart({ points, unit, title, height: H = 220 }: { points
         {[last, ...(shown ? [shown] : [])].map((p, i) => (
           <circle key={i} cx={x(p)} cy={y(p.value)} r={5} fill="var(--mark)" stroke="var(--surface)" strokeWidth={2} />
         ))}
-        <text x={x(last) + 10} y={y(last.value) + 4} fontSize={13} fontWeight={600} fill="var(--ink)">{fmt(last.value)} {unit}</text>
+        <text x={x(last) + 10} y={y(last.value) + 4} fontSize={14} fontWeight={600} fill="var(--ink)">{fmt(last.value)} {unit}</text>
       </svg>
       {shown && (
         <div className="pointer-events-none absolute top-0 whitespace-nowrap float rounded-lg px-2.5 py-1.5 text-sm"

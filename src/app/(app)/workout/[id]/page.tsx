@@ -76,7 +76,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   const label = (s: { weight: number; reps: number }) => (s.weight > 0 ? `${formatWeight(s.weight, user.unit)} × ${s.reps}` : `${s.reps} reps`);
   return (
     <>
-      <section className="stage p-5 sm:p-8">
+      <section className="stage p-edge sm:p-8">
         {shared && <Link href={`/coach/clients/${owner.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={owner.name} /><span className="min-w-0 break-words">{owner.name}</span></Link>}
         <div className="flex flex-col gap-4 sm:flex-row-reverse sm:items-end sm:justify-between">
           <BodyMap levels={levels} className="h-52 shrink-0 sm:h-72" />
@@ -85,7 +85,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         </div>
         <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
           {[["Time", formatDuration(w.startedAt, finishedAt)], ["Volume", formatVolume(volume, user.unit)], ["Sets", String(work.length)]].map(([term, value]) => (
-            <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="mt-0.5"><Stat className="text-4xl">{value}</Stat></dd></div>
+            <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="mt-0.5"><Stat>{value}</Stat></dd></div>
           ))}
         </dl>
         {shared && <div className="-mx-3 mt-3 -mb-2 flex flex-wrap items-center gap-1"><LikeButton id={w.id} name={w.name} liked={reactions.likes.length > 0} /></div>}
@@ -101,7 +101,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
       )}
       <ul className="grid gap-3 md:grid-cols-2">
         {groups.map((g, i) => (
-          <li key={i} className="panel p-5">
+          <li key={i} className="panel p-edge">
             <Link href={`/exercises/${g.slug}`} className="flex items-center gap-3 text-lg font-semibold hover:underline"><Thumb exercise={summaryOf(g.slug)} />{summaryOf(g.slug).name}</Link>
             <ol className="mt-4 flex flex-col gap-2 tabular-nums">
               {g.sets.map((s, n) => <li key={s.id} className="flex gap-4"><SetTag kind={s.kind} n={g.sets.slice(0, n + 1).filter((x) => x.kind === "work").length} /><span>{label(s)}</span></li>)}
@@ -110,13 +110,13 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         ))}
       </ul>
       {(canPost || reactions.comments.length > 0) && (
-        <section id="comments" aria-label="Comments" className="panel scroll-mt-4 p-5 sm:p-6">
+        <section id="comments" aria-label="Comments" className="panel scroll-mt-4 p-edge">
           <h2 className="mb-4">Comments</h2>
           <Comments id={w.id} canPost={canPost} hint={hint}
             comments={reactions.comments.map((c) => ({ id: c.id, person: c.person, text: c.text, when: timeAgo(c.createdAt, tz), canDelete: !!own || c.person.id === user.id }))} />
         </section>
       )}
-      {own && coach && <section className="panel p-5 sm:p-6"><WorkoutSwitch id={w.id} on={!own.hidden} /></section>}
+      {own && coach && <section className="panel p-edge"><WorkoutSwitch id={w.id} on={!own.hidden} /></section>}
       {own && <form action={deleteWorkout.bind(null, w.id)} className="text-center">
         <Submit className="btn-text !text-danger" confirm={{ title: "Delete this workout?", text: "It will be removed from your history and charts. This can't be undone.", action: "Delete workout" }}>Delete workout</Submit>
       </form>}

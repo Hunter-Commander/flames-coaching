@@ -29,11 +29,11 @@ export default async function Coach() {
       <>
         <h1>Coach</h1>
         <div className="grid gap-3 md:grid-cols-2">
-          <section className="panel flex flex-col gap-4 p-5 sm:p-6">
+          <section className="panel flex flex-col gap-4 p-edge">
             <div><h2>I have a coach</h2><p className="mt-1 text-muted">Open the invite link they sent you. They can then send you routines and comment on your workouts.</p></div>
             <div className="mt-auto"><PasteLink /></div>
           </section>
-          <section className="panel flex flex-col gap-4 p-5 sm:p-6">
+          <section className="panel flex flex-col gap-4 p-edge">
             <div><h2>I coach people</h2><p className="mt-1 text-muted">Invite clients, see how their training is going, and send them routines.</p></div>
             <form action={startCoaching} className="mt-auto"><Submit className="btn-blue w-full">Start coaching</Submit></form>
           </section>
@@ -49,7 +49,7 @@ export default async function Coach() {
     <>
       <h1>Coach</h1>
       {profile.coaching && <CoachTabs on="coach" />}
-      <section aria-label="Your coach" className="stage flex items-center gap-4 p-5"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
+      <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
       {week.some((d) => d.plans.length) && (
         <section aria-label="Next 7 days" className="flex flex-col gap-3">
           <h2>Next 7 days</h2>
@@ -63,11 +63,11 @@ export default async function Coach() {
       )}
       <section aria-label="Routines from your coach" className="flex flex-col gap-3">
         <h2>Routines from {coach.name}</h2>
-        {!routines.length && <p className="panel p-5 text-muted">Nothing yet. Routines {coach.name} sends you show up here and in your Workout tab.</p>}
+        {!routines.length && <p className="panel p-edge text-muted">Nothing yet. Routines {coach.name} sends you show up here and in your Workout tab.</p>}
         <ul className="grid gap-3 md:grid-cols-2">
           {routines.map((p) => (
-            <li key={p.id} className="panel flex flex-col gap-3 p-5">
-              <div className="flex items-center justify-between gap-3"><h3 className="text-xl">{p.name}</h3>{p.sentAt && p.sentAt > profile.seenAt && <NewDot />}</div>
+            <li key={p.id} className="panel flex flex-col gap-3 p-edge">
+              <div className="flex items-center justify-between gap-3"><h3>{p.name}</h3>{p.sentAt && p.sentAt > profile.seenAt && <NewDot />}</div>
               {p.coachNote && <p className="whitespace-pre-line break-words border-l-2 border-muted pl-3 text-muted">{p.coachNote}</p>}
               <p className="line-clamp-2 flex-1 text-sm text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
               {scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
@@ -80,14 +80,14 @@ export default async function Coach() {
       {target?.coachId === coach.id && (
         <section aria-label="Targets from your coach" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3"><h2>Daily targets from {coach.name}</h2>{target.setAt && target.setAt > profile.seenAt && <NewDot />}</div>
-          <div className="panel flex flex-col gap-4 p-5"><MacroLine macros={target} /><Link href="/food" className="btn-quiet">Open food log</Link></div>
+          <div className="panel flex flex-col gap-4 p-edge"><MacroLine macros={target} /><Link href="/food" className="btn-quiet">Open food log</Link></div>
         </section>
       )}
       <section aria-label="Feedback" className="flex flex-col gap-3">
         <h2>Feedback</h2>
-        {feedback.length ? <ActivityList items={feedback} timeZone={tz} /> : <p className="panel p-5 text-muted">Comments and likes on your workouts from the last two weeks show up here.</p>}
+        {feedback.length ? <ActivityList items={feedback} timeZone={tz} /> : <p className="panel p-edge text-muted">Comments and likes on your workouts from the last two weeks show up here.</p>}
       </section>
-      <section aria-label="What your coach sees" className="panel flex flex-col gap-5 p-5 sm:p-6">
+      <section aria-label="What your coach sees" className="panel flex flex-col gap-5 p-edge">
         <div><h2>What {coach.name} sees</h2><p className="mt-1 text-muted">Your finished workouts, including past ones. To keep one private, open it and turn off “Show to my coach”. Exercise notes are never shared.</p></div>
         <FoodSwitch on={coach.shareFood} />
         <WeightSwitch on={coach.shareWeight} />

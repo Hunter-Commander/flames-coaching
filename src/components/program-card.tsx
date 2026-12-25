@@ -34,7 +34,7 @@ export function ProgramCard({ program: p, active }: { program: Program; active?:
     <Link href={`/programs/${p.id}`} className="panel block overflow-hidden !rounded-3xl transition active:scale-[0.99]">
       <Cover program={p}>
         <LevelRow program={p} active={active} />
-        <h2 className="poster mt-3 !text-5xl">{p.name}</h2>
+        <h2 className="poster mt-3 !text-4xl sm:!text-5xl">{p.name}</h2>
         <p className="mt-2 max-w-sm text-muted">{p.goal}. {p.needs}.</p>
         <p className="mt-3 flex items-center justify-between font-medium"><span>{p.days.length} days a week, {p.weeks} weeks</span><Icon name="next" className="size-5" /></p>
       </Cover>

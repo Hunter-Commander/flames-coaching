@@ -17,7 +17,7 @@ export function BodyWeight({ entries, unit }: { entries: Entry[]; unit: Unit }) 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <div><h2 className="!text-lg">Body weight</h2>{last ? <p className="mt-1"><Stat>{`${fromKg(last.weight, unit)} ${unit}`}</Stat> <span className="ml-1 whitespace-nowrap text-sm text-muted">{show(last.day)}</span></p> : <p className="mt-1 text-muted">Log it now and then to see the trend.</p>}</div>
+        <div><h2>Body weight</h2>{last ? <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><Stat>{`${fromKg(last.weight, unit)} ${unit}`}</Stat><span className="whitespace-nowrap text-sm text-muted">{show(last.day)}</span></p> : <p className="mt-1 text-muted">Log it now and then to see the trend.</p>}</div>
         <form className="flex shrink-0 gap-2" onSubmit={(e) => {
           e.preventDefault();
           start(async () => {

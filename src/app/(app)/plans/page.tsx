@@ -26,14 +26,14 @@ export default async function Builder() {
       </div>
       <section className="flex flex-col gap-3">
         <h2>Your routines</h2>
-        {!plans.length && <p className="panel p-5 text-muted">None yet. Make one, or <Link href="/programs#routines" className="link">copy a ready-made one</Link>.</p>}
+        {!plans.length && <p className="panel p-edge text-muted">None yet. Make one, or <Link href="/programs#routines" className="link">copy a ready-made one</Link>.</p>}
         <ul className="grid gap-3 md:grid-cols-2">
           {plans.map((p) => {
             const mine = coach && p.coachId === coach.id, schedule = scheduleOf(p);
             return (
-              <li key={p.id} className="panel flex flex-col gap-4 p-5">
+              <li key={p.id} className="panel flex flex-col gap-4 p-edge">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0"><h3 className="break-words text-xl"><Link href={`/plans/${p.id}/view`} className="hover:underline">{p.name}</Link></h3>
+                  <div className="min-w-0"><h3 className="break-words"><Link href={`/plans/${p.id}/view`} className="-my-2.5 inline-block py-2.5 hover:underline">{p.name}</Link></h3>
                     <p className="mt-0.5 text-sm text-muted">{[mine && `From ${coach.name}`, plural(p.exercises.length, "exercise"), `${planMinutes(p.exercises)} min`].filter(Boolean).join(", ")}</p></div>
                   <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
                 </div>
@@ -54,7 +54,7 @@ export default async function Builder() {
         <h2>Ready-made</h2>
         <ul className="panel divide-y divide-line overflow-hidden">
           {[["/programs", "Programs", "Full splits, planned week by week"], ["/programs#routines", "Single routines", "Copy one and edit it as you like"]].map(([href, title, text]) => (
-            <li key={href}><Link href={href} className="flex items-center gap-4 p-4 transition hover:bg-raised sm:px-5"><span className="flex-1"><span className="block font-semibold">{title}</span><span className="text-sm text-muted">{text}</span></span><Icon name="next" className="size-5 text-muted" /></Link></li>
+            <li key={href}><Link href={href} className="flex items-center gap-4 px-edge py-4 transition hover:bg-raised sm:px-5"><span className="flex-1"><span className="block font-semibold">{title}</span><span className="text-sm text-muted">{text}</span></span><Icon name="next" className="size-5 text-muted" /></Link></li>
           ))}
         </ul>
       </section>

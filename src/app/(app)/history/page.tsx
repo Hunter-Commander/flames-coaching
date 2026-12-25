@@ -32,7 +32,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
       <div><Back href="/today">Workout</Back><h1>Workout logs</h1></div>
       {!rows.length && <p className="panel p-6 text-muted">{page > 1 ? "Nothing older than this." : <>No finished workouts yet. <Link className="link" href="/today">Start one</Link>.</>}</p>}
       {page === 1 && rows.length > 0 && (
-        <section className="stage p-5 sm:p-6">
+        <section className="stage p-edge">
           <div className="flex items-baseline justify-between gap-4">
             <p><strong className="figure text-6xl">{streak}</strong> <span className="text-muted">{streak === 1 ? "week" : "weeks"} in a row</span></p>
             <h2 className="!text-sm !font-medium !tracking-normal text-muted">Last {WEEKS} weeks</h2>

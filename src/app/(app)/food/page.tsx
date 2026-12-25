@@ -38,7 +38,7 @@ export default async function FoodPage({ searchParams }: Props) {
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-6">
-        <section className="stage p-4 sm:p-5 lg:col-start-2" aria-label="Totals">
+        <section className="stage p-edge lg:col-start-2" aria-label="Totals">
           <DayTotals eaten={total(entries)} target={target} />
           {target ? (
             <div className="-mb-2 mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-1 text-sm">
@@ -48,8 +48,8 @@ export default async function FoodPage({ searchParams }: Props) {
           ) : <Link href="/food/targets" className="btn-blue mt-4 w-full">Set daily targets</Link>}
         </section>
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={day} day={day} entries={entries} recents={recents} own={own} saved={saved} /></div>
-        <section className="panel self-start p-4 sm:p-5 lg:col-start-2">
-          <h2 className="!text-lg">Last 7 days</h2>
+        <section className="panel self-start p-edge lg:col-start-2">
+          <h2>Last 7 days</h2>
           <p className="text-sm text-muted">{logged.length ? `Daily average: ${whole(mean("kcal"))} kcal, ${whole(mean("protein"))} g protein` : "Nothing logged in these days yet."}</p>
           {logged.length > 0 && <div className="relative mt-2 h-36">
             {target && <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted" style={{ bottom: 24 + (target.kcal / top) * 96 }}><span className="sr-only">Target {whole(target.kcal)} kcal</span></div>}

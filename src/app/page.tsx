@@ -41,11 +41,11 @@ export default async function Home() {
           <h2 className="poster !text-5xl sm:!text-7xl">Pick your program</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
             {programs.map((p) => (
-              <li key={p.id} className="panel overflow-hidden"><Cover program={p}><span><LevelChip level={p.level} /></span><h3 className="poster mt-3 text-5xl">{p.name}</h3><p className="mt-2 max-w-sm text-muted">{p.blurb}</p></Cover></li>
+              <li key={p.id} className="panel overflow-hidden"><Cover program={p}><span><LevelChip level={p.level} /></span><h3 className="poster mt-3 !text-4xl sm:!text-5xl">{p.name}</h3><p className="mt-2 max-w-sm text-muted">{p.blurb}</p></Cover></li>
             ))}
           </ul>
         </div>
-        <div className="panel p-5 sm:p-10"><h2 className="poster mb-8 !text-5xl sm:!text-7xl">Load the bar right</h2><BarLoader /></div>
+        <div className="panel p-edge sm:p-10"><h2 className="poster mb-8 !text-5xl sm:!text-7xl">Load the bar right</h2><BarLoader /></div>
         <p className="text-muted">{exercises.length} exercises, each mapped to the muscles it works.</p>
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-10 sm:px-8"><Credit /></footer>

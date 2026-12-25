@@ -22,7 +22,7 @@ export function SplitCard({ day, name, detail, items, view, state, flat, start }
   const muscles = mainMuscles(items), more = muscles.length - 3;
   const now = state === "today" || state === "next";
   return (
-    <article aria-label={day ? `${day}: ${name}` : name} className={`flex h-full flex-col gap-3 ${flat ? "" : "panel p-5"}`}>
+    <article aria-label={day ? `${day}: ${name}` : name} className={`flex h-full flex-col gap-3 ${flat ? "" : "panel p-edge"}`}>
       <div className="relative flex flex-1 flex-col justify-end">
         <BodyMap levels={toLevels(setsByMuscle(items))} className={`absolute -right-2 -top-1 ${flat ? "h-38 sm:h-72" : "h-32"}`} />
         <div className={`relative flex flex-col items-start justify-end ${flat ? "min-h-37 pr-28 min-[360px]:pr-32 sm:min-h-72 sm:pr-64" : "min-h-32 pr-28"}`}>

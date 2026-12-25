@@ -14,8 +14,8 @@ export function DayTotals({ eaten, target }: { eaten: Macros; target: Macros | n
   return (
     <div className="flex items-center gap-3 min-[360px]:gap-4 sm:gap-6">
       <div className="flex shrink-0 flex-col items-center gap-2">
-        <Ring value={eaten.kcal / target.kcal} size={132} stroke={10}>
-          <span className="text-center"><strong className="figure block text-4xl">{whole(Math.abs(left))}</strong><span className="block text-sm leading-tight text-muted">{left >= 0 ? "kcal left" : "kcal over"}</span></span>
+        <Ring value={eaten.kcal / target.kcal} size={148} stroke={10}>
+          <span className="text-center"><strong className="figure block text-4xl min-[360px]:text-[2.75rem]">{whole(Math.abs(left))}</strong><span className="block text-sm leading-tight text-muted">{left >= 0 ? "kcal left" : "kcal over"}</span></span>
         </Ring>
         <p className="text-sm tabular-nums text-muted"><span className="sr-only">Eaten </span><strong className="font-semibold text-ink">{whole(eaten.kcal)}</strong> / <span className="sr-only">target </span><span>{whole(target.kcal)}</span></p>
       </div>
@@ -23,7 +23,7 @@ export function DayTotals({ eaten, target }: { eaten: Macros; target: Macros | n
         {macros.map((m) => (
           <div key={m} className="flex flex-wrap justify-between gap-x-2 gap-y-1.5 max-[359px]:text-sm">
             <dt className="capitalize">{m}</dt>
-            <dd className="tabular-nums"><strong className="font-semibold">{whole(eaten[m])}</strong><span className="text-muted">{` / ${whole(target[m])} g`}</span></dd>
+            <dd className="tabular-nums max-[359px]:w-full"><strong className="font-semibold">{whole(eaten[m])}</strong><span className="text-muted">{` / ${whole(target[m])} g`}</span></dd>
             <dd aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full bg-[var(--mark)]" style={{ width: `${Math.min(100, target[m] ? (eaten[m] / target[m]) * 100 : 0)}%` }} /></dd>
           </div>
         ))}
