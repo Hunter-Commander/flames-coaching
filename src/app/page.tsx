@@ -19,7 +19,7 @@ export default async function Home() {
     ["See the work add up", "Strength charts, personal bests, muscles trained and body weight, all in one place."],
   ];
   return (
-    <div className="overflow-x-clip">
+    <div className="welcome overflow-x-clip">
       <div className="relative isolate overflow-hidden">
         <BodyMap view="8 0 84 208" className="fade-down absolute -right-24 top-14 -z-10 h-[44rem] sm:hidden" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
         <BodyMap className="fade-down absolute -right-10 -top-6 -z-10 hidden h-[52rem] sm:block" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
