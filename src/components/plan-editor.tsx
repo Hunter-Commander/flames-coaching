@@ -10,12 +10,15 @@ import { fromKg, toKg, type Unit } from "@/lib/units";
 import { ExercisePicker } from "./exercise-picker";
 import { Icon } from "./icon";
 import { readSchedule, ScheduleFields, scheduleText, WEEKS_ERROR } from "./schedule-fields";
+import { NumberPad, PadSpace, usePad } from "./number-pad";
 import { kinds, SetKinds } from "./set-tag";
 import { Sheet } from "./sheet";
 import { Thumb } from "./thumb";
 
 // Numbers are kept as typed text, so half-finished input isn't mangled.
 type Row = { key: string; kind: SetKind; weight: string; reps: string; rest: string };
+const limits = { weight: [0, 1500], reps: [1, 100], rest: [0, 900] } as const;
+const number = (text: string) => Number(text.replace(",", "."));
 type Item = { key: string; exercise: ExerciseSummary; rows: Row[] };
 const grid = "grid items-center gap-1.5 sm:gap-3";
 const wide = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm:grid-cols-[3rem_7rem_7rem_7rem_2.75rem]`;
@@ -36,6 +39,10 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
   // Open sheet: an exercise's menu, or with `row`, that set's type.
   const [menu, setMenu] = useState<{ item: string; row?: string } | null>(null);
 
+  const { pad, bind, close: closePad } = usePad();
+  const typing = pad ? items.flatMap((item) => item.rows.map((row, i) => ({ item, row, n: i + 1 }))).find((x) => pad.startsWith(`${x.row.key}:`)) : undefined;
+  const field = pad?.split(":")[1] as "weight" | "reps" | "rest";
+
   const cols = forClients ? slim : wide;
   const alike = (a: Row, b: Row) => a.reps === b.reps && a.rest === b.rest && (forClients || (a.kind === b.kind && a.weight === b.weight));
   const copy = (from: Row, to: Row): Row => (forClients ? { ...to, reps: from.reps, rest: from.rest } : { ...from, key: to.key });
@@ -55,13 +62,17 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!items.length) return setError("Add at least one exercise.");
+    for (const item of items) for (const [i, r] of item.rows.entries()) for (const f of ["weight", "reps", "rest"] as const) {
+      const [min, max] = f === "weight" && unit === "lb" ? [0, 3300] : limits[f], n = number(r[f]);
+      if (!(n >= min && n <= max)) return setError(`${item.exercise.name}, set ${i + 1}: ${f} has to be between ${min} and ${max}.`);
+    }
     const planned = readSchedule(when);
     if (when.days.length && !planned) return setError(WEEKS_ERROR);
     setError("");
     start(async () => {
       const result = await savePlan(id, {
         name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, sets: i.rows.map((r) => ({
-          kind: r.kind, weight: r.weight === "" ? null : toKg(+r.weight, unit), reps: +r.reps, restSeconds: +r.rest,
+          kind: r.kind, weight: r.weight === "" ? null : toKg(number(r.weight), unit), reps: +r.reps, restSeconds: +r.rest,
         })) })),
       });
       if (result && !result.ok) setError(result.error);
@@ -89,14 +100,14 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
                     {item.rows.map((r, i) => {
                       const n = r.kind === "warmup" && !forClients ? 0 : ++work, set = `Set ${i + 1}`;
                       const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
-                        <input className={cell} type="number" aria-label={`${set} ${label}`} value={r[field]} onFocus={(e) => e.target.select()} onChange={(e) => patchRow(item.key, r.key, { [field]: e.target.value })} {...more} />
+                        <input className={cell} {...bind(`${r.key}:${field}`)} aria-label={`${set} ${label}`} value={r[field]} onChange={(e) => patchRow(item.key, r.key, { [field]: e.target.value.replace(field === "weight" ? /[^\d.,]/g : /\D/g, "") })} {...more} />
                       );
                       return (
                         <li key={r.key} className={cols}>
                           {forClients ? <span className="text-center font-semibold text-muted">{n}</span> : <button type="button" className={`grid h-11 place-items-center rounded-lg bg-raised font-semibold hover:brightness-125 ${kinds[r.kind].className}`} aria-label={`${set}, ${kinds[r.kind].name}. Change type`} onClick={() => setMenu({ item: item.key, row: r.key })}>{kinds[r.kind].letter || n}</button>}
-                          {!forClients && input("weight", `weight in ${unit}`, { inputMode: "decimal", step: "any", min: 0, max: unit === "kg" ? 1500 : 3300, placeholder: "-" })}
-                          {input("reps", "reps", { inputMode: "numeric", required: true, min: 1, max: 100 })}
-                          {input("rest", "rest in seconds", { inputMode: "numeric", required: true, min: 0, max: 900 })}
+                          {!forClients && input("weight", `weight in ${unit}`, { maxLength: 7, placeholder: "-" })}
+                          {input("reps", "reps", { maxLength: 3, required: true })}
+                          {input("rest", "rest in seconds", { maxLength: 3, required: true })}
                           <button type="button" className="grid h-11 place-items-center rounded-lg text-muted hover:text-ink disabled:opacity-30" disabled={item.rows.length === 1} aria-label={`Remove set ${i + 1}`} onClick={() => patchRows(item.key, (rows) => rows.filter((x) => x.key !== r.key))}><Icon name="close" className="size-5" /></button>
                         </li>
                       );
@@ -123,6 +134,15 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
       </div>
     </form>
     {/* Outside the form, so its buttons can't submit it. */}
+    {pad && typing && (
+      <>
+        <PadSpace />
+        <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md">
+          <NumberPad key={pad} id={pad} label={`${typing.item.exercise.name}, set ${typing.n} ${field}`} value={typing.row[field]} decimal={field === "weight"} maxLength={field === "weight" ? 7 : 3}
+            step={field === "reps" ? 1 : field === "rest" ? 15 : unit === "kg" ? 2.5 : 5} onChange={(text) => patchRow(typing.item.key, typing.row.key, { [field]: text })} onClose={closePad} />
+        </div>
+      </>
+    )}
     {picked && !menu?.row && (
       <Sheet title={picked.exercise.name} onClose={() => setMenu(null)}>
         {at > 0 && <button className="sheet-item" onClick={() => move(at, -1)}><Icon name="up" />Move up</button>}

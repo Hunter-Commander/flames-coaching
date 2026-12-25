@@ -10,6 +10,7 @@ import { BAR, estimateMax, fromKg, toKg, type Unit } from "@/lib/units";
 import { Barbell, describePlates } from "./barbell";
 import { ExercisePicker } from "./exercise-picker";
 import { Icon } from "./icon";
+import { NumberPad, PadSpace, usePad } from "./number-pad";
 import { kinds, SetKinds } from "./set-tag";
 import { Sheet } from "./sheet";
 import { ConfirmSheet, Submit } from "./submit";
@@ -48,6 +49,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
   const [menu, setMenu] = useState<{ type: "exercise" | "rest" | "set"; entry: string; row?: string } | null>(null);
   const [noting, setNoting] = useState<string | null>(null);
   const [record, setRecord] = useState<string | null>(null);
+  const { pad, bind, close: closePad } = usePad();
   const finishSheet = useRef<HTMLDialogElement>(null);
 
   const latest = useRef(entries);
@@ -219,6 +221,8 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
   }, [currentEntry, doneCount]);
   const menuEntry = menu && entries.find((e) => e.key === menu.entry);
   const menuRow = menuEntry?.rows.find((r) => r.key === menu?.row);
+  const typing = pad ? all.map((x) => ({ ...x, n: x.entry.rows.indexOf(x.row) + 1 })).find((x) => pad.startsWith(`${x.row.key}:`)) : undefined;
+  const field = pad?.endsWith(":weight") ? "weight" : "reps";
   const at = menuEntry ? entries.indexOf(menuEntry) : -1;
   const cell = "h-10 w-full min-w-0 rounded-lg text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
   const cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_4.25rem_3.25rem_2.75rem] items-center gap-1.5 px-3 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6rem_3.5rem] sm:gap-3 sm:px-5";
@@ -285,8 +289,8 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
                     {last && !r.done
                       ? <button className="h-11 truncate rounded-lg text-center tabular-nums text-muted hover:text-ink" aria-label={`Use last time for set ${i + 1}: ${lastText}`} onClick={() => patchRow(entry.key, r.key, { weight: weightText(last.weight), reps: String(last.reps) })}>{lastText}</button>
                       : <span className="truncate text-center tabular-nums text-muted">{lastText || "-"}</span>}
-                    <input className={`${cell} ${box}`} inputMode="decimal" maxLength={7} placeholder="0" value={r.weight} aria-label={`Set ${i + 1} weight in ${unit}`} onFocus={(e) => e.target.select()} onChange={(e) => patchRow(entry.key, r.key, { weight: e.target.value.replace(/[^\d.,]/g, "") })} />
-                    <input className={`${cell} ${box}`} inputMode="numeric" maxLength={3} placeholder="0" value={r.reps} aria-label={`Set ${i + 1} reps`} onFocus={(e) => e.target.select()} onChange={(e) => patchRow(entry.key, r.key, { reps: e.target.value.replace(/\D/g, "") })} />
+                    <input className={`${cell} ${box}`} {...bind(`${r.key}:weight`)} maxLength={7} placeholder="0" value={r.weight} aria-label={`Set ${i + 1} weight in ${unit}`} onChange={(e) => patchRow(entry.key, r.key, { weight: e.target.value.replace(/[^\d.,]/g, "") })} />
+                    <input className={`${cell} ${box}`} {...bind(`${r.key}:reps`)} maxLength={3} placeholder="0" value={r.reps} aria-label={`Set ${i + 1} reps`} onChange={(e) => patchRow(entry.key, r.key, { reps: e.target.value.replace(/\D/g, "") })} />
                     <button className="grid h-13 place-items-center" aria-pressed={r.done} aria-label={`Set ${i + 1} done`} onClick={() => (r.done ? (patchRow(entry.key, r.key, { done: false }, 0), setRest(null)) : complete(entry, r))}>
                       <span className={`grid size-8 place-items-center rounded-lg transition active:scale-90 ${r.done ? "pop bg-done text-on-done" : "bg-raised text-muted hover:text-ink"}`}><Icon name="check" className="size-5" weight={3} /></span>
                     </button>
@@ -339,6 +343,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
         </Sheet>
       )}
 
+      {typing && <PadSpace />}
       <div className="pointer-events-none fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md flex-col gap-2 [&>*]:pointer-events-auto">
         {record && (
           <div role="status" className="pop flex items-center gap-3 rounded-2xl bg-gold px-4 py-2.5 text-bg shadow-2xl">
@@ -356,6 +361,14 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
               <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>Skip</button>
             </div>
           </div>
+        )}
+        {pad && typing && (
+          <NumberPad key={pad} id={pad} label={`${typing.entry.exercise.name}, set ${typing.n} ${field}`} value={typing.row[field]} decimal={field === "weight"} maxLength={field === "weight" ? 7 : 3}
+            step={field === "reps" ? 1 : unit === "kg" ? 2.5 : 5} onChange={(text) => patchRow(typing.entry.key, typing.row.key, { [field]: text })} onClose={closePad}
+            enter={field === "weight" ? undefined : { label: typing.row.done ? "Close number pad" : `Tick set ${typing.n}`, run: () => {
+              if (!typing.row.done) complete(typing.entry, typing.row);
+              if (typing.row.done || number(typing.row.reps)) closePad();
+            } }} />
         )}
       </div>
     </div>
