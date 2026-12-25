@@ -13,7 +13,7 @@ export type Workout = { id: string; planId?: string; runId?: string; programWeek
 export type SampleClient = { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean; workouts: Workout[]; plans: Plan[]; weights: { id: string; day: string; weight: number }[]; food: { day: string; kcal: number; protein: number }[]; target: Target | null };
 export type Social = { code: string; coaching: boolean; seenAt: Date; clientsSeenAt: Date; coach: { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean } | null; clients: SampleClient[]; likes: { workoutId: string; userId: string; createdAt: Date }[]; comments: { id: string; workoutId: string; userId: string; text: string; createdAt: Date }[] };
 type State = { signedIn: boolean; methods: { password: boolean; google: string | null }; user: { id: string; name: string; email: string; unit: "kg" | "lb" }; plans: Plan[]; workouts: Workout[];
-  run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string>;
+  run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string>; units?: Record<string, "kg" | "lb">;
   social: Social; targets: Target | null; entries: FoodEntry[]; own: OwnFood[]; saved: { id: string; name: string; items: MealItem[] }[] };
 export type FoodEntry = MealItem & { id: string; day: string; meal: Meal; createdAt: Date };
 export type OwnFood = Macros & { id: string; name: string; serving: string; grams: number | null; barcode?: string | null };

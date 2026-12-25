@@ -1,7 +1,7 @@
 import { setsOf } from "./plan-sets";
 import type { Item } from "./programs";
 import type { Unit } from "./units";
-import { estimateMax } from "./units";
+import { estimateMax, fromKg, toKg } from "./units";
 
 export type SetLike = { weight: number; reps: number };
 
@@ -41,13 +41,15 @@ export function weekStreak(days: string[], today: string) {
   return n;
 }
 
-const KG_PER_LB = 0.45359237;
 /** The next weight to try, in kg, once every set last time reached the planned reps. */
 export function suggestWeight(last: SetLike[], targetReps: number | undefined, unit: Unit) {
   if (!targetReps || !last.length) return null;
   const top = Math.max(...last.map((s) => s.weight));
   if (!top || last.some((s) => s.reps < targetReps || s.weight < top)) return null;
-  return top + (unit === "kg" ? 2.5 : 5 * KG_PER_LB);
+  const step = unit === "kg" ? 2.5 : 5, next = fromKg(top, unit) + step;
+  // Lifted in the other unit last time: suggest a weight these plates can make.
+  const odd = unit === "kg" ? next % 0.25 !== 0 : next % 1 !== 0 && next % 2.5 !== 0;
+  return toKg(odd ? Math.round(next / 2.5) * 2.5 : next, unit);
 }
 
 export type Best = { max: number; reps: number };

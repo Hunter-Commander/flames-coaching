@@ -3,7 +3,7 @@ import { mainMuscles, setsByMuscle, summaryOf } from "@/lib/exercises";
 import { setsOf } from "@/lib/plan-sets";
 import type { Item } from "@/lib/programs";
 import { toLevels } from "@/lib/stats";
-import { formatWeight, type Unit } from "@/lib/units";
+import { formatWeight, type Unit, type Units } from "@/lib/units";
 import { BodyMap } from "./body-map";
 import { SetTag } from "./set-tag";
 import { Facts } from "./split-card";
@@ -43,7 +43,7 @@ function Sets({ item, unit }: { item: Item; unit: Unit }) {
 }
 
 /** Everything in a workout before you start it. */
-export function WorkoutPreview({ items, unit }: { items: Items; unit: Unit }) {
+export function WorkoutPreview({ items, unit, units }: { items: Items; unit: Unit; units: Units }) {
   const sets = setsByMuscle(items), muscles = mainMuscles(items), most = Math.max(...muscles.map((m) => sets[m]));
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -53,7 +53,7 @@ export function WorkoutPreview({ items, unit }: { items: Items; unit: Unit }) {
           {items.map((e, i) => (
             <li key={i}><Link href={`/exercises/${e.slug}`} className="flex items-center gap-3 px-edge py-4 transition hover:bg-raised">
               <Thumb exercise={summaryOf(e.slug)} /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="text-sm text-muted">{e.setList ? `${e.sets} ${e.sets === 1 ? "set" : "sets"}` : e.restSeconds ? `Rest ${rest(e.restSeconds)}` : "No rest"}</span></span>
-              {!e.setList && <span className="figure text-2xl">{e.sets} × {e.reps}</span>}</Link>{e.setList && <Sets item={e} unit={unit} />}</li>
+              {!e.setList && <span className="figure text-2xl">{e.sets} × {e.reps}</span>}</Link>{e.setList && <Sets item={e} unit={units[e.slug] ?? unit} />}</li>
           ))}
         </ol>
       </section>

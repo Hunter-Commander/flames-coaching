@@ -52,6 +52,7 @@ export async function getActiveRun(_: string) {
   })) };
 }
 export const getBodyWeights = async (who: string) => state.social.clients.find((c) => c.id === who)?.weights ?? state.weights;
+export const getUnits = async (_: string) => state.units ?? {};
 export const getNotes = async (_: string, _slugs: string[]) => state.notes;
 export async function getWorkoutLines(ids: string[]) {
   return Object.fromEntries([...state.workouts, ...state.social.clients.flatMap((f) => f.workouts)].filter((w) => ids.includes(w.id)).map((w) => {

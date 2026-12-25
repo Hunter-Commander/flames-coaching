@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getExercise, summaryOf } from "@/lib/exercises";
 import { formatDate, getBests, getTimeZone, type getWorkout } from "@/lib/queries";
 import { isRecord, muscleSets, toLevels } from "@/lib/stats";
-import { estimateMax, formatDuration, formatVolume, formatWeight, type Unit } from "@/lib/units";
+import { estimateMax, formatDuration, formatVolume, formatWeight, type Unit, type Units } from "@/lib/units";
 import { BodyMap } from "./body-map";
 import { Icon } from "./icon";
 import { SetTag } from "./set-tag";
@@ -21,7 +21,7 @@ export function groupSets(sets: Workout["sets"]) {
 }
 
 /** A finished workout, the same for the person who did it and for their coach. */
-export async function WorkoutReport({ w, unit, top, foot, linked = false }: { w: Omit<Workout, "hidden">; unit: Unit; top?: React.ReactNode; foot?: React.ReactNode; linked?: boolean }) {
+export async function WorkoutReport({ w, unit, units = {}, top, foot, linked = false }: { w: Omit<Workout, "hidden">; unit: Unit; units?: Units; top?: React.ReactNode; foot?: React.ReactNode; linked?: boolean }) {
   const groups = groupSets(w.sets), [bests, tz] = await Promise.all([getBests(w.userId, [...new Set(groups.map((g) => g.slug))], w.startedAt), getTimeZone()]);
   const work = w.sets.filter((s) => s.kind !== "warmup");
   const volume = work.reduce((n, s) => n + s.weight * s.reps, 0);
@@ -33,7 +33,7 @@ export async function WorkoutReport({ w, unit, top, foot, linked = false }: { w:
     const e = getExercise(g.slug);
     return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets: g.sets.filter((s) => s.kind !== "warmup").length };
   })));
-  const label = (s: { weight: number; reps: number }) => (s.weight > 0 ? `${formatWeight(s.weight, unit)} × ${s.reps}` : `${s.reps} reps`);
+  const label = (s: { slug: string; weight: number; reps: number }) => (s.weight > 0 ? `${formatWeight(s.weight, units[s.slug] ?? unit)} × ${s.reps}` : `${s.reps} reps`);
   return (
     <>
       <section className="stage p-edge sm:p-8">

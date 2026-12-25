@@ -1,4 +1,6 @@
 export type Unit = "kg" | "lb";
+/** Units picked for single exercises, by slug. All others use the unit in settings. */
+export type Units = Record<string, Unit>;
 const KG_PER_LB = 0.45359237;
 
 const round = (n: number, places: number) => Math.round(n * 10 ** places) / 10 ** places;

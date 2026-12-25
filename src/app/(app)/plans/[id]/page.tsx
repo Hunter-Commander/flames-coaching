@@ -6,7 +6,7 @@ import { deletePlan } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { summaryOf } from "@/lib/exercises";
 import { getMyCoach } from "@/lib/coach-queries";
-import { dayKey, getPlan, getTimeZone } from "@/lib/queries";
+import { dayKey, getPlan, getTimeZone, getUnits } from "@/lib/queries";
 import { setsOf } from "@/lib/plan-sets";
 import { scheduleOf } from "@/lib/schedule";
 
@@ -16,11 +16,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const user = await requireUser();
   const plan = await getPlan(user.id, (await params).id);
   if (!plan) notFound();
-  const [coach, tz] = await Promise.all([getMyCoach(user.id), getTimeZone()]);
+  const [coach, tz, units] = await Promise.all([getMyCoach(user.id), getTimeZone(), getUnits(user.id)]);
   return (
     <>
       <div><Back href="/plans">Workout builder</Back><h1>Edit routine</h1></div>
-      <PlanEditor unit={user.unit} id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), tz)} coach={coach && plan.coachId === coach.id ? coach.name : undefined} items={plan.exercises.map((e) => ({
+      <PlanEditor unit={user.unit} units={units} id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), tz)} coach={coach && plan.coachId === coach.id ? coach.name : undefined} items={plan.exercises.map((e) => ({
         exercise: summaryOf(e.slug), sets: setsOf(e),
       }))} />
       <form action={deletePlan.bind(null, plan.id)}>

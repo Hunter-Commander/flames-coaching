@@ -9,7 +9,7 @@ import { getExercise } from "./exercises";
 import { getProgram, itemsFor, progressOf, type Item } from "./programs";
 import { startingSets, toColumns } from "./plan-sets";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
-import { bodyWeight, exerciseNote, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
+import { bodyWeight, exerciseNote, exerciseUnit, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
 import { scheduleInput } from "./schedule-input";
 import { templates } from "./templates";
 
@@ -194,6 +194,16 @@ export async function saveNote(exercise: string, text: string): Promise<Result> 
     .onConflictDoUpdate({ target: [exerciseNote.userId, exerciseNote.slug], set: { note } });
   else await db.delete(exerciseNote).where(and(eq(exerciseNote.userId, user.id), eq(exerciseNote.slug, exercise)));
   return { ok: true };
+}
+
+/** Remembers the unit for one exercise. Back on the unit in settings, there is nothing to remember. */
+export async function setExerciseUnit(exercise: string, unit: string): Promise<void> {
+  const user = await requireUser();
+  if (!slug.safeParse(exercise).success || (unit !== "kg" && unit !== "lb")) return;
+  if (unit === user.unit) await db.delete(exerciseUnit).where(and(eq(exerciseUnit.userId, user.id), eq(exerciseUnit.slug, exercise)));
+  else await db.insert(exerciseUnit).values({ userId: user.id, slug: exercise, unit })
+    .onConflictDoUpdate({ target: [exerciseUnit.userId, exerciseUnit.slug], set: { unit } });
+  revalidatePath("/", "layout");
 }
 
 /** Saves today's body weight, replacing an earlier entry from the same day. */

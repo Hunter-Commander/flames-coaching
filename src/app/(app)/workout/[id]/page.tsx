@@ -12,7 +12,7 @@ import { timeAgo } from "@/lib/coaching";
 import { summaryOf } from "@/lib/exercises";
 import { targetReps } from "@/lib/plan-sets";
 import { getProgram, itemsFor } from "@/lib/programs";
-import { getActiveRun, getBests, getLastSets, getNotes, getPlan, getTimeZone, getWorkout } from "@/lib/queries";
+import { getActiveRun, getBests, getLastSets, getNotes, getPlan, getTimeZone, getUnits, getWorkout } from "@/lib/queries";
 
 export const metadata = { title: "Workout" };
 
@@ -25,8 +25,8 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   const groups = groupSets(w.sets);
   const slugs = [...new Set(groups.map((g) => g.slug))];
   if (!w.finishedAt) {
-    const [last, bests, plan, notes] = await Promise.all([
-      getLastSets(user.id, slugs), getBests(user.id, slugs), w.planId ? getPlan(user.id, w.planId) : undefined, getNotes(user.id, slugs),
+    const [last, bests, plan, notes, units] = await Promise.all([
+      getLastSets(user.id, slugs), getBests(user.id, slugs), w.planId ? getPlan(user.id, w.planId) : undefined, getNotes(user.id, slugs), getUnits(user.id),
     ]);
     const run = w.runId && w.programWeek && w.programDay ? await getActiveRun(user.id) : null;
     const program = run && run.id === w.runId ? getProgram(run.programId) : undefined;
@@ -34,7 +34,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
     const targetOf = (slug: string) => { const e = targets?.find((x) => x.slug === slug); return e && targetReps(e); };
     return (
       <>
-        <WorkoutLogger key={w.id} id={w.id} name={w.name} startedAt={w.startedAt.getTime()} unit={user.unit}
+        <WorkoutLogger key={w.id} id={w.id} name={w.name} startedAt={w.startedAt.getTime()} unit={user.unit} units={units}
           initial={groups.map((g) => ({
             exercise: summaryOf(g.slug), last: last[g.slug] ?? [], best: bests[g.slug],
             note: notes[g.slug] ?? "", target: targetOf(g.slug),
@@ -44,11 +44,11 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  const [tz, reactions, coach] = await Promise.all([getTimeZone(), getReactions(w.id), getMyCoach(user.id)]);
+  const [tz, reactions, coach, units] = await Promise.all([getTimeZone(), getReactions(w.id), getMyCoach(user.id), getUnits(user.id)]);
   const hint = coach ? `Only you and ${coach.name} can see new comments.` : "Only you can see these comments now.";
   return (
     <>
-      <WorkoutReport linked w={w} unit={user.unit} foot={reactions.likes.length > 0 && <p className="mt-4 flex items-center gap-2 text-muted"><Icon name="heart" className="size-5 text-ink" filled />{reactions.likes.map((p) => p.name).join(" and ")} liked this</p>} />
+      <WorkoutReport linked w={w} unit={user.unit} units={units} foot={reactions.likes.length > 0 && <p className="mt-4 flex items-center gap-2 text-muted"><Icon name="heart" className="size-5 text-ink" filled />{reactions.likes.map((p) => p.name).join(" and ")} liked this</p>} />
       {(coach || reactions.comments.length > 0) && (
         <section id="comments" aria-label="Comments" className="panel scroll-mt-4 p-edge">
           <h2 className="mb-4">Comments</h2>

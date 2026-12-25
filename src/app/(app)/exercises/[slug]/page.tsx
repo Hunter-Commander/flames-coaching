@@ -5,9 +5,11 @@ import { BodyMap } from "@/components/body-map";
 import { Clip } from "@/components/clip";
 import { MetricChart } from "@/components/metric-chart";
 import { Stat } from "@/components/stat";
+import { otherUnit, UnitToggle } from "@/components/unit-toggle";
+import { setExerciseUnit } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getExercise } from "@/lib/exercises";
-import { formatDate, getExerciseLog, getTimeZone } from "@/lib/queries";
+import { formatDate, getExerciseLog, getTimeZone, getUnits } from "@/lib/queries";
 import { estimateMax, formatWeight, fromKg } from "@/lib/units";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -20,12 +22,13 @@ export default async function ExercisePage({ params }: Props) {
   const user = await requireUser();
   const e = getExercise((await params).slug);
   if (!e) notFound();
-  const [log, tz] = await Promise.all([getExerciseLog(user.id, e.slug), getTimeZone()]);
+  const [log, tz, units] = await Promise.all([getExerciseLog(user.id, e.slug), getTimeZone(), getUnits(user.id)]);
+  const unit = units[e.slug] ?? user.unit;
 
   const weighted = log.some((w) => w.sets.some((s) => s.weight > 0));
   const points = log.map((w) => ({
     t: w.date.getTime(), label: formatDate(w.date, tz),
-    value: weighted ? fromKg(Math.max(...w.sets.map((s) => estimateMax(s.weight, s.reps))), user.unit) : Math.max(...w.sets.map((s) => s.reps)),
+    value: weighted ? fromKg(Math.max(...w.sets.map((s) => estimateMax(s.weight, s.reps))), unit) : Math.max(...w.sets.map((s) => s.reps)),
   }));
   const facts = [
     ["Works", e.muscles], ["Also works", e.secondary], ["Equipment", e.equipment], ["Level", [e.difficulty]],
@@ -33,16 +36,16 @@ export default async function ExercisePage({ params }: Props) {
   const line = (pick: (sets: { weight: number; reps: number }[]) => number) => points.map((p, i) => ({ ...p, value: pick(log[i].sets) }));
   const mostReps = { name: "Most reps", unit: "reps", points: line((x) => Math.max(...x.map((v) => v.reps))) };
   const metrics = weighted ? [
-    { name: "One-rep max (est.)", unit: user.unit, points },
-    { name: "Heaviest weight", unit: user.unit, points: line((x) => fromKg(Math.max(...x.map((v) => v.weight)), user.unit)) },
-    { name: "Volume", unit: user.unit, points: line((x) => Math.round(fromKg(x.reduce((n, v) => n + v.weight * v.reps, 0), user.unit))) },
+    { name: "One-rep max (est.)", unit: unit, points },
+    { name: "Heaviest weight", unit: unit, points: line((x) => fromKg(Math.max(...x.map((v) => v.weight)), unit)) },
+    { name: "Volume", unit: unit, points: line((x) => Math.round(fromKg(x.reduce((n, v) => n + v.weight * v.reps, 0), unit))) },
     mostReps,
   ] : [mostReps];
   const sets = log.flatMap((w) => w.sets);
-  const show = (n: number) => `${n.toLocaleString("en", { maximumFractionDigits: 1 })} ${weighted ? user.unit : "reps"}`;
+  const show = (n: number) => `${Math.round(n).toLocaleString("en")} ${weighted ? unit : "reps"}`;
   const figures = log.length ? [
     [weighted ? "Est. max" : "Best set", show(Math.max(...points.map((p) => p.value)))],
-    weighted ? ["Heaviest", formatWeight(Math.max(...sets.map((s) => s.weight)), user.unit)] : ["Total reps", sets.reduce((n, s) => n + s.reps, 0).toLocaleString("en")],
+    weighted ? ["Heaviest", formatWeight(Math.max(...sets.map((s) => s.weight)), unit)] : ["Total reps", sets.reduce((n, s) => n + s.reps, 0).toLocaleString("en")],
     ["Workouts", String(log.length)],
   ] : [];
 
@@ -67,7 +70,7 @@ export default async function ExercisePage({ params }: Props) {
         </div>
       )}
       <section className="flex flex-col gap-3">
-        <h2>Your history</h2>
+        <div className="flex min-h-8 items-center justify-between gap-4"><h2>Your history</h2>{weighted && <form action={setExerciseUnit.bind(null, e.slug, otherUnit(unit))}><UnitToggle unit={unit} exercise={e.name} className="w-20" /></form>}</div>
         {!log.length && <p className="text-muted">You haven&apos;t logged this one yet. Your sets will show up here.</p>}
         {figures.length > 0 && (
           <div className="panel p-edge">
@@ -81,15 +84,15 @@ export default async function ExercisePage({ params }: Props) {
           <div className="panel overflow-x-auto px-edge">
             <table className="w-full text-left">
               <thead className="text-sm text-muted"><tr>
-                <th className="py-3 pr-4 font-normal">Date</th><th className="py-3 pr-4 font-normal">{weighted ? `Sets (${user.unit} × reps)` : "Reps"}</th>
+                <th className="py-3 pr-4 font-normal">Date</th><th className="py-3 pr-4 font-normal">{weighted ? `Sets (${unit} × reps)` : "Reps"}</th>
                 <th className="py-3 text-right font-normal">{weighted ? "Est. max" : "Best set"}</th>
               </tr></thead>
               <tbody className="divide-y divide-line border-t border-line">
                 {log.map((w, i) => (
                   <tr key={w.id}>
                     <td className="whitespace-nowrap pr-4"><Link className="link inline-flex min-h-11 items-center" href={`/workout/${w.id}`}>{points[i].label}</Link></td>
-                    <td className="py-3 pr-4 tabular-nums">{w.sets.map((s) => (weighted ? `${fromKg(s.weight, user.unit)}\u00a0×\u00a0${s.reps}` : s.reps)).join(", ")}</td>
-                    <td className="whitespace-nowrap py-3 text-right tabular-nums">{points[i].value.toLocaleString("en", { maximumFractionDigits: 1 })} {weighted ? user.unit : "reps"}</td>
+                    <td className="py-3 pr-4 tabular-nums">{w.sets.map((s) => (weighted ? `${fromKg(s.weight, unit)}\u00a0×\u00a0${s.reps}` : s.reps)).join(", ")}</td>
+                    <td className="whitespace-nowrap py-3 text-right tabular-nums">{points[i].value.toLocaleString("en", { maximumFractionDigits: 1 })} {weighted ? unit : "reps"}</td>
                   </tr>
                 )).reverse()}
               </tbody>

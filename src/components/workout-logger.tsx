@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { deleteWorkout, finishWorkout, lastSetsFor, saveNote, saveSets, type SetInput } from "@/lib/actions";
+import { deleteWorkout, finishWorkout, lastSetsFor, saveNote, saveSets, setExerciseUnit, type SetInput } from "@/lib/actions";
 import type { ExerciseSummary } from "@/lib/exercises";
 import { isRecord, suggestWeight, type Best } from "@/lib/stats";
 import type { SetKind } from "@/lib/schema";
-import { BAR, estimateMax, fromKg, toKg, type Unit } from "@/lib/units";
+import { BAR, estimateMax, formatVolume, fromKg, toKg, type Unit, type Units } from "@/lib/units";
 import { Barbell, describePlates } from "./barbell";
 import { ExercisePicker } from "./exercise-picker";
 import { Icon } from "./icon";
@@ -15,13 +15,15 @@ import { kinds, SetKinds } from "./set-tag";
 import { Sheet } from "./sheet";
 import { ConfirmSheet, Submit } from "./submit";
 import { Thumb } from "./thumb";
+import { otherUnit, UnitToggle } from "./unit-toggle";
 
 type StoredSet = { weight: number; reps: number; restSeconds: number; done: boolean; kind: SetKind };
 type LastSet = { weight: number; reps: number };
 // Weight and reps are kept as typed text, so half-finished input like "62." isn't mangled.
-type Row = { key: string; weight: string; reps: string; restSeconds: number; done: boolean; kind: SetKind };
+// `kg` is the exact weight behind that text, so switching units back and forth never shifts it.
+type Row = { key: string; weight: string; kg: number; reps: string; restSeconds: number; done: boolean; kind: SetKind };
 type Entry = { key: string; exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; rows: Row[] };
-type Props = { id: string; name: string; startedAt: number; unit: Unit; initial: { exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; sets: StoredSet[] }[] };
+type Props = { id: string; name: string; startedAt: number; unit: Unit; units: Units; initial: { exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; sets: StoredSet[] }[] };
 
 const number = (text: string) => {
   const n = Number(text.replace(",", "."));
@@ -30,13 +32,16 @@ const number = (text: string) => {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const usesBarbell = (e: ExerciseSummary) => e.equipment.includes("Barbell") && !/\bez\b|landmine/i.test(e.name);
 
-export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
+export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: initialUnits, initial }: Props) {
   const router = useRouter();
-  const weightText = (kg: number) => (kg ? String(fromKg(kg, unit)) : "");
+  const [units, setUnits] = useState(initialUnits);
+  const unitOf = (e: { exercise: ExerciseSummary }) => units[e.exercise.slug] ?? mainUnit;
+  const weightIn = (kg: number, unit: Unit) => ({ kg, weight: kg ? String(fromKg(kg, unit)) : "" });
+  const typed = (weight: string, unit: Unit) => ({ weight, kg: toKg(number(weight), unit) });
   const [entries, setEntries] = useState<Entry[]>(() => initial.map((g, i) => ({
     key: String(i), exercise: g.exercise, last: g.last, best: g.best, target: g.target, note: g.note,
     rows: g.sets.map((s, j) => ({
-      key: `${i}-${j}`, weight: weightText(s.weight), reps: s.reps ? String(s.reps) : "", restSeconds: s.restSeconds, done: s.done, kind: s.kind,
+      key: `${i}-${j}`, ...weightIn(s.weight, unitOf(g)), reps: s.reps ? String(s.reps) : "", restSeconds: s.restSeconds, done: s.done, kind: s.kind,
     })),
   })));
   const [status, setStatus] = useState<"saved" | "saving" | "failed">("saved");
@@ -58,9 +63,9 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
   const closed = useRef(false);
 
   const payload = useCallback((): SetInput[] => latest.current.flatMap((e, exercisePosition) => e.rows.map((r, position) => ({
-    slug: e.exercise.slug, exercisePosition, position, weight: toKg(number(r.weight), unit),
+    slug: e.exercise.slug, exercisePosition, position, weight: r.kg,
     reps: Math.round(number(r.reps)), restSeconds: r.restSeconds, done: r.done, kind: r.kind,
-  }))), [unit]);
+  }))), []);
 
   const save = useCallback(async () => {
     clearTimeout(timer.current);
@@ -138,10 +143,10 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
     if (!reps) return setError(`Enter the reps for ${entry.exercise.name} before ticking the set.`);
     setError("");
     patchRow(entry.key, row.key, { done: true }, 0);
-    const set = { weight: toKg(number(row.weight), unit), reps };
-    const earlier = entry.rows.filter((r) => r.done && r.kind !== "warmup" && r.key !== row.key).map((r) => ({ weight: toKg(number(r.weight), unit), reps: number(r.reps) }));
+    const set = { weight: row.kg, reps };
+    const earlier = entry.rows.filter((r) => r.done && r.kind !== "warmup" && r.key !== row.key).map((r) => ({ weight: r.kg, reps: number(r.reps) }));
     const beatsToday = earlier.every((e) => isRecord(set, { max: estimateMax(e.weight, e.reps), reps: e.reps }));
-    if (row.kind !== "warmup" && isRecord(set, entry.best) && beatsToday) { setRecord(`${entry.exercise.name}: ${label(row)}`); navigator.vibrate?.([60, 40, 60]); } else setRecord(null);
+    if (row.kind !== "warmup" && isRecord(set, entry.best) && beatsToday) { setRecord(`${entry.exercise.name}: ${label(entry, row)}`); navigator.vibrate?.([60, 40, 60]); } else setRecord(null);
     // A drop set follows straight away, so there is no rest before it.
     const after = entry.rows[entry.rows.findIndex((r) => r.key === row.key) + 1];
     if (!row.restSeconds || (after?.kind === "drop" && !after.done)) return setRest(null);
@@ -150,14 +155,14 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
     setRest({ end: at + row.restSeconds * 1000, total: row.restSeconds });
   }
 
-  const label = (row: Row) => (number(row.weight) ? `${number(row.weight)} ${unit} × ${number(row.reps)}` : `${number(row.reps)} reps`);
+  const label = (entry: Entry, row: Row) => (number(row.weight) ? `${number(row.weight)} ${unitOf(entry)} × ${number(row.reps)}` : `${number(row.reps)} reps`);
 
   async function add(exercise: ExerciseSummary) {
     const last = await lastSetsFor(exercise.slug).catch(() => []);
     const from = last.length ? last : [{ weight: 0, reps: 10 }, { weight: 0, reps: 10 }, { weight: 0, reps: 10 }];
     change((all) => [...all, {
       key: crypto.randomUUID(), exercise, last, note: "",
-      rows: from.map((s) => ({ key: crypto.randomUUID(), weight: weightText(s.weight), reps: String(s.reps), restSeconds: 90, done: false, kind: "work" as const })),
+      rows: from.map((s) => ({ key: crypto.randomUUID(), ...weightIn(s.weight, unitOf({ exercise })), reps: String(s.reps), restSeconds: 90, done: false, kind: "work" as const })),
     }], 0);
   }
   /** Replaces an exercise but keeps its sets, reps and rest. Weights come from the last time you did the new one. */
@@ -166,7 +171,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
     const last = await lastSetsFor(exercise.slug).catch(() => []);
     change((all) => all.map((e) => (e.key !== key ? e : {
       key: e.key, exercise, last, target: e.target, note: "",
-      rows: e.rows.map((r, i) => ({ ...r, done: false, weight: weightText((last[i] ?? last.at(-1))?.weight ?? 0) })),
+      rows: e.rows.map((r, i) => ({ ...r, done: false, ...weightIn((last[i] ?? last.at(-1))?.weight ?? 0, unitOf({ exercise })) })),
     })), 0);
   }
   const move = (key: string, by: 1 | -1) => {
@@ -178,6 +183,13 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
     }, 0);
     setMenu(null);
   };
+  /** Same weights, shown in the other unit. */
+  function switchUnit({ exercise: { slug } }: Entry, unit: Unit) {
+    setUnits((all) => ({ ...all, [slug]: unit }));
+    latest.current = latest.current.map((e) => (e.exercise.slug === slug ? { ...e, rows: e.rows.map((r) => ({ ...r, ...weightIn(r.kg, unit) })) } : e));
+    setEntries(latest.current);
+    setExerciseUnit(slug, unit).catch(() => setError("The unit wasn't saved for next time. Your weights are fine."));
+  }
   async function writeNote(entry: Entry, note: string) {
     const kept = note.trim();
     setNoting(null);
@@ -208,7 +220,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
   const time = elapsed >= 3600 ? `${Math.floor(elapsed / 3600)}:${String(Math.floor((elapsed % 3600) / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}` : clock(elapsed);
   const all = entries.flatMap((entry) => entry.rows.map((row) => ({ entry, row })));
   const doneCount = all.filter((x) => x.row.done).length, open = all.length - doneCount;
-  const volume = all.reduce((n, { row: r }) => n + (r.done && r.kind !== "warmup" ? number(r.weight) * number(r.reps) : 0), 0);
+  const volume = all.reduce((n, { row: r }) => n + (r.done && r.kind !== "warmup" ? r.kg * number(r.reps) : 0), 0);
   const current = all.find((x) => !x.row.done && x.entry.rows.some((r) => r.done)) ?? all.find((x) => !x.row.done);
   const currentEntry = current?.entry.key;
   const shownEntry = useRef(currentEntry);
@@ -224,6 +236,8 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
   const typing = pad ? all.map((x) => ({ ...x, n: x.entry.rows.indexOf(x.row) + 1 })).find((x) => pad.startsWith(`${x.row.key}:`)) : undefined;
   const field = pad?.endsWith(":weight") ? "weight" : "reps";
   const at = menuEntry ? entries.indexOf(menuEntry) : -1;
+  // On the smallest phones, last time's set takes two lines instead of being cut off.
+  const before = "truncate text-center tabular-nums text-muted max-[359px]:whitespace-normal max-[359px]:text-sm max-[359px]:leading-tight";
   const cell = "h-10 w-full min-w-0 rounded-lg text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
   const cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_4.25rem_3.25rem_2.75rem] items-center gap-1.5 px-3 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6rem_3.5rem] sm:gap-3 sm:px-5";
 
@@ -236,7 +250,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
           <button className={`${open || !doneCount ? "btn-quiet" : "btn-primary"} !min-h-11 shrink-0 !px-4`} onClick={() => finish()} disabled={finishing}>{finishing ? "Finishing…" : "Finish"}</button>
         </div>
         <dl className="mt-1 flex items-end gap-6 pb-3 tabular-nums">
-          {[["Time", time], ["Volume", `${Math.round(volume).toLocaleString("en")} ${unit}`], ["Sets", `${doneCount}/${all.length}`]].map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-0.5 text-2xl">{v}</dd></div>)}
+          {[["Time", time], ["Volume", formatVolume(volume, mainUnit)], ["Sets", `${doneCount}/${all.length}`]].map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-0.5 text-2xl">{v}</dd></div>)}
           <p role="status" className={`ml-auto text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>{status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Not saved"}</p>
         </dl>
         <div className="-mx-4 h-0.5 sm:-mx-8" role="img" aria-label={`${doneCount} of ${all.length} sets done`}><div className="h-0.5 bg-ink transition-[width] duration-300" style={{ width: `${all.length ? (doneCount / all.length) * 100 : 0}%` }} /></div>
@@ -251,8 +265,9 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
       {entries.length === 0 && <p className="panel p-6 text-muted">Add your first exercise to begin.</p>}
 
       {entries.map((entry) => {
+        const unit = unitOf(entry);
         const next = suggestWeight(entry.last, entry.target, unit);
-        const nextText = next ? weightText(next) : "";
+        const nextText = next ? weightIn(next, unit).weight : "";
         const untouched = entry.rows.every((r) => !r.done);
         const open = entry.rows.find((r) => !r.done), load = open ? number(open.weight) : 0;
         const restFor = entry.rows.find((r) => r.kind !== "warmup")?.restSeconds ?? entry.rows[0].restSeconds;
@@ -272,10 +287,10 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
             {next && untouched && entry.rows.some((r) => r.kind !== "warmup" && number(r.weight) < number(nextText)) && (
               <div className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5 sm:mx-5">
                 <p className="text-sm">You got every rep last time. Ready for {nextText} {unit}?</p>
-                <button className="btn-text !min-h-11 shrink-0 !text-link" onClick={() => patchRows(entry.key, (rows) => rows.map((r) => (r.kind === "warmup" ? r : { ...r, weight: nextText })))}>Use it</button>
+                <button className="btn-text !min-h-11 shrink-0 !text-link" onClick={() => patchRows(entry.key, (rows) => rows.map((r) => (r.kind === "warmup" ? r : { ...r, ...weightIn(next, unit) })))}>Use it</button>
               </div>
             )}
-            <div className={`${cols} pb-1 text-center text-sm text-muted`} aria-hidden><span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span /></div>
+            <div className={`${cols} pb-1 text-center text-sm text-muted`}><span aria-hidden>Set</span><span aria-hidden><span className="max-[359px]:hidden">Previous</span><span className="min-[360px]:hidden">Last</span></span><UnitToggle unit={unit} exercise={entry.exercise.name} onClick={() => switchUnit(entry, otherUnit(unit))} /><span aria-hidden>Reps</span><span /></div>
             <ol>
               {entry.rows.map((r, i) => {
                 const n = r.kind === "warmup" ? 0 : ++work;
@@ -287,9 +302,9 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
                     <button className={`grid h-10 place-items-center rounded-lg font-semibold hover:brightness-125 ${box} ${kinds[r.kind].className}`} aria-label={`Set ${i + 1}, ${kinds[r.kind].name}. Change type`}
                       onClick={() => setMenu({ type: "set", entry: entry.key, row: r.key })}>{kinds[r.kind].letter || n}</button>
                     {last && !r.done
-                      ? <button className="h-11 truncate rounded-lg text-center tabular-nums text-muted hover:text-ink" aria-label={`Use last time for set ${i + 1}: ${lastText}`} onClick={() => patchRow(entry.key, r.key, { weight: weightText(last.weight), reps: String(last.reps) })}>{lastText}</button>
-                      : <span className="truncate text-center tabular-nums text-muted">{lastText || "-"}</span>}
-                    <input className={`${cell} ${box}`} {...bind(`${r.key}:weight`)} maxLength={7} placeholder="0" value={r.weight} aria-label={`Set ${i + 1} weight in ${unit}`} onChange={(e) => patchRow(entry.key, r.key, { weight: e.target.value.replace(/[^\d.,]/g, "") })} />
+                      ? <button className={`${before} h-11 rounded-lg hover:text-ink`} aria-label={`Use last time for set ${i + 1}: ${lastText}`} onClick={() => patchRow(entry.key, r.key, { ...weightIn(last.weight, unit), reps: String(last.reps) })}>{lastText}</button>
+                      : <span className={before}>{lastText || "-"}</span>}
+                    <input className={`${cell} ${box}`} {...bind(`${r.key}:weight`)} maxLength={7} placeholder="0" value={r.weight} aria-label={`Set ${i + 1} weight in ${unit}`} onChange={(e) => patchRow(entry.key, r.key, typed(e.target.value.replace(/[^\d.,]/g, ""), unit))} />
                     <input className={`${cell} ${box}`} {...bind(`${r.key}:reps`)} maxLength={3} placeholder="0" value={r.reps} aria-label={`Set ${i + 1} reps`} onChange={(e) => patchRow(entry.key, r.key, { reps: e.target.value.replace(/\D/g, "") })} />
                     <button className="grid h-13 place-items-center" aria-pressed={r.done} aria-label={`Set ${i + 1} done`} onClick={() => (r.done ? (patchRow(entry.key, r.key, { done: false }, 0), setRest(null)) : complete(entry, r))}>
                       <span className={`grid size-8 place-items-center rounded-lg transition active:scale-90 ${r.done ? "pop bg-done text-on-done" : "bg-raised text-muted hover:text-ink"}`}><Icon name="check" className="size-5" weight={3} /></span>
@@ -356,7 +371,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
             <div className="absolute inset-x-0 top-0 h-1 bg-black/15"><div className="h-1 bg-black transition-[width] duration-500 ease-linear" style={{ width: `${Math.min(1, left / rest.total) * 100}%` }} /></div>
             <div className="flex items-center gap-1 p-2 pt-3">
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds less" onClick={() => setRest({ end: rest.end - 15000, total: rest.total })}>-15</button>
-              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl">{clock(left)}</span><span className="block truncate text-sm">{current ? `Next: ${label(current.row)}` : "Last set done"}</span></p>
+              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl">{clock(left)}</span><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds more" onClick={() => setRest({ end: rest.end + 15000, total: rest.total + 15 })}>+15</button>
               <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>Skip</button>
             </div>
@@ -364,7 +379,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
         )}
         {pad && typing && (
           <NumberPad key={pad} id={pad} label={`${typing.entry.exercise.name}, set ${typing.n} ${field}`} value={typing.row[field]} decimal={field === "weight"} maxLength={field === "weight" ? 7 : 3}
-            step={field === "reps" ? 1 : unit === "kg" ? 2.5 : 5} onChange={(text) => patchRow(typing.entry.key, typing.row.key, { [field]: text })} onClose={closePad}
+            step={field === "reps" ? 1 : unitOf(typing.entry) === "kg" ? 2.5 : 5} onChange={(text) => patchRow(typing.entry.key, typing.row.key, field === "weight" ? typed(text, unitOf(typing.entry)) : { reps: text })} onClose={closePad}
             enter={field === "weight" ? undefined : { label: typing.row.done ? "Close number pad" : `Tick set ${typing.n}`, run: () => {
               if (!typing.row.done) complete(typing.entry, typing.row);
               if (typing.row.done || number(typing.row.reps)) closePad();

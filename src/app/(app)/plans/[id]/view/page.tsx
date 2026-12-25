@@ -9,7 +9,7 @@ import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getMyCoach } from "@/lib/coach-queries";
 import { isDay } from "@/lib/food";
-import { dayKey, getActiveWorkout, getPlan, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { dayKey, getActiveWorkout, getPlan, getPlanTimes, getTimeZone, getUnits } from "@/lib/queries";
 import { scheduleOf, weekdayOf } from "@/lib/schedule";
 
 export const metadata = { title: "View workout" };
@@ -18,7 +18,7 @@ export default async function View({ params, searchParams }: { params: Promise<{
   const user = await requireUser(), plan = await getPlan(user.id, (await params).id);
   if (!plan) notFound();
   const { on } = await searchParams;
-  const [active, coach, times, tz] = await Promise.all([getActiveWorkout(user.id), getMyCoach(user.id), getPlanTimes(user.id, [plan.id]), getTimeZone()]);
+  const [active, coach, times, tz, units] = await Promise.all([getActiveWorkout(user.id), getMyCoach(user.id), getPlanTimes(user.id, [plan.id]), getTimeZone(), getUnits(user.id)]);
   const from = coach && plan.coachId === coach.id ? coach.name : null, schedule = scheduleOf(plan);
   return (
     <>
@@ -28,7 +28,7 @@ export default async function View({ params, searchParams }: { params: Promise<{
       </WorkoutHero>
       {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-edge">{plan.coachNote}</p>}
       {schedule && <div className="panel p-edge"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}
-      <WorkoutPreview unit={user.unit} items={plan.exercises} />
+      <WorkoutPreview unit={user.unit} units={units} items={plan.exercises} />
       <div className="flex flex-col gap-3 sm:flex-row"><Link href={`/plans/${plan.id}`} className="btn-quiet"><Icon name="edit" className="size-5" />Edit</Link></div>
     </>
   );

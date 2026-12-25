@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { savePlan } from "@/lib/actions";
+import { savePlan, setExerciseUnit } from "@/lib/actions";
 import type { ExerciseSummary } from "@/lib/exercises";
 import type { PlanSet } from "@/lib/plan-sets";
 import type { Schedule } from "@/lib/schedule";
 import type { SetKind } from "@/lib/schema";
-import { fromKg, toKg, type Unit } from "@/lib/units";
+import { fromKg, toKg, type Unit, type Units } from "@/lib/units";
 import { ExercisePicker } from "./exercise-picker";
 import { Icon } from "./icon";
 import { readSchedule, ScheduleFields, scheduleText, WEEKS_ERROR } from "./schedule-fields";
@@ -14,11 +14,13 @@ import { NumberPad, PadSpace, usePad } from "./number-pad";
 import { kinds, SetKinds } from "./set-tag";
 import { Sheet } from "./sheet";
 import { Thumb } from "./thumb";
+import { otherUnit, UnitToggle } from "./unit-toggle";
 
-// Numbers are kept as typed text, so half-finished input isn't mangled.
-type Row = { key: string; kind: SetKind; weight: string; reps: string; rest: string };
+// Numbers are kept as typed text, so half-finished input isn't mangled. `kg` is the exact weight behind the text.
+type Row = { key: string; kind: SetKind; weight: string; kg: number | null; reps: string; rest: string };
 const limits = { weight: [0, 1500], reps: [1, 100], rest: [0, 900] } as const;
 const number = (text: string) => Number(text.replace(",", "."));
+const typed = (weight: string, unit: Unit) => ({ weight, kg: weight === "" ? null : toKg(number(weight), unit) });
 type Item = { key: string; exercise: ExerciseSummary; rows: Row[] };
 const grid = "grid items-center gap-1.5 sm:gap-3";
 const wide = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm:grid-cols-[3rem_7rem_7rem_7rem_2.75rem]`;
@@ -26,12 +28,14 @@ const slim = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm
 const cell = "h-11 w-full min-w-0 rounded-lg bg-raised text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
 
 /** With `forClients`, a coach's routine: sets, reps and rest only. Clients pick their own weights, and the coach plans days when sending it. */
-export function PlanEditor({ id, name: initialName, items: initial, unit, schedule = null, today, coach, forClients = false }: {
-  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean;
+export function PlanEditor({ id, name: initialName, items: initial, unit: mainUnit, units: initialUnits = {}, schedule = null, today, coach, forClients = false }: {
+  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; units?: Units; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean;
 }) {
   const [name, setName] = useState(initialName);
+  const [units, setUnits] = useState(initialUnits);
+  const unitOf = (i: { exercise: ExerciseSummary }) => units[i.exercise.slug] ?? mainUnit;
   const [items, setItems] = useState<Item[]>(() => initial.map((item, i) => ({ key: String(i), exercise: item.exercise, rows: item.sets.map((s, j) => ({
-    key: `${i}-${j}`, kind: s.kind, weight: s.weight === null ? "" : String(fromKg(s.weight, unit)), reps: String(s.reps), rest: String(s.restSeconds),
+    key: `${i}-${j}`, kind: s.kind, kg: s.weight, weight: s.weight === null ? "" : String(fromKg(s.weight, unitOf(item))), reps: String(s.reps), rest: String(s.restSeconds),
   })) })));
   const [when, setWhen] = useState(() => scheduleText(schedule, today));
   const [error, setError] = useState("");
@@ -49,6 +53,12 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
 
   const patchRows = (key: string, update: (rows: Row[]) => Row[]) => setItems((all) => all.map((i) => (i.key === key ? { ...i, rows: update(i.rows) } : i)));
   const patchRow = (key: string, row: string, change: Partial<Row>) => patchRows(key, (rows) => rows.map((r) => (r.key === row ? { ...r, ...change } : r)));
+  /** Same weights, shown in the other unit. */
+  const switchUnit = ({ exercise: { slug } }: Item, unit: Unit) => {
+    setUnits((all) => ({ ...all, [slug]: unit }));
+    setItems((all) => all.map((i) => (i.exercise.slug !== slug ? i : { ...i, rows: i.rows.map((r) => (r.kg === null || Number.isNaN(r.kg) ? r : { ...r, weight: String(fromKg(r.kg, unit)) })) })));
+    setExerciseUnit(slug, unit).catch(() => setError("The unit wasn't saved for next time. Your weights are fine."));
+  };
   const move = (from: number, by: number) => {
     setItems((all) => {
       const next = [...all];
@@ -63,7 +73,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
     e.preventDefault();
     if (!items.length) return setError("Add at least one exercise.");
     for (const item of items) for (const [i, r] of item.rows.entries()) for (const f of ["weight", "reps", "rest"] as const) {
-      const [min, max] = f === "weight" && unit === "lb" ? [0, 3300] : limits[f], n = number(r[f]);
+      const [min, max] = f === "weight" && unitOf(item) === "lb" ? [0, 3300] : limits[f], n = number(r[f]);
       if (!(n >= min && n <= max)) return setError(`${item.exercise.name}, set ${i + 1}: ${f} has to be between ${min} and ${max}.`);
     }
     const planned = readSchedule(when);
@@ -72,7 +82,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
     start(async () => {
       const result = await savePlan(id, {
         name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, sets: i.rows.map((r) => ({
-          kind: r.kind, weight: r.weight === "" ? null : toKg(number(r.weight), unit), reps: +r.reps, restSeconds: +r.rest,
+          kind: r.kind, weight: r.kg, reps: +r.reps, restSeconds: +r.rest,
         })) })),
       });
       if (result && !result.ok) setError(result.error);
@@ -90,17 +100,18 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
           <p className="text-sm text-muted">{forClients ? "Clients fill in their own weights when they train." : "Leave the weight empty to start from what you lifted last time. Tap a set's number to make it a warm-up, drop set or set to failure."}</p>
           <ol className="flex flex-col gap-3">
             {items.map((item) => {
+              const unit = unitOf(item);
               let work = 0;
               return (
                 <li key={item.key} aria-label={item.exercise.name} className="panel flex flex-col gap-3 p-edge">
                   <div className="-mr-2 flex items-center gap-3"><Thumb exercise={item.exercise} /><p className="min-w-0 flex-1 font-medium">{item.exercise.name}</p>
                     <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${item.exercise.name}`} onClick={() => setMenu({ item: item.key })}><Icon name="more" weight={2.6} /></button></div>
-                  <div className={`${cols} text-center text-sm text-muted`} aria-hidden><span>Set</span>{!forClients && <span>{unit}</span>}<span>Reps</span><span className="whitespace-nowrap">Rest (s)</span><span /></div>
+                  <div className={`${cols} text-center text-sm text-muted`}><span aria-hidden>Set</span>{!forClients && <UnitToggle type="button" unit={unit} exercise={item.exercise.name} onClick={() => switchUnit(item, otherUnit(unit))} />}<span aria-hidden>Reps</span><span aria-hidden className="whitespace-nowrap">Rest (s)</span><span /></div>
                   <ol className="-mt-1 flex flex-col gap-1.5">
                     {item.rows.map((r, i) => {
                       const n = r.kind === "warmup" && !forClients ? 0 : ++work, set = `Set ${i + 1}`;
                       const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
-                        <input className={cell} {...bind(`${r.key}:${field}`)} aria-label={`${set} ${label}`} value={r[field]} onChange={(e) => patchRow(item.key, r.key, { [field]: e.target.value.replace(field === "weight" ? /[^\d.,]/g : /\D/g, "") })} {...more} />
+                        <input className={cell} {...bind(`${r.key}:${field}`)} aria-label={`${set} ${label}`} value={r[field]} onChange={(e) => patchRow(item.key, r.key, field === "weight" ? typed(e.target.value.replace(/[^\d.,]/g, ""), unit) : { [field]: e.target.value.replace(/\D/g, "") })} {...more} />
                       );
                       return (
                         <li key={r.key} className={cols}>
@@ -124,7 +135,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
         </>
       )}
       <ExercisePicker onPick={(exercise) => setItems((all) => [...all, {
-        key: crypto.randomUUID(), exercise, rows: [0, 1, 2].map(() => ({ key: crypto.randomUUID(), kind: "work", weight: "", reps: "10", rest: "90" })),
+        key: crypto.randomUUID(), exercise, rows: [0, 1, 2].map(() => ({ key: crypto.randomUUID(), kind: "work", weight: "", kg: null, reps: "10", rest: "90" })),
       }])} />
       {forClients ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
@@ -139,7 +150,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit, schedu
         <PadSpace />
         <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md">
           <NumberPad key={pad} id={pad} label={`${typing.item.exercise.name}, set ${typing.n} ${field}`} value={typing.row[field]} decimal={field === "weight"} maxLength={field === "weight" ? 7 : 3}
-            step={field === "reps" ? 1 : field === "rest" ? 15 : unit === "kg" ? 2.5 : 5} onChange={(text) => patchRow(typing.item.key, typing.row.key, { [field]: text })} onClose={closePad} />
+            step={field === "reps" ? 1 : field === "rest" ? 15 : unitOf(typing.item) === "kg" ? 2.5 : 5} onChange={(text) => patchRow(typing.item.key, typing.row.key, field === "weight" ? typed(text, unitOf(typing.item)) : { [field]: text })} onClose={closePad} />
         </div>
       </>
     )}

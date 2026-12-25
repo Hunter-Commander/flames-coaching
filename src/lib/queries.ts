@@ -3,7 +3,8 @@ import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNotNull, isNu
 import { cookies, headers } from "next/headers";
 import { db } from "./db";
 import type { Best } from "./stats";
-import { bodyWeight, exerciseNote, plan, planExercise, programRun, workout, workoutSet } from "./schema";
+import { bodyWeight, exerciseNote, exerciseUnit, plan, planExercise, programRun, workout, workoutSet } from "./schema";
+import type { Units } from "./units";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -108,6 +109,11 @@ export async function getNotes(userId: string, slugs: string[]): Promise<Record<
   if (!slugs.length) return {};
   const rows = await db.select().from(exerciseNote).where(and(eq(exerciseNote.userId, userId), inArray(exerciseNote.slug, slugs)));
   return Object.fromEntries(rows.map((r) => [r.slug, r.note]));
+}
+
+export async function getUnits(userId: string): Promise<Units> {
+  const rows = await db.select().from(exerciseUnit).where(eq(exerciseUnit.userId, userId));
+  return Object.fromEntries(rows.map((r) => [r.slug, r.unit]));
 }
 
 /** Exercises in each of these workouts, in order, for the history cards. */

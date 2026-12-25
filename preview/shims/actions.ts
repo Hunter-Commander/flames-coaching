@@ -46,6 +46,11 @@ export async function startProgramDay() {
 export async function startProgram(programId: string) { state.run = { id: uid(), programId }; to("/today?split=program"); }
 export async function endProgram() { state.run = null; persist(); refresh(); }
 export async function saveNote(slug: string, text: string) { if (text.trim()) state.notes[slug] = text.trim(); else delete state.notes[slug]; persist(); return { ok: true as const }; }
+export async function setExerciseUnit(slug: string, unit: "kg" | "lb") {
+  const { [slug]: _, ...rest } = state.units ?? {};
+  state.units = unit === state.user.unit ? rest : { ...rest, [slug]: unit };
+  persist(); refresh();
+}
 export async function logBodyWeight(weight: number) {
   if (!(weight >= 20 && weight <= 500)) return fail("Enter a weight between 20 and 500 kg.");
   const day = dayKey(new Date(), await getTimeZone());

@@ -5,6 +5,7 @@ import {
 
 import type { Meal, MealItem } from "./food";
 import type { PlanSet } from "./plan-sets";
+import type { Unit } from "./units";
 
 /** Warm-ups are logged but never count towards volume, records or suggestions. */
 export type SetKind = "work" | "warmup" | "drop" | "failure";
@@ -170,6 +171,13 @@ export const exerciseNote = pgTable("exercise_note", {
   userId: userRef(),
   slug: text("slug").notNull(),
   note: text("note").notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.slug] })]);
+
+/** Exercises someone tracks in the other unit than the one in their settings. */
+export const exerciseUnit = pgTable("exercise_unit", {
+  userId: userRef(),
+  slug: text("slug").notNull(),
+  unit: text("unit").$type<Unit>().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.slug] })]);
 
 export const workout = pgTable("workout", {
