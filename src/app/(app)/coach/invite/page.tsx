@@ -9,7 +9,7 @@ export const metadata = { title: "Add a client" };
 export default async function InviteClient() {
   const user = await requireUser();
   const [profile, clients] = await Promise.all([getProfile(user.id), getClients(user.id)]);
-  if (!profile.coaching) redirect("/coach");
+  if (!profile.coaching) redirect("/settings");
   return (
     <>
       <div><Back href="/coach/clients">Clients</Back><h1>Add a client</h1></div>

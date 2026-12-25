@@ -5,7 +5,7 @@ import { persist, state, uid } from "./store";
 const saved = (): Result => { persist(); refresh(); return { ok: true }; };
 const s = () => state.social;
 export async function startCoaching() { s().coaching = true; persist(); go("/coach/clients"); }
-export async function stopCoaching() { s().coaching = false; persist(); go("/coach"); return { ok: true as const }; }
+export async function stopCoaching() { s().coaching = false; persist(); go("/settings"); return { ok: true as const }; }
 export async function joinCoach(_: string) { s().coach = { id: "maya", name: "Maya", since: new Date(), shareFood: false, shareWeight: false }; return saved(); }
 export async function leaveCoach() { s().coach = null; for (const p of state.plans) { p.coachId = p.sourceId = p.startsOn = null; } if (state.targets) state.targets.coachId = null; return saved(); }
 export async function removeClient(id: string) { s().clients = s().clients.filter((c) => c.id !== id); persist(); go("/coach/clients"); return { ok: true as const }; }

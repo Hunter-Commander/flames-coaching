@@ -1,16 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ActivityList, NewDot } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { FoodSwitch, LeaveCoach, MarkSeen, PasteLink, WeightSwitch } from "@/components/coach-buttons";
-import { CoachTabs } from "@/components/coach-tabs";
 import { Icon } from "@/components/icon";
 import { MacroLine } from "@/components/food-fields";
 import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
-import { startCoaching } from "@/lib/coach-actions";
 import { getFeedback, getMyCoach, getProfile } from "@/lib/coach-queries";
 import { summaryOf } from "@/lib/exercises";
 import { getTargets } from "@/lib/food-queries";
@@ -24,20 +21,13 @@ export default async function Coach() {
   const user = await requireUser();
   const [coach, profile] = await Promise.all([getMyCoach(user.id), getProfile(user.id)]);
   if (!coach) {
-    if (profile.coaching) redirect("/coach/clients");
     return (
       <>
         <h1>Coach</h1>
-        <div className="grid gap-3 md:grid-cols-2">
-          <section className="panel flex flex-col gap-4 p-edge">
-            <div><h2>I have a coach</h2><p className="mt-1 text-muted">Open the invite link they sent you. They can then send you routines and comment on your workouts.</p></div>
-            <div className="mt-auto"><PasteLink /></div>
-          </section>
-          <section className="panel flex flex-col gap-4 p-edge">
-            <div><h2>I coach people</h2><p className="mt-1 text-muted">Invite clients, see how their training is going, and send them routines.</p></div>
-            <form action={startCoaching} className="mt-auto"><Submit className="btn-primary w-full">Start coaching</Submit></form>
-          </section>
-        </div>
+        <section className="panel flex max-w-xl flex-col gap-4 p-edge">
+          <div><h2>Add your coach</h2><p className="mt-1 text-muted">Open the invite link they sent you. They can then send you routines and comment on your workouts.</p></div>
+          <PasteLink />
+        </section>
       </>
     );
   }
@@ -48,7 +38,6 @@ export default async function Coach() {
   return (
     <>
       <h1>Coach</h1>
-      {profile.coaching && <CoachTabs on="coach" />}
       <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="mt-1 text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
       {week.some((d) => d.plans.length) && (
         <section aria-label="Next 7 days" className="flex flex-col gap-3">
@@ -93,7 +82,6 @@ export default async function Coach() {
         <WeightSwitch on={coach.shareWeight} />
       </section>
       <LeaveCoach name={coach.name} />
-      {!profile.coaching && <form action={startCoaching} className="text-center"><p className="text-muted">Do you coach people too?</p><Submit className="btn-text">Start coaching</Submit></form>}
       <MarkSeen list="coach" />
     </>
   );

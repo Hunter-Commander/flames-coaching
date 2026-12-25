@@ -32,7 +32,7 @@ export async function stopCoaching(): Promise<Result> {
   if (n) return fail("Remove your clients first.");
   await db.update(socialProfile).set({ coaching: false }).where(eq(socialProfile.userId, user.id));
   refresh();
-  redirect("/coach");
+  redirect("/settings");
 }
 
 /** The client joins by their own choice, so the coach sees nothing until they do. */

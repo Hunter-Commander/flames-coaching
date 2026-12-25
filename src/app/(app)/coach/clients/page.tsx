@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { ActivityList } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { InviteLink, MarkSeen } from "@/components/coach-buttons";
-import { CoachTabs } from "@/components/coach-tabs";
+import { Back } from "@/components/back";
 import { FeedCard } from "@/components/feed-card";
 import { Icon } from "@/components/icon";
 import { requireUser } from "@/lib/auth";
-import { getClients, getFeed, getMyCoach, getProfile, getReplies } from "@/lib/coach-queries";
+import { getClients, getFeed, getProfile, getReplies } from "@/lib/coach-queries";
 import { needsCheckIn, timeAgo } from "@/lib/coaching";
 import { getTimeZone, getWorkoutLines } from "@/lib/queries";
 
@@ -16,15 +16,14 @@ export const metadata = { title: "Clients" };
 export default async function Clients({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   const user = await requireUser();
   const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
-  const [profile, coach, clients, tz] = await Promise.all([getProfile(user.id), getMyCoach(user.id), getClients(user.id), getTimeZone()]);
-  if (!profile.coaching) redirect("/coach");
+  const [profile, clients, tz] = await Promise.all([getProfile(user.id), getClients(user.id), getTimeZone()]);
+  if (!profile.coaching) redirect("/settings");
   const [feed, replies] = await Promise.all([getFeed(user.id, { before, seenAt: profile.clientsSeenAt }), before ? [] : getReplies(user.id, profile.clientsSeenAt)]);
   const lines = await getWorkoutLines(feed.items.map((i) => i.id));
   const order = [...clients].sort((a, b) => Number(needsCheckIn(b)) - Number(needsCheckIn(a)));
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><h1>{coach ? "Coach" : "Clients"}</h1>{clients.length > 0 && <Link href="/coach/invite" className="btn-quiet !min-h-11 !px-4"><Icon name="plus" className="size-5" />Add client</Link>}</div>
-      {coach && <CoachTabs on="clients" />}
+      <div className="flex items-end justify-between gap-3"><div><Back href="/settings">Settings</Back><h1>Clients</h1></div>{clients.length > 0 && <Link href="/coach/invite" className="btn-quiet !min-h-11 !px-4"><Icon name="plus" className="size-5" />Add client</Link>}</div>
       {!clients.length && (
         <section className="panel flex flex-col gap-4 p-edge">
           <div><h2>Invite your first client</h2><p className="mt-1 text-muted">Send them your link. Once they join, their workouts show up here and you can send them routines.</p></div>
@@ -34,7 +33,6 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
       )}
       {!before && clients.length > 0 && (
         <section aria-label="Your clients" className="flex flex-col gap-3">
-          {coach && <h2>Your clients</h2>}
           <ul className="panel divide-y divide-line">
             {order.map((c) => (
               <li key={c.id}>
