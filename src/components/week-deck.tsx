@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icon";
 
-export type DeckDay = { key: string; short: string; label: string; plan: string; state: "done" | "planned" | "rest"; today?: boolean };
+export type DeckDay = { key: string; short: string; label: string; plan: string; state: "done" | "planned" | "rest"; today?: boolean; /** Workouts that day, when it can be more than one. */ count?: number };
 type Props = {
   title: string; text: string; days: DeckDay[]; start: number;
   /** The weeks on either side, or null at the ends. */
@@ -34,6 +34,17 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
     return () => watch.disconnect();
   }, [lead]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // As tall as the day on show, so a short day has no gap under it.
+  const [height, setHeight] = useState<number>();
+  useEarly(() => {
+    const slide = deck.current?.children[at + lead];
+    if (!slide) return;
+    const fit = () => setHeight((slide as HTMLElement).offsetHeight);
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(slide);
+    return () => watch.disconnect();
+  }, [at, lead]);
 
   const touch = () => { touched.current = true; };
   function show(i: number) {
@@ -81,12 +92,12 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
             className={`flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-sm transition-colors ${i === at ? "bg-ink font-semibold text-bg" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>
             <span>{d.short}</span>
             {d.state === "done" ? <span className="grid size-5 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-3.5" weight={3.2} /></span>
-              : <span className="grid size-5 place-items-center"><span className={d.state === "planned" ? "size-2.5 rounded-full bg-(--mark)" : "h-0.5 w-2.5 rounded-full bg-muted/50"} /></span>}
+              : <span className="grid size-5 place-items-center">{d.state === "rest" ? <span className="h-0.5 w-2.5 rounded-full bg-muted/50" /> : <span className="flex gap-0.5">{Array.from({ length: Math.min(3, d.count ?? 1) }, (_, n) => <span key={n} className={`rounded-full bg-(--mark) ${(d.count ?? 1) > 1 ? "size-2" : "size-2.5"}`} />)}</span>}</span>}
           </button>
         ))}
       </div>
       <p className="sr-only" role="status">{days[at].label}, {days[at].plan}</p>
-      <div ref={deck} onScroll={moved} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck">
+      <div ref={deck} onScroll={moved} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck" style={{ height }}>
         {before && edge("Week before")}
         {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 sm:p-6" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
         {after && edge("Week after")}

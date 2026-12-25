@@ -4,6 +4,7 @@ import { ProgramCard } from "@/components/program-card";
 import { SplitCard } from "@/components/split-card";
 import { Submit } from "@/components/submit";
 import { endProgram, startProgramDayAt, startWorkout } from "@/lib/actions";
+import { DayWorkouts } from "@/components/day-workouts";
 import { WeekDeck } from "@/components/week-deck";
 import { requireUser } from "@/lib/auth";
 import { getMyCoach } from "@/lib/coach-queries";
@@ -97,19 +98,20 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         back={monday > first ? link(addDays(monday, -7)) : null} next={monday < last ? link(addDays(monday, 7)) : null}
         days={days.map((day, i) => {
           const list = on(day), done = list.every((p) => dayState(p.schedule, trained(p.id), day, today) === "done");
-          return { key: day, short: WEEKDAYS[i], label: long(day), today: day === today, plan: list.map((p) => p.name).join(", ") || "Rest day", state: !list.length ? "rest" : done ? "done" : "planned" };
+          return { key: day, short: WEEKDAYS[i], label: long(day), today: day === today, plan: list.map((p) => p.name).join(", ") || "Rest day", count: list.length, state: !list.length ? "rest" : done ? "done" : "planned" };
         })}
         slides={days.map((day) => {
           const list = on(day), ahead = list.length ? undefined : Array.from({ length: 14 }, (_, i) => addDays(day, i + 1)).find((d) => on(d).length);
           if (!list.length) return (
-            <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="text-2xl font-semibold">Rest day</h3>
+            <div className="flex min-h-52 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="text-2xl font-semibold">Rest day</h3>
               {ahead && <p className="text-muted">Next up: {on(ahead)[0].name} on {long(ahead)}</p>}</div>
           );
-          return <div className="flex h-full flex-col gap-6 divide-y divide-line [&>*+*]:pt-6">{list.map((p) => (
-            <div key={p.id} className="flex-1"><SplitCard flat day={long(day)} name={p.name} items={p.exercises} view={`/plans/${p.id}/view?on=${day}`} start={active ? null : startWorkout.bind(null, p.id)}
+          const cards = list.map((p) => (
+            <SplitCard key={p.id} flat day={long(day)} name={p.name} items={p.exercises} view={`/plans/${p.id}/view?on=${day}`} start={active ? null : startWorkout.bind(null, p.id)}
               state={dayState(p.schedule, trained(p.id), day, today) ?? (day === today ? "today" : null)}
-              detail={[from(p), `Week ${progress(p.schedule, [], day).week} of ${p.schedule.weeks}`].filter(Boolean).join(", ")} /></div>
-          ))}</div>;
+              detail={[from(p), `Week ${progress(p.schedule, [], day).week} of ${p.schedule.weeks}`].filter(Boolean).join(", ")} />
+          ));
+          return cards.length === 1 ? cards[0] : <DayWorkouts names={list.map((p) => p.name)} done={list.map((p) => dayState(p.schedule, trained(p.id), day, today) === "done")}>{cards}</DayWorkouts>;
         })} />
     );
   }
