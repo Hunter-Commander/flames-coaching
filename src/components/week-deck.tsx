@@ -73,7 +73,7 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
 
   return (
     <div className="flex flex-col gap-2 sm:gap-3">
-      <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5"><h2 className="!text-3xl sm:!text-4xl">{title}</h2><p className="text-sm text-muted">{text}</p></div><div className="-mr-1.5 flex">{arrow(back, "Week before", "left")}{arrow(next, "Week after", "right")}</div></div>
+      <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5"><h2 className="!text-3xl sm:!text-4xl">{title}</h2>{text && <p className="text-sm text-muted">{text}</p>}</div><div className="-mr-1.5 flex">{arrow(back, "Week before", "left")}{arrow(next, "Week after", "right")}</div></div>
       <div role="group" aria-label="Days" className="-mx-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}
