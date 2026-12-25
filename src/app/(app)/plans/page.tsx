@@ -20,12 +20,12 @@ export default async function Plans() {
       {plans.length > 0 && (
         <ul className="flex flex-col gap-4">
           {plans.map((p) => (
-            <li key={p.id} className="panel p-5">
-              <div className="flex items-start justify-between gap-4">
-                <h2>{p.name}</h2>
-                <div className="flex gap-2">
+            <li key={p.id} className="panel p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                <h2 className="w-full sm:w-auto">{p.name}</h2>
+                <div className="order-last flex w-full gap-2 sm:order-none sm:w-auto [&>*]:flex-1">
                   <Link href={`/plans/${p.id}`} className="btn-quiet" aria-label={`Edit ${p.name}`}>Edit</Link>
-                  <form action={startWorkout.bind(null, p.id)}><Submit>Start</Submit></form>
+                  <form action={startWorkout.bind(null, p.id)}><Submit className="btn-primary w-full">Start</Submit></form>
                 </div>
               </div>
               <ul className="mt-3 divide-y divide-line">

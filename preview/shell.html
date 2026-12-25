@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Barload preview</title>
+<meta name="claude:search" content="Clickable phone preview of Barload, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Start a plan, tick off sets, see barbell plates to load, browse 711 exercises and view strength progress charts. Clean light or dark gym-inspired design. Also: fitness tracker, gym log.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#cfd6da;font:15px/1.4 Barlow,system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;padding:0 8px;background:#15181b}
+button{min-height:44px;padding:0 10px;border:0;background:none;color:#cdd3d7;font:inherit;cursor:pointer}
+button:hover{color:#fff}button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px #5b8def}
+button:focus-visible{outline:2px solid #5b8def;outline-offset:-3px}
+main{flex:1;min-height:0;display:grid;place-items:center}
+iframe{display:block;width:100%;height:100%;border:0;background:#e9ecee}
+@media(min-width:500px){.phone main{padding:16px}.phone iframe{width:406px;height:min(100%,844px);border:8px solid #15181b;border-radius:40px}}
+@media(max-width:499px){.size{display:none}}
+@media(prefers-color-scheme:dark){body{background:#2a3035}}
+:root[data-theme=light] body{background:#cfd6da}:root[data-theme=dark] body{background:#2a3035}
+</style></head>
+<body class="phone">
+<nav aria-label="Preview options">
+<button class="size" id="phone" aria-pressed="true">Phone</button><button class="size" id="wide" aria-pressed="false">Wide screen</button>
+<button data-view="visitor">Visitor view</button><button data-view="app">Signed-in view</button><button data-view="reset">Reset sample data</button>
+</nav>
+<main><iframe src="app.html" title="Barload app"></iframe></main>
+<script>{
+const frame=document.querySelector('iframe'),send=m=>frame.contentWindow.postMessage(m,'*'),$=i=>document.getElementById(i);
+const size=phone=>{document.body.classList.toggle('phone',phone);$('phone').ariaPressed=phone;$('wide').ariaPressed=!phone};
+$('phone').onclick=()=>size(true);$('wide').onclick=()=>size(false);
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>send({view:b.dataset.view});
+const theme=()=>send({theme:document.documentElement.dataset.theme||''});
+frame.onload=theme;theme();
+new MutationObserver(theme).observe(document.documentElement,{attributeFilter:['data-theme']});
+}</script></body></html>

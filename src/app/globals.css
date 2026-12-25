@@ -23,16 +23,17 @@
   html { -webkit-text-size-adjust: 100%; }
   body { @apply bg-bg text-ink font-sans antialiased; }
   h1, h2, h3 { @apply font-display font-semibold text-balance; }
-  h1 { @apply text-4xl leading-none sm:text-5xl; }
-  h2 { @apply text-2xl leading-tight; }
+  h1 { @apply text-3xl leading-none sm:text-5xl; }
+  h2 { @apply text-xl leading-tight sm:text-2xl; }
   button, summary { cursor: pointer; }
+  button, a, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input[type="number"] { appearance: textfield; }
   input::-webkit-inner-spin-button { appearance: none; }
 }
 @layer components {
-  .btn-primary, .btn-quiet, .btn-text { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-medium transition-colors disabled:opacity-50; }
+  .btn-primary, .btn-quiet, .btn-text { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-medium transition-colors active:opacity-80 disabled:opacity-50; }
   .btn-primary { @apply bg-accent text-on-accent hover:brightness-110; }
   .btn-quiet { @apply border border-line bg-surface hover:bg-sunken; }
   .btn-text { @apply px-3 text-muted hover:text-ink; }

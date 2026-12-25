@@ -19,16 +19,16 @@ export default async function Exercises({ searchParams }: { searchParams: Promis
   return (
     <>
       <h1>Exercises</h1>
-      <Form action="" key={JSON.stringify(f)} className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
-        <input className="field" type="search" name="q" defaultValue={f.q} placeholder="Search by name" aria-label="Search by name" />
+      <Form action="" key={JSON.stringify(f)} className="grid grid-cols-2 gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:gap-3">
+        <input className="field col-span-2 sm:col-span-1" type="search" enterKeyHint="search" name="q" defaultValue={f.q} placeholder="Search by name" aria-label="Search by name" />
         <select className="field" name="muscle" defaultValue={f.muscle} aria-label="Muscle">
           <option value="">Any muscle</option>{allMuscles.map((m) => <option key={m}>{m}</option>)}
         </select>
         <select className="field" name="equipment" defaultValue={f.equipment} aria-label="Equipment">
           <option value="">Any equipment</option>{allEquipment.map((m) => <option key={m}>{m}</option>)}
         </select>
-        <button className="btn-primary">Search</button>
-        <label className="flex min-h-11 items-center gap-2 sm:col-span-4">
+        <button className="btn-primary order-last col-span-2 sm:order-none sm:col-span-1">Search</button>
+        <label className="flex min-h-11 items-center gap-2 col-span-2 sm:col-span-4">
           <input type="checkbox" name="demo" value="1" defaultChecked={f.demo} className="size-5 accent-accent" /> Only with a video demo
         </label>
       </Form>
@@ -50,7 +50,7 @@ export default async function Exercises({ searchParams }: { searchParams: Promis
             </li>
           ))}
         </ul>
-        {found.length > show && <Link className="btn-quiet self-start" scroll={false} href={`?${more}`}>Show more</Link>}
+        {found.length > show && <Link className="btn-quiet sm:self-start" scroll={false} href={`?${more}`}>Show more</Link>}
       </section>
       <Credit />
     </>

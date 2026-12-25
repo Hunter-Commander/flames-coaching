@@ -42,17 +42,17 @@ export function PlanEditor({ id, name: initialName, items: initial }: { id: stri
       {items.length > 0 && (
         <ol className="flex flex-col gap-3">
           {items.map((item, i) => (
-            <li key={item.key} className="panel flex flex-wrap items-end justify-between gap-3 p-4">
+            <li key={item.key} className="panel flex flex-wrap items-end justify-between gap-x-3 gap-y-2 p-4">
               <p className="w-full font-medium">{item.exercise.name}</p>
-              <div className="flex gap-2">
+              <div className="flex w-full gap-2 sm:w-auto">
                 {fields.map(([field, label, min, max]) => (
-                  <label key={field} className="flex w-20 flex-col gap-1 text-sm text-muted">{label}
+                  <label key={field} className="flex flex-1 flex-col sm:w-20 sm:flex-none gap-1 text-sm text-muted">{label}
                     <input className="field text-ink tabular-nums" type="number" inputMode="numeric" required min={min} max={max}
                       value={item[field]} onChange={(e) => patch(item.key, { [field]: e.target.value })} />
                   </label>
                 ))}
               </div>
-              <div className="flex">
+              <div className="-ml-3 flex sm:ml-0">
                 <button type="button" className="btn-text" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${item.exercise.name} up`}>↑</button>
                 <button type="button" className="btn-text" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${item.exercise.name} down`}>↓</button>
                 <button type="button" className="btn-text" onClick={() => setItems((all) => all.filter((x) => x.key !== item.key))} aria-label={`Remove ${item.exercise.name}`}>Remove</button>
@@ -64,7 +64,7 @@ export function PlanEditor({ id, name: initialName, items: initial }: { id: stri
       <ExercisePicker onPick={(exercise) => setItems((all) => [...all, { key: crypto.randomUUID(), exercise, sets: 3, reps: 10, restSeconds: 90 }])} />
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save plan"}</button>
+        <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save plan"}</button>
         <Link href="/plans" className="btn-text">Cancel</Link>
       </div>
     </form>

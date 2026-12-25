@@ -33,7 +33,7 @@ export default async function Today() {
       {active ? (
         <section className="panel flex flex-wrap items-center justify-between gap-4 border-l-8 border-accent p-5">
           <div><h2>{active.name}</h2><p className="text-muted">In progress. Your sets are saved.</p></div>
-          <Link href={`/workout/${active.id}`} className="btn-primary">Continue workout</Link>
+          <Link href={`/workout/${active.id}`} className="btn-primary w-full sm:w-auto">Continue workout</Link>
         </section>
       ) : (
         <section className="flex flex-col gap-3">
@@ -55,13 +55,13 @@ export default async function Today() {
               You have no plans yet. <Link className="link" href="/plans">Add a ready-made plan or write your own</Link>.
             </p>
           )}
-          <form action={startWorkout.bind(null, null)}><Submit className="btn-quiet">Start without a plan</Submit></form>
+          <form action={startWorkout.bind(null, null)}><Submit className="btn-quiet w-full sm:w-auto">Start without a plan</Submit></form>
         </section>
       )}
 
       <section className="flex flex-col gap-3">
         <h2>This week</h2>
-        <div className="panel p-5">
+        <div className="panel p-4 sm:p-5">
           <ol className="grid grid-cols-7 gap-1.5 text-center text-sm">
             {week.map((d) => (
               <li key={d.key} className="flex flex-col gap-1.5">

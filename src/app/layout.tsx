@@ -9,8 +9,10 @@ const display = Barlow_Condensed({ subsets: ["latin"], weight: ["500", "600"], v
 export const metadata: Metadata = {
   title: { default: `${APP_NAME}: workout log`, template: `%s · ${APP_NAME}` },
   description: "Plan your workouts, log every set, and see what you lifted last time.",
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#e9ecee" },
     { media: "(prefers-color-scheme: dark)", color: "#131619" },

@@ -33,3 +33,8 @@ After editing `src/lib/schema.ts`, run `npm run db:generate` and commit the new 
 
 There is no email sending, so no address verification or "forgot password". Both need an email provider.
 The app name is set in `src/lib/brand.ts`.
+
+## Preview without a database
+
+`npm run preview` builds `preview/dist`, a browser-only copy of the real pages running on sample data.
+Only the database, sign-in and routing are replaced, by the files in `preview/shims`.

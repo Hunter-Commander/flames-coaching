@@ -25,14 +25,14 @@ export function ExercisePicker({ onPick }: { onPick: (e: ExerciseSummary) => voi
 
   return (
     <>
-      <button type="button" className="btn-quiet self-start" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
+      <button type="button" className="btn-quiet w-full sm:w-auto sm:self-start" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
         Add exercise
       </button>
       <dialog ref={dialog} onClose={() => { setOpen(false); setQ(""); }} aria-label="Add exercise"
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
-        className="m-auto h-[80dvh] w-[min(36rem,calc(100vw-2rem))] rounded-lg bg-surface text-ink backdrop:bg-black/50">
+        className="m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-[80dvh] sm:w-[36rem] sm:rounded-lg bg-surface text-ink backdrop:bg-black/50">
         <div className="flex h-full flex-col">
-          <div className="flex gap-2 border-b border-line p-4">
+          <div className="flex gap-2 border-b border-line p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:p-4">
             <input className="field" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
               placeholder="Name, muscle or equipment" aria-label="Search exercises" />
             <button type="button" className="btn-text" onClick={() => dialog.current?.close()}>Close</button>

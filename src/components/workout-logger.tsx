@@ -142,13 +142,13 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
 
   const elapsed = now ? Math.max(0, Math.floor((now - startedAt) / 60000)) : 0;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h1>{name}</h1>
-          <p className="text-muted">{elapsed} min · <span role="status">{status === "saved" ? "All sets saved" : status === "saving" ? "Saving…" : "Not saved"}</span></p>
+    <div className="-mt-2 flex flex-col gap-4 sm:gap-6">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 border-b border-line bg-bg px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:-mx-8 sm:px-8">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="truncate !text-2xl sm:!text-4xl">{name}</h1>
+          <p className="text-sm text-muted sm:text-base">{elapsed} min · <span role="status">{status === "saved" ? "All sets saved" : status === "saving" ? "Saving…" : "Not saved"}</span></p>
         </div>
-        <button className="btn-primary" onClick={finish} disabled={finishing}>{finishing ? "Finishing…" : "Finish workout"}</button>
+        <button className="btn-primary shrink-0" onClick={finish} disabled={finishing}>{finishing ? "Finishing…" : "Finish workout"}</button>
       </div>
       {error && (
         <div role="alert" className="panel flex items-center justify-between gap-4 border border-danger p-4">
@@ -175,38 +175,43 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
                 <p className="text-sm"><span className="font-medium">Next: {load} {unit}</span><br /><span className="text-muted">{describePlates(load, unit)}</span></p>
               </div>
             )}
-            <div className="mt-4 grid grid-cols-[1.5rem_1fr_1fr_3rem_2.75rem] items-center gap-2 text-sm text-muted" aria-hidden>
-              <span>Set</span><span>{unit}</span><span>Reps</span><span className="text-center">Done</span><span />
+            <div className="mt-4 grid grid-cols-[1.5rem_1fr_1fr_4rem] items-center gap-2 text-sm text-muted" aria-hidden>
+              <span>Set</span><span className="text-center">{unit}</span><span className="text-center">Reps</span><span className="text-center">Done</span>
             </div>
             <ol>
               {entry.rows.map((r, i) => (
-                <li key={r.key} className={`-mx-2 mt-1 grid grid-cols-[1.5rem_1fr_1fr_3rem_2.75rem] items-center gap-2 rounded-md px-2 py-1 ${r.done ? "bg-done-bg" : ""}`}>
+                <li key={r.key} className={`-mx-2 mt-1 grid grid-cols-[1.5rem_1fr_1fr_4rem] items-center gap-2 rounded-md px-2 py-1 ${r.done ? "bg-done-bg" : ""}`}>
                   <span className="tabular-nums text-muted">{i + 1}</span>
-                  <input className="field tabular-nums" inputMode="decimal" value={r.weight} placeholder="0" maxLength={7}
+                  <input className="field h-13 text-center !text-xl font-medium tabular-nums" inputMode="decimal" value={r.weight} placeholder="0" maxLength={7}
                     aria-label={`Set ${i + 1} weight in ${unit}`} onFocus={(e) => e.target.select()}
                     onChange={(e) => patchRow(entry.key, r.key, { weight: e.target.value.replace(/[^\d.,]/g, "") })} />
-                  <input className="field tabular-nums" inputMode="numeric" value={r.reps} placeholder="0" maxLength={3}
+                  <input className="field h-13 text-center !text-xl font-medium tabular-nums" inputMode="numeric" value={r.reps} placeholder="0" maxLength={3}
                     aria-label={`Set ${i + 1} reps`} onFocus={(e) => e.target.select()}
                     onChange={(e) => patchRow(entry.key, r.key, { reps: e.target.value.replace(/\D/g, "") })} />
                   <button role="checkbox" aria-checked={r.done} aria-label={`Set ${i + 1} done`} onClick={() => toggle(entry, r)}
-                    className={`grid h-11 place-items-center rounded-md border-2 text-xl ${r.done ? "border-done bg-done text-surface" : "border-line hover:border-done"}`}>
+                    className={`grid h-13 place-items-center rounded-md border-2 text-2xl ${r.done ? "border-done bg-done text-surface" : "border-line hover:border-done"}`}>
                     {r.done ? "✓" : ""}
                   </button>
-                  <button className="h-11 rounded-md text-muted hover:text-danger" aria-label={`Remove set ${i + 1}`}
-                    onClick={() => patchRows(entry.key, (rows) => rows.filter((x) => x.key !== r.key))}>✕</button>
                 </li>
               ))}
             </ol>
-            <button className="btn-text mt-1 !px-0" onClick={() => patchRows(entry.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID(), done: false }])}>
-              Add set
-            </button>
+            <div className="mt-3 flex gap-2">
+              <button className="btn-quiet flex-1 sm:flex-none" onClick={() => patchRows(entry.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID(), done: false }])}>
+                Add set
+              </button>
+              {/* Kept away from the tick boxes so it isn't hit by accident. */}
+              <button className="btn-text" onClick={() => patchRows(entry.key, (rows) => rows.slice(0, -1))}
+                aria-label={entry.rows.length > 1 ? `Remove set ${entry.rows.length}` : `Remove ${entry.exercise.name}`}>
+                {entry.rows.length > 1 ? "Remove set" : "Remove exercise"}
+              </button>
+            </div>
           </section>
         );
       })}
       <ExercisePicker onPick={add} />
 
       {rest && left > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(3.6rem+env(safe-area-inset-bottom))] z-30 sm:bottom-6">
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 sm:bottom-6">
           <div className="mx-auto flex max-w-md items-center gap-3 overflow-hidden bg-ink px-4 py-2 text-bg sm:rounded-lg">
             <p className="flex-1" role="timer">Rest <span className="ml-2 font-display text-3xl font-semibold tabular-nums">{clock(left)}</span></p>
             <button className="min-h-11 px-3 font-medium" onClick={() => setRest({ ...rest, end: rest.end + 15000 })}>+15 s</button>
