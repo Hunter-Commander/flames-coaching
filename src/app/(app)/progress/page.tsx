@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { BodyMap } from "@/components/body-map";
 import { BodyWeight } from "@/components/body-weight";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { WeeklyBars } from "@/components/weekly-bars";
 import { requireUser } from "@/lib/auth";
-import { getExercise } from "@/lib/exercises";
-import { dayKey, formatDate, getBodyWeights, getHistory, getSetCounts, getTimeZone } from "@/lib/queries";
+import { exercises, getExercise } from "@/lib/exercises";
+import { getProgram, progressOf } from "@/lib/programs";
+import { dayKey, formatDate, getActiveRun, getBodyWeights, getHistory, getPlans, getSetCounts, getTimeZone } from "@/lib/queries";
+import { plural } from "@/lib/schedule";
 import { addDays, muscleSets, toLevels, weekStart, weekStreak } from "@/lib/stats";
 import { formatDuration, formatVolume, fromKg } from "@/lib/units";
 
@@ -14,8 +16,8 @@ const MILESTONES = [1, 5, 10, 25, 50, 100, 200, 365, 500, 1000];
 
 export default async function Progress() {
   const user = await requireUser();
-  const [history, counts, weights, tz] = await Promise.all([
-    getHistory(user.id, { limit: 5000 }), getSetCounts(user.id, new Date(Date.now() - 7 * 864e5)), getBodyWeights(user.id), getTimeZone(),
+  const [history, counts, weights, tz, plans, run] = await Promise.all([
+    getHistory(user.id, { limit: 5000 }), getSetCounts(user.id, new Date(Date.now() - 7 * 864e5)), getBodyWeights(user.id), getTimeZone(), getPlans(user.id), getActiveRun(user.id),
   ]);
   const today = dayKey(new Date(), tz), monday = weekStart(today);
   const days = history.map((w) => dayKey(w.startedAt, tz));
@@ -44,6 +46,14 @@ export default async function Progress() {
   const top = Object.entries(byMuscle).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const earned = MILESTONES.filter((n) => history.length >= n), next = MILESTONES.find((n) => history.length < n);
 
+  const program = run && getProgram(run.programId), at = program && progressOf(program, run.trained);
+  const links: [string, IconName, string, string][] = [
+    ...(program && at ? [["/today?split=program", "play", program.name, at.finished ? "Complete" : `Week ${at.week} of ${program.weeks}`] as [string, IconName, string, string]] : []),
+    ["/plans", "edit", "Workout builder", plural(plans.length, "routine")],
+    ["/exercises", "exercises", "Exercise library", `${exercises.length} moves`],
+    ["/history", "history", "Workout logs", `${history.length} logged`],
+  ];
+
   return (
     <>
       <h1 className="-mb-3 sm:mb-0">Progress</h1>
@@ -66,6 +76,15 @@ export default async function Progress() {
             </ol>
             <div className="mt-4 border-t border-line pt-3"><WeeklyBars weeks={weeks} unit={user.unit} /></div>
           </section>
+          <nav aria-label="Your training" className="panel overflow-hidden">
+            <ul className="divide-y divide-line">
+              {links.map(([href, icon, title, note]) => (
+                <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised sm:px-5">
+                  <Icon name={icon} className="size-5 shrink-0 text-link" /><span className="min-w-0 flex-1 truncate font-semibold">{title}</span>
+                  <span className="shrink-0 text-sm text-muted">{note}</span><Icon name="next" className="size-4 shrink-0 text-muted" /></Link></li>
+              ))}
+            </ul>
+          </nav>
           <section className="panel p-4 sm:p-5"><BodyWeight entries={weights} unit={user.unit} /></section>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">

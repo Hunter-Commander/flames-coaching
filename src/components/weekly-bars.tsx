@@ -10,7 +10,7 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
   const [width, setWidth] = useState(320);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const watch = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    const watch = new ResizeObserver(([e]) => { if (e.contentRect.width) setWidth(e.contentRect.width); });
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);

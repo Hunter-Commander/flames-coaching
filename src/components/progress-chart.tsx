@@ -8,7 +8,7 @@ export function ProgressChart({ points, unit, title, height: H = 220 }: { points
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState<number | null>(null);
   useEffect(() => {
-    const watch = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    const watch = new ResizeObserver(([e]) => { if (e.contentRect.width) setWidth(e.contentRect.width); });
     watch.observe(box.current!);
     return () => watch.disconnect();
   }, []);

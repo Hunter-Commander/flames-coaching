@@ -13,7 +13,9 @@ export function Nav({ active }: Props) {
   if (active && path === `/workout/${active.id}`) return null;
 
   const tab = ([href, label, icon]: (typeof tabs)[number]) => {
-    const on = path.startsWith(href) || (href === "/today" && ["/plans", "/programs", "/history", "/exercises"].some((p) => path.startsWith(p)));
+    // Looking at a planned workout belongs to Workout. The builder, library and logs open from Progress.
+    const under = /^\/(plans\/[^/]+\/view|programs\/[^/]+\/day)$/.test(path) ? "/today" : /^\/(plans|programs|history|exercises)/.test(path) ? "/progress" : path;
+    const on = under.startsWith(href);
     return (
       <li key={href} className="flex-1 sm:flex-none">
         <Link href={href} aria-current={on ? "page" : undefined}
