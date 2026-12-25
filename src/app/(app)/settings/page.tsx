@@ -19,10 +19,10 @@ export default async function Settings() {
       </section>
       <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
         <div><h2 className="!text-lg">Weights</h2><p className="text-sm text-muted">Past workouts are converted too.</p></div>
-        <div className="flex w-full max-w-sm rounded-full bg-bg/60 p-1 sm:w-80">
+        <div className="flex w-full max-w-sm well rounded-full p-1 sm:w-80">
           {(["kg", "lb"] as const).map((u) => (
             <form key={u} className="flex-1" action={setUnit.bind(null, u)}>
-              <Submit className={`btn-text !min-h-11 w-full !rounded-full ${user.unit === u ? "bg-pill !text-ink" : ""}`}>
+              <Submit className={`btn-text !min-h-11 w-full !rounded-full ${user.unit === u ? "pill !text-ink" : ""}`}>
                 {u === "kg" ? "Kilograms" : "Pounds"}{user.unit === u && <span className="sr-only"> (selected)</span>}
               </Submit>
             </form>

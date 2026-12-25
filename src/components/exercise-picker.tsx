@@ -33,7 +33,7 @@ export function ExercisePicker({ onPick, start = "", label = "Add exercise", cla
       </button>
       <dialog ref={dialog} onClose={() => { setOpen(false); setQ(start); }} aria-label="Add exercise"
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
-        className="m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-[80dvh] sm:w-[36rem] sm:rounded-3xl bg-surface text-ink">
+        className="m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-[80dvh] sm:w-[36rem] sm:rounded-3xl float text-ink">
         <div className="flex h-full flex-col">
           <div className="flex gap-2 border-b border-line p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:p-4">
             <input className="field" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}

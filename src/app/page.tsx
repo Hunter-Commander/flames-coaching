@@ -20,10 +20,9 @@ export default async function Home() {
   ];
   return (
     <div className="overflow-x-clip">
-      <div className="relative isolate overflow-hidden bg-[radial-gradient(90%_70%_at_80%_20%,#34343c,#000_75%)]">
-        <BodyMap view="8 0 84 208" className="absolute -right-24 top-14 -z-10 h-[44rem] sm:hidden" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
-        <BodyMap className="absolute -right-10 -top-6 -z-10 hidden h-[52rem] sm:block" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-bg via-bg/60 to-bg/10" />
+      <div className="relative isolate overflow-hidden">
+        <BodyMap view="8 0 84 208" className="fade-down absolute -right-24 top-14 -z-10 h-[44rem] sm:hidden" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
+        <BodyMap className="fade-down absolute -right-10 -top-6 -z-10 hidden h-[52rem] sm:block" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
         <div className="mx-auto flex min-h-[92dvh] max-w-5xl flex-col px-4 pb-10 pt-[env(safe-area-inset-top)] sm:px-8 sm:pb-16">
           <header className="flex items-center justify-between py-4">
             <span className="poster text-2xl">{APP_NAME}</span>

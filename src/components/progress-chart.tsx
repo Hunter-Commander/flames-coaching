@@ -61,7 +61,7 @@ export function ProgressChart({ points, unit, title, height: H = 220 }: { points
         <text x={x(last) + 10} y={y(last.value) + 4} fontSize={13} fontWeight={600} fill="var(--ink)">{fmt(last.value)} {unit}</text>
       </svg>
       {shown && (
-        <div className="pointer-events-none absolute top-0 whitespace-nowrap rounded-md border border-line bg-raised px-2.5 py-1.5 text-sm shadow"
+        <div className="pointer-events-none absolute top-0 whitespace-nowrap float rounded-lg px-2.5 py-1.5 text-sm"
           style={{ left: Math.min(Math.max(x(shown), 60), width - 60), transform: "translateX(-50%)" }}>
           <strong className="font-semibold">{fmt(shown.value)} {unit}</strong> <span className="text-muted">{shown.label}</span>
         </div>

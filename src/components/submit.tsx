@@ -21,7 +21,7 @@ export function ConfirmSheet({ ref, title, text, button }: {
   ref: React.RefObject<HTMLDialogElement | null>; title: string; text: string; button: React.ReactNode;
 }) {
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+    <dialog ref={ref} className="sheet float" aria-label={title} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <div className="flex flex-col gap-3 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <h2>{title}</h2>
         <p className="mb-3 text-muted">{text}</p>

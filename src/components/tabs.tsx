@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./icon";
 
 const track = "relative isolate rounded-full p-1";
-const pill = "absolute -z-1 rounded-full bg-pill duration-200 ease-in-out motion-reduce:transition-none";
+const pill = "pill absolute -z-1 rounded-full duration-200 ease-in-out motion-reduce:transition-none";
 
 /** Tabs that swap what is shown in place. The arrow keys move between them. */
 export const Tabs = Base.Root;
@@ -13,7 +13,7 @@ export const TabsPanel = Base.Panel;
 
 export function TabsList({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
-    <Base.List activateOnFocus aria-label={label} className={`${track} flex bg-bg/60 ${className}`}>
+    <Base.List activateOnFocus aria-label={label} className={`${track} well flex ${className}`}>
       {children}
       <Base.Indicator className={`${pill} left-(--active-tab-left) top-(--active-tab-top) h-(--active-tab-height) w-(--active-tab-width) transition-[left,width]`} />
     </Base.List>
@@ -32,7 +32,7 @@ export function TabsTab({ value, children }: { value: string | number; children:
 export function LinkTabs({ label, items, className = "" }: { label: string; items: { href: string; label: string; on: boolean; icon?: IconName }[]; className?: string }) {
   const at = items.findIndex((i) => i.on);
   return (
-    <nav aria-label={label} className={`${track} bg-surface ${className}`}>
+    <nav aria-label={label} className={`${track} ${className}`}>
       {at >= 0 && <span aria-hidden className={`${pill} inset-y-1 left-1 transition-[translate]`} style={{ width: `calc((100% - 0.5rem) / ${items.length})`, translate: `${at * 100}% 0` }} />}
       <ul className="grid auto-cols-fr grid-flow-col">
         {items.map(({ href, label, on, icon }) => (

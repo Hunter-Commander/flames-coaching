@@ -225,7 +225,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
 
   return (
     <div className="-mt-2 flex flex-col gap-3 sm:gap-4">
-      <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-bg px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:-mx-8 sm:px-8">
+      <div className="sticky top-0 z-10 -mx-4 float px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:-mx-8 sm:px-8">
         <div className="flex items-center gap-1">
           <Link href="/today" aria-label="Back to workouts" className="-ml-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="back" /></Link>
           <h1 className="min-w-0 flex-1 truncate !text-lg sm:!text-2xl">{name}</h1>
@@ -353,7 +353,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
           </div>
         )}
         {rest && left > 0 && (
-          <div className="pop relative overflow-hidden rounded-2xl bg-accent text-on-accent shadow-2xl">
+          <div className="pop relative overflow-hidden blue rounded-2xl">
             <div className="absolute inset-x-0 top-0 h-1 bg-white/25"><div className="h-1 bg-white transition-[width] duration-500 ease-linear" style={{ width: `${Math.min(1, left / rest.total) * 100}%` }} /></div>
             <div className="flex items-center gap-1 p-2 pt-3">
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-white/15" aria-label="15 seconds less" onClick={() => setRest({ end: rest.end - 15000, total: rest.total })}>-15</button>

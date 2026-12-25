@@ -22,9 +22,8 @@ export function LevelChip({ level }: { level: Program["level"] }) {
 /** Large figure cropped behind the title, faded into the card. */
 export function Cover({ program, tall, children }: { program: Program; tall?: boolean; children: React.ReactNode }) {
   return (
-    <div className={`relative isolate flex flex-col justify-end overflow-hidden bg-[radial-gradient(90%_80%_at_50%_10%,#3a3a42,var(--surface)_70%)] ${tall ? "min-h-[26rem] p-5 sm:p-8" : "min-h-72 p-5"}`}>
-      <BodyMap levels={programLevels(program)} view={program.cover} className={`absolute left-1/2 top-0 -z-10 -translate-x-1/2 ${tall ? "h-[24rem]" : "h-64"}`} />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-surface from-20% via-surface/75 via-50% to-transparent" />
+    <div className={`relative isolate flex flex-col justify-end overflow-hidden bg-[radial-gradient(90%_80%_at_50%_0%,rgb(112_160_255/0.28),transparent_72%)] ${tall ? "min-h-[26rem] p-5 sm:p-8" : "min-h-72 p-5"}`}>
+      <BodyMap levels={programLevels(program)} view={program.cover} className={`fade-down absolute left-1/2 top-0 -z-10 -translate-x-1/2 ${tall ? "h-[24rem]" : "h-64"}`} />
       {children}
     </div>
   );
