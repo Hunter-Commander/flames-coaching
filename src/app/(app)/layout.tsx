@@ -3,18 +3,26 @@ import { Nav } from "@/components/nav";
 import { TimeZone } from "@/components/time-zone";
 import { requireUser } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
-import { getTimeZone } from "@/lib/queries";
+import { getActiveWorkout, getPlans, getTimeZone } from "@/lib/queries";
+import { planMinutes } from "@/lib/stats";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireUser();
+  const user = await requireUser();
+  const [active, plans, tz] = await Promise.all([getActiveWorkout(user.id), getPlans(user.id), getTimeZone()]);
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] sm:px-8 sm:pb-16">
-      <header className="flex items-center justify-between py-3 sm:py-4">
-        <Link href="/today" className="font-display text-xl font-semibold sm:text-2xl">{APP_NAME}</Link>
-        <Nav />
+    <div className="mx-auto max-w-5xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] sm:px-8 sm:pb-16">
+      <header className="flex items-center justify-between gap-4 py-3 sm:py-5">
+        <Link href="/today" className="font-display text-2xl font-bold">{APP_NAME}</Link>
+        <div className="flex items-center gap-4">
+          <Nav active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null}
+            plans={plans.map((p) => ({ id: p.id, name: p.name, detail: `${p.exercises.length} exercises, about ${planMinutes(p.exercises)} min` }))} />
+          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-raised font-display text-lg font-bold uppercase transition hover:brightness-125">
+            {[...user.name.trim()][0] ?? "?"}
+          </Link>
+        </div>
       </header>
-      <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-8">{children}</main>
-      <TimeZone current={await getTimeZone()} />
+      <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-6">{children}</main>
+      <TimeZone current={tz} />
     </div>
   );
 }

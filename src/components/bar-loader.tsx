@@ -17,16 +17,16 @@ export function BarLoader() {
       <Barbell total={total} unit={unit} className="h-auto w-full" />
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <p className="font-display text-6xl font-semibold leading-none tabular-nums">
-            {total}<button onClick={swap} className="ml-2 text-3xl text-muted underline decoration-dotted underline-offset-4"
+          <p className="font-display text-7xl font-bold leading-none tabular-nums">
+            {total}<button onClick={swap} className="ml-2 text-4xl underline decoration-dotted underline-offset-4"
               aria-label={`Showing ${unit}. Switch units`}>{unit}</button>
           </p>
-          <p className="mt-2 text-muted" aria-live="polite">{describePlates(total, unit)}</p>
+          <p className="mt-2" aria-live="polite">{describePlates(total, unit)}</p>
         </div>
         <label className="min-w-52 flex-1">
-          <span className="mb-2 block text-sm text-muted">Load the bar</span>
+          <span className="mb-2 block text-sm">Load the bar</span>
           <input type="range" min={BAR[unit]} max={max} step={step} value={total}
-            onChange={(e) => setTotal(+e.target.value)} className="h-8 w-full accent-accent" />
+            onChange={(e) => setTotal(+e.target.value)} className="h-8 w-full accent-white" />
         </label>
       </div>
     </div>

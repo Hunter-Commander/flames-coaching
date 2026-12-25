@@ -22,7 +22,7 @@ export async function startWorkout(planId: string | null) {
   const last = await getLastSets("", plan?.exercises.map((e) => e.slug) ?? []);
   const id = uid();
   state.workouts.push({
-    id, name: plan?.name ?? "Open workout", startedAt: new Date(), finishedAt: null,
+    id, planId: plan?.id, name: plan?.name ?? "Open workout", startedAt: new Date(), finishedAt: null,
     sets: (plan?.exercises ?? []).flatMap((e, exercisePosition) => Array.from({ length: e.sets }, (_, position) => ({
       id: uid(), slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds, done: false,
       weight: (last[e.slug]?.[position] ?? last[e.slug]?.at(-1))?.weight ?? 0,

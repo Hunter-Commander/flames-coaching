@@ -19,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         exercise: summaryOf(e.slug), sets: e.sets, reps: e.reps, restSeconds: e.restSeconds,
       }))} />
       <form action={deletePlan.bind(null, plan.id)}>
-        <Submit className="btn-text !px-0 !text-danger" confirm={`Delete "${plan.name}"? Your past workouts stay.`}>Delete plan</Submit>
+        <Submit className="btn-text !px-0 !text-danger" confirm={{ title: `Delete ${plan.name}?`, text: "Your past workouts stay in your history.", action: "Delete plan" }}>Delete plan</Submit>
       </form>
     </>
   );

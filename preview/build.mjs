@@ -8,7 +8,7 @@ import postcss from "postcss";
 const at = (p) => resolve(import.meta.dirname, p);
 const shim = (name) => at(`shims/${name}`);
 const swaps = {
-  "next/link": shim("link.tsx"), "next/form": shim("form.tsx"), "next/navigation": shim("navigation.tsx"),
+  "next/link": shim("link.tsx"), "next/navigation": shim("navigation.tsx"),
   "@/lib/auth": shim("auth.ts"), "@/lib/auth-client": shim("auth-client.ts"),
   "@/lib/actions": shim("actions.ts"), "@/lib/queries": shim("queries.ts"),
 };
@@ -40,17 +40,14 @@ await build({
 
 const from = at("../src/app/globals.css"), source = readFileSync(from, "utf8");
 const { css } = await postcss([tailwind({ base: at("..") })]).process(source, { from });
-const [light, dark] = [...source.matchAll(/:root \{([^}]*)\}/g)].map((m) => m[1].replace(/color-scheme:[^;]*;/, ""));
 writeFileSync(at("dist/app.css"), `${css}
-:root{--font-barlow:Barlow;--font-barlow-condensed:"Barlow Condensed"}
-:root[data-theme=light]{color-scheme:light;${light}}
-:root[data-theme=dark]{color-scheme:dark;${dark}}`);
+:root{--font-body:Barlow;--font-heading:"Saira Condensed"}`);
 cpSync(at("../public/movekit"), at("dist/movekit"), { recursive: true });
 cpSync(at("shell.html"), at("dist/index.html"));
 writeFileSync(at("dist/app.html"), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Barload preview</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="app.css"></head>
 <body><div id="root"><p style="padding:2rem">Loading the preview…</p></div><script src="app.js"></script></body></html>
 `);

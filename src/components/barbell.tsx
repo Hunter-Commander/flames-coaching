@@ -32,7 +32,7 @@ export function Barbell({ total, unit, side = false, className }: {
       <rect x={half} y={51.5} width={sleeve - half} height={7} rx={1.5} fill="#9aa5ac" />
       <rect x={half} y={46} width={6} height={18} rx={1.5} fill="#7d8991" />
       {drawn.map((d) => (
-        <rect key={d.key} x={d.at} y={55 - d.h / 2} width={d.w} height={d.h} rx={2} fill={d.fill}
+        <rect key={`${d.key}-${d.fill}`} className="plate" style={{ animationDelay: `${d.key * 60}ms` }} x={d.at} y={55 - d.h / 2} width={d.w} height={d.h} rx={2} fill={d.fill}
           stroke="#15181b" strokeOpacity={0.35} strokeWidth={0.75} />
       ))}
     </>

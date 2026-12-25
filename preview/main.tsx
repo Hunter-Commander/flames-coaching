@@ -24,8 +24,6 @@ const realFetch = window.fetch.bind(window);
 window.fetch = (async (url: any, init: any) => String(url).startsWith("/api/exercises")
   ? Response.json(searchExercises({ q: new URLSearchParams(String(url).split("?")[1]).get("q") ?? "" }).slice(0, 40).map(summarize))
   : realFetch(url, init)) as typeof fetch;
-// The preview frame blocks confirm boxes, so confirmations count as accepted here.
-window.confirm = () => true;
 
 type Page = (props: any) => any;
 const routes: [RegExp, Page, Page | null][] = [
@@ -66,9 +64,6 @@ function Preview() {
 
 // The frame around the preview (shell.html) sends these.
 addEventListener("message", ({ data }) => {
-  if (data?.theme !== undefined) {
-    if (data.theme) document.documentElement.dataset.theme = data.theme; else delete document.documentElement.dataset.theme;
-  }
   if (data?.view === "reset") { reset(); go("/today"); }
   else if (data?.view) { state.signedIn = data.view === "app"; persist(); go(state.signedIn ? "/today" : "/"); }
 });

@@ -13,10 +13,10 @@ export default async function Settings() {
       <h1>Settings</h1>
       <section className="flex flex-col gap-3">
         <h2>Weights</h2>
-        <div className="flex gap-2">
+        <div className="flex max-w-sm rounded-2xl bg-surface p-1">
           {(["kg", "lb"] as const).map((u) => (
-            <form key={u} action={setUnit.bind(null, u)}>
-              <Submit className={user.unit === u ? "btn-primary" : "btn-quiet"}>
+            <form key={u} className="flex-1" action={setUnit.bind(null, u)}>
+              <Submit className={`w-full ${user.unit === u ? "btn-light" : "btn-text"}`}>
                 {u === "kg" ? "Kilograms" : "Pounds"}{user.unit === u && <span className="sr-only"> (selected)</span>}
               </Submit>
             </form>

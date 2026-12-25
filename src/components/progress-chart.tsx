@@ -52,15 +52,16 @@ export function ProgressChart({ points, unit, title }: { points: Point[]; unit: 
         <text x={L} y={H - 6} fontSize={12} fill="var(--muted)">{points[0].label}</text>
         <text x={width - R} y={H - 6} fontSize={12} textAnchor="end" fill="var(--muted)">{last.label}</text>
         {shown && <line x1={x(shown)} x2={x(shown)} y1={T} y2={H - B} stroke="var(--muted)" />}
-        <polyline points={points.map((p) => `${x(p)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--accent)"
+        <polygon points={`${x(points[0])},${H - B} ${points.map((p) => `${x(p)},${y(p.value)}`).join(" ")} ${x(last)},${H - B}`} fill="var(--mark)" fillOpacity={0.12} />
+        <polyline points={points.map((p) => `${x(p)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--mark)"
           strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {[last, ...(shown ? [shown] : [])].map((p, i) => (
-          <circle key={i} cx={x(p)} cy={y(p.value)} r={5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={2} />
+          <circle key={i} cx={x(p)} cy={y(p.value)} r={5} fill="var(--mark)" stroke="var(--surface)" strokeWidth={2} />
         ))}
         <text x={x(last) + 10} y={y(last.value) + 4} fontSize={13} fontWeight={600} fill="var(--ink)">{fmt(last.value)} {unit}</text>
       </svg>
       {shown && (
-        <div className="pointer-events-none absolute top-0 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm shadow"
+        <div className="pointer-events-none absolute top-0 whitespace-nowrap rounded-md border border-line bg-raised px-2.5 py-1.5 text-sm shadow"
           style={{ left: Math.min(Math.max(x(shown), 60), width - 60), transform: "translateX(-50%)" }}>
           <strong className="font-semibold">{fmt(shown.value)} {unit}</strong> <span className="text-muted">{shown.label}</span>
         </div>

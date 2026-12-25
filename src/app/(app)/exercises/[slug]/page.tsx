@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BodyMap } from "@/components/body-map";
 import { Clip } from "@/components/clip";
 import { ProgressChart } from "@/components/progress-chart";
 import { requireUser } from "@/lib/auth";
@@ -28,6 +29,13 @@ export default async function ExercisePage({ params }: Props) {
   const facts = [
     ["Works", e.muscles], ["Also works", e.secondary], ["Equipment", e.equipment], ["Level", [e.difficulty]],
   ] as const;
+  const sets = log.flatMap((w) => w.sets);
+  const show = (n: number) => `${n.toLocaleString("en", { maximumFractionDigits: 1 })} ${weighted ? user.unit : "reps"}`;
+  const figures = log.length ? [
+    [weighted ? "Best est. max" : "Best set", show(Math.max(...points.map((p) => p.value)))],
+    weighted ? ["Heaviest", formatWeight(Math.max(...sets.map((s) => s.weight)), user.unit)] : ["Total reps", sets.reduce((n, s) => n + s.reps, 0).toLocaleString("en")],
+    ["Workouts", String(log.length)],
+  ] : [];
 
   return (
     <>
@@ -36,11 +44,14 @@ export default async function ExercisePage({ params }: Props) {
         <h1>{e.name}</h1>
       </div>
       {e.video && e.poster && <Clip video={e.video} poster={e.poster} name={e.name} />}
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+      <section className="panel grid grid-cols-[9.5rem_1fr] items-center gap-5 p-5 sm:grid-cols-[16rem_1fr] sm:p-6">
+        <BodyMap className="w-full" levels={Object.fromEntries([...e.secondary.map((m) => [m, 0.3]), ...e.muscles.map((m) => [m, 1])])} />
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
         {facts.map(([term, list]) => list.length > 0 && (
           <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="font-medium first-letter:uppercase">{list.join(", ")}</dd></div>
         ))}
       </dl>
+      </section>
       {e.instructions.length > 0 && (
         <div className="grid gap-8 sm:grid-cols-2">
           <section><h2>How to do it</h2><ol className="mt-3 list-decimal space-y-2 pl-5">{e.instructions.map((s) => <li key={s}>{s}</li>)}</ol></section>
@@ -50,6 +61,11 @@ export default async function ExercisePage({ params }: Props) {
       <section className="flex flex-col gap-3">
         <h2>Your history</h2>
         {!log.length && <p className="text-muted">You haven&apos;t logged this one yet. Your sets will show up here.</p>}
+        {figures.length > 0 && (
+          <dl className="grid grid-cols-3 gap-3">
+            {figures.map(([k, v]) => <div key={k} className="panel p-4"><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-1 text-2xl sm:text-4xl">{v}</dd></div>)}
+          </dl>
+        )}
         {points.length > 1 && (
           <figure className="panel p-5">
             <figcaption className="mb-3 font-medium">{title}</figcaption>
@@ -60,14 +76,14 @@ export default async function ExercisePage({ params }: Props) {
           <div className="panel overflow-x-auto px-5">
             <table className="w-full text-left">
               <thead className="text-sm text-muted"><tr>
-                <th className="py-3 pr-4 font-normal">Date</th><th className="py-3 pr-4 font-normal">Sets</th>
+                <th className="py-3 pr-4 font-normal">Date</th><th className="py-3 pr-4 font-normal">{weighted ? `Sets (${user.unit} × reps)` : "Reps"}</th>
                 <th className="py-3 text-right font-normal">{weighted ? "Est. max" : "Best set"}</th>
               </tr></thead>
               <tbody className="divide-y divide-line border-t border-line">
                 {log.map((w, i) => (
                   <tr key={w.id}>
                     <td className="whitespace-nowrap py-3 pr-4"><Link className="link" href={`/workout/${w.id}`}>{points[i].label}</Link></td>
-                    <td className="py-3 pr-4 tabular-nums">{w.sets.map((s) => (weighted ? `${formatWeight(s.weight, user.unit)} × ${s.reps}` : s.reps)).join(", ")}</td>
+                    <td className="py-3 pr-4 tabular-nums">{w.sets.map((s) => (weighted ? `${fromKg(s.weight, user.unit)}\u00a0×\u00a0${s.reps}` : s.reps)).join(", ")}</td>
                     <td className="whitespace-nowrap py-3 text-right tabular-nums">{points[i].value.toLocaleString("en", { maximumFractionDigits: 1 })} {weighted ? user.unit : "reps"}</td>
                   </tr>
                 )).reverse()}

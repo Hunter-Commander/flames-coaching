@@ -21,6 +21,6 @@ export class Redirect extends Error { constructor(public to: string) { super("re
 export class Missing extends Error {}
 export const redirect = (to: string): never => { throw new Redirect(to); };
 export const notFound = (): never => { throw new Missing(); };
-const router = { refresh, push: go };
+const router = { refresh, push: go, replace: (to: string) => go(to, false) };
 export const useRouter = () => router;
 export const usePathname = () => useSyncExternalStore(subscribe, () => path.split("?")[0]);

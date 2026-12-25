@@ -30,7 +30,7 @@ export function ExercisePicker({ onPick }: { onPick: (e: ExerciseSummary) => voi
       </button>
       <dialog ref={dialog} onClose={() => { setOpen(false); setQ(""); }} aria-label="Add exercise"
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
-        className="m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-[80dvh] sm:w-[36rem] sm:rounded-lg bg-surface text-ink backdrop:bg-black/50">
+        className="m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-[80dvh] sm:w-[36rem] sm:rounded-3xl bg-surface text-ink">
         <div className="flex h-full flex-col">
           <div className="flex gap-2 border-b border-line p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:p-4">
             <input className="field" type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)}
@@ -43,7 +43,7 @@ export function ExercisePicker({ onPick }: { onPick: (e: ExerciseSummary) => voi
             <ul className="divide-y divide-line">
               {results?.map((e) => (
                 <li key={e.slug}>
-                  <button type="button" className="w-full px-4 py-3 text-left hover:bg-sunken"
+                  <button type="button" className="w-full px-4 py-3 text-left hover:bg-raised"
                     onClick={() => { onPick(e); dialog.current?.close(); }}>
                     <span className="block font-medium">{e.name}</span>
                     <span className="text-sm text-muted">{[...e.muscles, ...e.equipment].join(", ")}</span>

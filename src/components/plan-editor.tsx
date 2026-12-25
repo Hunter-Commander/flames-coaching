@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { savePlan } from "@/lib/actions";
 import type { ExerciseSummary } from "@/lib/exercises";
+import { Icon } from "./icon";
 import { ExercisePicker } from "./exercise-picker";
 
 type Item = { exercise: ExerciseSummary; sets: number | string; reps: number | string; restSeconds: number | string };
@@ -53,8 +54,8 @@ export function PlanEditor({ id, name: initialName, items: initial }: { id: stri
                 ))}
               </div>
               <div className="-ml-3 flex sm:ml-0">
-                <button type="button" className="btn-text" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${item.exercise.name} up`}>↑</button>
-                <button type="button" className="btn-text" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${item.exercise.name} down`}>↓</button>
+                <button type="button" className="btn-text" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${item.exercise.name} up`}><Icon name="up" className="size-5" /></button>
+                <button type="button" className="btn-text" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${item.exercise.name} down`}><Icon name="down" className="size-5" /></button>
                 <button type="button" className="btn-text" onClick={() => setItems((all) => all.filter((x) => x.key !== item.key))} aria-label={`Remove ${item.exercise.name}`}>Remove</button>
               </div>
             </li>

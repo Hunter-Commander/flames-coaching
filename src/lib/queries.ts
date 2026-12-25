@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, lt, max, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { db } from "./db";
+import type { Best } from "./stats";
 import { plan, planExercise, workout, workoutSet } from "./schema";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -56,6 +57,33 @@ export async function getLastSets(userId: string, slugs: string[]): Promise<Last
   const out: LastSets = {};
   for (const { slug, ...set } of rows) (out[slug] ??= []).push(set);
   return out;
+}
+
+/** Best estimated one-rep max (kg) and most reps per exercise, optionally only before a date. */
+export async function getBests(userId: string, slugs: string[], before?: Date): Promise<Record<string, Best>> {
+  if (!slugs.length) return {};
+  const est = sql`case when ${workoutSet.reps} <= 1 then ${workoutSet.weight} * ${workoutSet.reps} else ${workoutSet.weight} * (1 + ${workoutSet.reps} / 30.0) end`;
+  const rows = await db.select({
+    slug: workoutSet.slug, max: sql<number>`max(${est})`.mapWith(Number), reps: sql<number>`max(${workoutSet.reps})`.mapWith(Number),
+  }).from(workoutSet).innerJoin(workout, eq(workout.id, workoutSet.workoutId))
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), inArray(workoutSet.slug, slugs),
+      before ? lt(workout.startedAt, before) : undefined))
+    .groupBy(workoutSet.slug);
+  return Object.fromEntries(rows.map(({ slug, ...best }) => [slug, best]));
+}
+
+/** Finished sets per exercise since a date. */
+export const getSetCounts = (userId: string, since: Date) =>
+  db.select({ slug: workoutSet.slug, sets: count(workoutSet.id) }).from(workoutSet)
+    .innerJoin(workout, eq(workout.id, workoutSet.workoutId))
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), gte(workout.startedAt, since)))
+    .groupBy(workoutSet.slug);
+
+/** When each plan was last trained. */
+export async function getPlanDates(userId: string): Promise<Record<string, Date>> {
+  const rows = await db.select({ id: workout.planId, at: max(workout.startedAt) }).from(workout)
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), isNotNull(workout.planId))).groupBy(workout.planId);
+  return Object.fromEntries(rows.map((r) => [r.id!, r.at!]));
 }
 
 export async function getExerciseLog(userId: string, slug: string) {
