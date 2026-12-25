@@ -45,7 +45,7 @@ export default async function FoodPage({ searchParams }: Props) {
               <p className="text-muted">{target.coachId && target.coachId === coach?.id ? `Targets set by ${coach.name}` : "Your daily targets"}</p>
               <Link href="/food/targets" className="flex min-h-11 shrink-0 items-center font-semibold text-link">Change targets</Link>
             </div>
-          ) : <Link href="/food/targets" className="btn-blue mt-4 w-full">Set daily targets</Link>}
+          ) : <Link href="/food/targets" className="btn-primary mt-4 w-full">Set daily targets</Link>}
         </section>
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={day} day={day} entries={entries} recents={recents} own={own} saved={saved} /></div>
         <section className="panel self-start p-edge lg:col-start-2">

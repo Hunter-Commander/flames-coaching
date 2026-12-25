@@ -71,7 +71,7 @@ export function PlanEditor({ id, name: initialName, items: initial, schedule = n
       {coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn-blue flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save routine"}</button>
+        <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save routine"}</button>
         <Link href="/plans" className="btn-text">Cancel</Link>
       </div>
     </form>

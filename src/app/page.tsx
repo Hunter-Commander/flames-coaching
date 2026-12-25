@@ -31,7 +31,7 @@ export default async function Home() {
           <div className="mt-auto">
             <h1 className="poster max-w-3xl !text-7xl sm:!text-9xl">Know what to lift today</h1>
             <p className="mt-5 max-w-md text-lg text-muted">Training programs and a fast workout log in one app. It remembers every set, so you know what to beat.</p>
-            <Link href="/sign-up" className="btn-blue mt-7 !min-h-14 w-full text-lg sm:w-auto sm:!px-10">Create an account</Link>
+            <Link href="/sign-up" className="btn-primary mt-7 !min-h-14 w-full text-lg sm:w-auto sm:!px-10">Create an account</Link>
           </div>
         </div>
       </div>

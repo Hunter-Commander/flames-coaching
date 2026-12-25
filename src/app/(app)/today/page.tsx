@@ -53,7 +53,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       <h1 className="sr-only">Workout</h1>
 
       {active && (
-        <section className="flex flex-wrap items-center justify-between gap-4 blue rounded-3xl p-5">
+        <section className="flex flex-wrap items-center justify-between gap-4 lead rounded-3xl p-5">
           <div><p className="text-sm">In progress</p><h2 className="poster !text-4xl">{active.name}</h2></div>
           <Link href={`/workout/${active.id}`} className="btn-light w-full sm:w-auto"><Icon name="play" className="size-5" />Continue workout</Link>
         </section>
@@ -71,7 +71,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
           </>
         ) : (
           <>
-            <div className="panel flex flex-col gap-4 p-edge"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-blue">Build a workout</Link></div>
+            <div className="panel flex flex-col gap-4 p-edge"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-primary">Build a workout</Link></div>
             <ProgramCard program={programs[0]} /><Link href="/programs" className="btn-quiet">See all programs</Link>
           </>
         )}
@@ -133,7 +133,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       <>
         {at.finished && (
           <div className="panel flex flex-col gap-3 p-edge"><h2>Program complete</h2><p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
-            <form action={endProgram}><Submit className="btn-blue w-full">Choose a new program</Submit></form></div>
+            <form action={endProgram}><Submit className="btn-primary w-full">Choose a new program</Submit></form></div>
         )}
         <WeekDeck key={`${n}-${start}`} title={`Week ${n} of ${program.weeks}`} text={phaseOf(program, n).label} back={n > 1 ? link(n - 1) : null} next={n < program.weeks ? link(n + 1) : null} start={start}
           days={program.days.map((d, i) => ({ key: `${i + 1}`, short: `Day ${i + 1}`, label: `Day ${i + 1}`, plan: d.name, state: at.done.has(`${n}-${i + 1}`) ? "done" : "planned" }))}

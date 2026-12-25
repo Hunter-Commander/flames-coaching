@@ -21,7 +21,7 @@ export default async function Builder() {
     <>
       <div><Back href="/today">Workout</Back><h1>Workout builder</h1></div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/plans/new" className="btn-blue"><Icon name="plus" className="size-5" />New routine</Link>
+        <Link href="/plans/new" className="btn-primary"><Icon name="plus" className="size-5" />New routine</Link>
         {!active && <form action={startWorkout.bind(null, null)}><Submit className="btn-quiet w-full">Start empty workout</Submit></form>}
       </div>
       <section className="flex flex-col gap-3">

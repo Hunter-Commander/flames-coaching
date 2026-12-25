@@ -82,7 +82,7 @@ export function WeekDeck({ title, text, quiet, days, start, back, next, slides }
       <div role="group" aria-label="Days" className="-mx-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}
-            className={`flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-sm transition-colors ${i === at ? "bg-ink font-semibold text-bg shadow-lg shadow-black/50" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>
+            className={`flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-sm transition-colors ${i === at ? "pill font-semibold text-ink" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>
             <span>{d.short}</span>
             {d.state === "done" ? <span className="grid size-5 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-3.5" weight={3.2} /></span>
               : <span className="grid size-5 place-items-center">{d.state === "rest" ? <span className="h-0.5 w-2.5 rounded-full bg-muted/50" /> : <span className="flex gap-0.5">{Array.from({ length: Math.min(3, d.count ?? 1) }, (_, n) => <span key={n} className={`rounded-full bg-(--mark) ${(d.count ?? 1) > 1 ? "size-2" : "size-2.5"}`} />)}</span>}</span>}

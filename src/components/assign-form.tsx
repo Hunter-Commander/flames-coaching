@@ -29,7 +29,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
   if (sent) return (
     <section className="panel flex flex-col gap-4 p-edge">
       <p role="status" className="flex items-center gap-4 text-lg font-semibold leading-snug"><span className="grid size-14 shrink-0 place-items-center rounded-full bg-done text-on-done"><MailCheck /></span>{sent}</p>
-      <Link href={client ? `/coach/clients/${client}` : "/coach/clients"} className="btn-blue">{client ? `Back to ${clients.find((c) => c.id === client)?.name}` : "Back to clients"}</Link>
+      <Link href={client ? `/coach/clients/${client}` : "/coach/clients"} className="btn-primary">{client ? `Back to ${clients.find((c) => c.id === client)?.name}` : "Back to clients"}</Link>
       <button className="btn-quiet" onClick={() => { setSent(""); setPick(""); setWhen(scheduleText(null, today)); setNote(""); }}>Assign another routine</button>
     </section>
   );
@@ -77,7 +77,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
         </label>
       </section>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <button className="btn-blue !min-h-14 text-lg" disabled={busy}>{who.length > 1 ? `Send to ${who.length} clients` : "Send routine"}</button>
+      <button className="btn-primary !min-h-14 text-lg" disabled={busy}>{who.length > 1 ? `Send to ${who.length} clients` : "Send routine"}</button>
     </form>
   );
 }

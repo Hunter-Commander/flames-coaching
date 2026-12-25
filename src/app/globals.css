@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 /*
- * One fixed look, and each colour has one job: blue is the thing to do next, white is what's selected,
- * green is done, gold is a record. Poster lettering is kept for the name or number that leads a screen.
+ * Colours: "Slate Minimal" by ferraz, dark version. https://21st.dev/@ferraz/themes/slate-minimal-1796251713743
+ * Black, white and greys, with one job for each: white is the thing to do next and a choice that's on, slate shows
+ * your training (muscles, charts, progress), sage is done, light grey is a record.
+ * Poster lettering is kept for the name or number that leads a screen.
  *
  * Sizes, large to small. Nothing in a list may be bigger than the heading above it.
  *   6xl poster or number that leads the screen (5xl in a swipe card, 7xl on desktop), 4xl posters in a list,
- *   3xl page title and supporting numbers, 2xl numbers in rows, xl section heading, lg card title,
+ *   4xl supporting numbers under it, 3xl page title, 2xl numbers in rows, xl section heading, lg card title,
  *   base what you read, sm what explains it, xs chart and tab labels.
  * Everything in a pane starts at the same edge: p-edge or px-edge.
  *
@@ -16,13 +18,21 @@
  */
 :root {
   color-scheme: dark;
-  --bg: #000000; --surface: #151517; --sunken: rgb(0 0 0 / 0.35); --raised: rgb(255 255 255 / 0.09); --pill: rgb(255 255 255 / 0.17); --ink: #ffffff; --muted: #c4c8d3;
-  --line: rgb(255 255 255 / 0.1); --accent: #1f68ec; --on-accent: #ffffff; --link: #8bb7ff; --mark: #3f86ff;
-  --done: #3ddc84; --on-done: #04190d; --done-bg: #12301f; --danger: #ff8f87; --gold: #ffc53d; --body: #3f3f46;
+  /* The theme's own values. */
+  --background: oklch(0 0 0); --foreground: oklch(1 0 0); --card: oklch(0.14 0 0); --popover: oklch(0.18 0 0);
+  --secondary: oklch(0.25 0 0); --selected: oklch(0.32 0 0); --border: oklch(0.26 0 0); --muted-foreground: oklch(0.72 0 0);
+  --primary: oklch(1 0 0); --primary-foreground: oklch(0 0 0); --destructive: oklch(0.69 0.2 23.91);
+  --chart-1: #6883a4; --chart-2: #7db391; --chart-4: oklch(0.44 0 0); --chart-5: oklch(0.92 0 0);
+  /* What the app uses them for. Raised, pill and line are see-through versions, so the glass still shows. */
+  --bg: var(--background); --surface: var(--card); --sunken: rgb(0 0 0 / 0.35); --raised: rgb(255 255 255 / 0.09); --pill: rgb(255 255 255 / 0.17);
+  --ink: var(--foreground); --muted: var(--muted-foreground); --line: rgb(255 255 255 / 0.1);
+  --accent: var(--primary); --on-accent: var(--primary-foreground); --link: var(--foreground); --mark: var(--chart-1);
+  --done: var(--chart-2); --on-done: var(--primary-foreground); --done-bg: color-mix(in oklab, var(--chart-2) 24%, var(--background));
+  --danger: var(--destructive); --gold: var(--chart-5); --body: var(--selected);
   --character: 0.3; --edge-space: 1rem;
   --edge: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.05);
   --pane: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.045)) rgb(0 0 0 / 0.45);
-  --float: rgb(28 28 31 / 0.62); --blur: blur(22px) saturate(1.7);
+  --float: rgb(24 24 24 / 0.66); --blur: blur(22px) saturate(1.7);
 }
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-raised: var(--raised); --color-pill: var(--pill);
@@ -57,14 +67,15 @@
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   input[type="number"] { appearance: textfield; }
   input::-webkit-inner-spin-button, input::-webkit-search-cancel-button { appearance: none; }
-  ::selection { background: var(--accent); color: #fff; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
 }
 @layer components {
-  .btn-light, .btn-blue, .btn-quiet, .btn-text, .btn-danger { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
+  .btn-light, .btn-primary, .btn-quiet, .btn-text, .btn-danger { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
   .btn-danger { @apply bg-danger text-bg hover:brightness-110; }
   .btn-light { @apply bg-ink text-bg hover:bg-white/85; }
-  .btn-blue, .blue { @apply text-on-accent; background: linear-gradient(180deg, #2a6eee, #1a59d2); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 24px -8px rgb(31 104 236 / 0.65); }
-  .btn-blue { @apply hover:brightness-110; }
+  .btn-primary, .lead { @apply bg-accent text-on-accent; box-shadow: 0 10px 24px -10px rgb(255 255 255 / 0.28); }
+  .btn-primary { @apply hover:bg-white/88; }
+  .lead .btn-light { @apply bg-bg text-ink hover:bg-surface; }
   .btn-light { box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.6); }
   .btn-quiet { @apply bg-raised hover:bg-pill; box-shadow: var(--edge); }
   .btn-text { @apply px-3 text-muted hover:text-ink; }
@@ -78,7 +89,7 @@
   .pill { @apply bg-pill; box-shadow: var(--edge), 0 4px 12px -3px rgb(0 0 0 / 0.6); }
   /* The one lit panel that leads a screen. */
   .stage { @apply relative overflow-hidden rounded-3xl; background: radial-gradient(85% 75% at 80% 0%, rgb(255 255 255 / 0.13), transparent 72%), var(--pane); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 28px 56px -22px rgb(0 0 0 / 0.9); }
-  .stage svg[role="img"] { filter: drop-shadow(0 8px 14px rgb(20 60 150 / 0.55)); }
+  .stage svg[role="img"] { filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.6)); }
   /* A figure behind a title fades out before it reaches the words. */
   .fade-down { mask-image: linear-gradient(to top, transparent 12%, rgb(0 0 0 / 0.3) 45%, #000 85%); }
   .back { @apply -my-1 -ml-1.5 inline-flex min-h-11 items-center gap-1 text-muted transition hover:text-ink; }
@@ -102,11 +113,11 @@
   .side-button-right { transform: scaleX(-1); }
   .side-button::before, .side-button::after { content: ""; position: absolute; border-radius: 50%; inset: calc(7 * var(--u)); }
   .side-button::before {
-    border: calc(4 * var(--u)) solid #f0eeef;
+    border: calc(4 * var(--u)) solid var(--foreground);
     transition: opacity 0.4s cubic-bezier(0.77, 0, 0.175, 1) 80ms, transform 0.5s cubic-bezier(0.455, 0.03, 0.515, 0.955) 80ms;
   }
   .side-button::after {
-    border: calc(4 * var(--u)) solid #96daf0; transform: scale(1.3); opacity: 0;
+    border: calc(4 * var(--u)) solid var(--chart-1); transform: scale(1.3); opacity: 0;
     transition: opacity 0.4s cubic-bezier(0.165, 0.84, 0.44, 1), transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   }
   .side-button:hover::before, .side-button:focus::before {
@@ -118,15 +129,15 @@
     transition: opacity 0.4s cubic-bezier(0.77, 0, 0.175, 1) 80ms, transform 0.5s cubic-bezier(0.455, 0.03, 0.515, 0.955) 80ms;
   }
   .side-button-box { display: flex; position: absolute; top: 0; left: 0; }
-  .side-button-elem { display: block; flex-shrink: 0; width: calc(20 * var(--u)); height: calc(20 * var(--u)); margin: calc(18 * var(--u)) calc(18 * var(--u)) 0; transform: rotate(180deg); fill: #f0eeef; }
+  .side-button-elem { display: block; flex-shrink: 0; width: calc(20 * var(--u)); height: calc(20 * var(--u)); margin: calc(18 * var(--u)) calc(18 * var(--u)) 0; transform: rotate(180deg); fill: var(--foreground); }
   .side-button-elem svg { display: block; width: 100%; height: 100%; }
   .side-button:hover .side-button-box, .side-button:focus .side-button-box { transition: 0.4s; transform: translateX(calc(-56 * var(--u))); }
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.65); }
-dialog { --float: rgb(22 22 24 / 0.84); }
+dialog { --float: rgb(18 18 18 / 0.86); }
 /* Solid panes for anyone who asks for less see-through, or whose browser can't blur. */
-@media (prefers-reduced-transparency: reduce) { :root, dialog { --float: #1c1c1f; --blur: none; --pane: #151517; } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, dialog { --float: #1c1c1f; } }
+@media (prefers-reduced-transparency: reduce) { :root, dialog { --float: oklch(0.18 0 0); --blur: none; --pane: var(--card); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, dialog { --float: oklch(0.18 0 0); } }
 
 /* Motion: the muscles light up on the lead panel, sheets slide up, plates slide onto the bar. */
 @media (prefers-reduced-motion: no-preference) {

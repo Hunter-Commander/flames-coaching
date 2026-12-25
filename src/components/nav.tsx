@@ -19,7 +19,7 @@ export function Nav({ active }: Props) {
     <div className="fixed inset-x-0 bottom-0 z-20 bg-linear-to-t from-bg/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:items-center sm:gap-3 sm:bg-none sm:p-0">
       {away && <Resume {...active} />}
       <LinkTabs label="Main" className="float" items={tabs.map(([href, label, icon]) => ({ href, label, icon, on: on(href) }))} />
-      {away && <Link href={`/workout/${active.id}`} className="btn-blue !hidden !min-h-11 !rounded-full !px-4 sm:!inline-flex"><Icon name="play" className="size-4" />Continue workout</Link>}
+      {away && <Link href={`/workout/${active.id}`} className="btn-primary !hidden !min-h-11 !rounded-full !px-4 sm:!inline-flex"><Icon name="play" className="size-4" />Continue workout</Link>}
     </div>
   );
 }
@@ -32,7 +32,7 @@ function Resume({ id, name, startedAt }: { id: string; name: string; startedAt: 
     return () => clearInterval(t);
   }, []);
   return (
-    <Link href={`/workout/${id}`} className="mb-2 flex items-center justify-between gap-3 blue rounded-2xl px-4 py-3 sm:hidden">
+    <Link href={`/workout/${id}`} className="mb-2 flex items-center justify-between gap-3 lead rounded-2xl px-4 py-3 sm:hidden">
       <span className="truncate font-semibold">{name}</span>
       <span className="flex shrink-0 items-center gap-1 tabular-nums">{now ? `${Math.max(0, Math.floor((now - startedAt) / 60000))} min` : ""}<Icon name="next" className="size-5" /></span>
     </Link>

@@ -20,9 +20,9 @@ export default async function ProgramDay({ params, searchParams }: { params: Pro
     <>
       <WorkoutHero back={<Back href={following ? `/today?split=program&week=${week}&day=${day}` : `/programs/${p.id}?week=${week}`}>{following ? "Workout" : p.name}</Back>}
         name={p.days[day - 1].name} detail={`${p.name}, week ${week}, day ${day}. ${phaseOf(p, week).label}.`} items={itemsFor(p, week, day)}>
-        {active ? <Link href={`/workout/${active.id}`} className="btn-blue !min-h-14 text-lg">Continue {active.name}</Link>
-          : following ? <form action={startProgramDayAt.bind(null, week, day)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>
-          : <Link href={`/programs/${p.id}`} className="btn-blue !min-h-14 text-lg">See the program</Link>}
+        {active ? <Link href={`/workout/${active.id}`} className="btn-primary !min-h-14 text-lg">Continue {active.name}</Link>
+          : following ? <form action={startProgramDayAt.bind(null, week, day)}><Submit className="btn-primary !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>
+          : <Link href={`/programs/${p.id}`} className="btn-primary !min-h-14 text-lg">See the program</Link>}
       </WorkoutHero>
       <WorkoutPreview items={itemsFor(p, week, day)} />
     </>

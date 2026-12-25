@@ -49,7 +49,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
             ))}
           </ul>
           {order.some((c) => needsCheckIn(c)) && <p className="text-sm text-muted">“Check in” means no workout for a week or more.</p>}
-          <Link href="/coach/assign" className="btn-blue">Assign a routine</Link>
+          <Link href="/coach/assign" className="btn-primary">Assign a routine</Link>
         </section>
       )}
       {replies.length > 0 && <section aria-label="Comments from clients" className="flex flex-col gap-3"><h2>Comments from clients</h2><ActivityList items={replies} timeZone={tz} /></section>}

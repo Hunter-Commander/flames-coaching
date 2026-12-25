@@ -54,7 +54,7 @@ export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weig
         </div>
         <label className="flex flex-col gap-1.5">A usual week<select className="field" value={activity} onChange={(e) => setActivity(e.target.value)}>{activities.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         {error && <p role="alert" className="text-danger">{error}</p>}
-        <button type="button" className="btn-blue" onClick={work}>Work out targets</button>
+        <button type="button" className="btn-primary" onClick={work}>Work out targets</button>
         {note && <p role="status">{note}</p>}
       </section>
       <form className="panel flex flex-col gap-5 p-edge" onSubmit={(e) => {
@@ -67,7 +67,7 @@ export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weig
         <div><h2>Your targets</h2>{coach && <p className="mt-1 text-muted">{coach} set these. If you save your own, {coach} sees the change.</p>}</div>
         <MacroInputs value={targets} onChange={setTargets} />
         {m.kcal > 0 && Math.abs(sum - m.kcal) > m.kcal * 0.08 && sum > 0 && <p className="text-muted">These macros add up to {whole(sum)} kcal, not {whole(m.kcal)}.</p>}
-        <button className="btn-blue" disabled={busy}>Save targets</button>
+        <button className="btn-primary" disabled={busy}>Save targets</button>
         <p className="text-sm text-muted">An estimate, not medical advice. If you&apos;re pregnant, have a health condition, or have had an eating disorder, set targets with a doctor or dietitian.</p>
       </form>
     </div>

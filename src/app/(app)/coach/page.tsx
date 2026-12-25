@@ -35,7 +35,7 @@ export default async function Coach() {
           </section>
           <section className="panel flex flex-col gap-4 p-edge">
             <div><h2>I coach people</h2><p className="mt-1 text-muted">Invite clients, see how their training is going, and send them routines.</p></div>
-            <form action={startCoaching} className="mt-auto"><Submit className="btn-blue w-full">Start coaching</Submit></form>
+            <form action={startCoaching} className="mt-auto"><Submit className="btn-primary w-full">Start coaching</Submit></form>
           </section>
         </div>
       </>

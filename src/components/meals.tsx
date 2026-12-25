@@ -66,7 +66,7 @@ function MealMenu({ where, empty, onClose }: { where: { day: string; meal: Meal 
       {naming ? (
         <form className="flex flex-col gap-4 pt-2" onSubmit={(e) => { e.preventDefault(); run(() => saveMeal(where, name)); }}>
           <label className="flex flex-col gap-1.5">Name<input className="field" autoFocus required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Usual breakfast" /></label>
-          <button className="btn-blue" disabled={busy}>Save meal</button>
+          <button className="btn-primary" disabled={busy}>Save meal</button>
         </form>
       ) : (
         <>
@@ -93,7 +93,7 @@ function EditEntry({ entry, onClose }: { entry: Entry; onClose: () => void }) {
         <AmountField value={text} onChange={setText} unit={entry.unit} />
         <MacroLine macros={scale(entry, (n ?? 0) / entry.amount)} />
         {error && <p role="alert" className="text-danger">{error}</p>}
-        <button className="btn-blue" disabled={busy || !n}>Save</button>
+        <button className="btn-primary" disabled={busy || !n}>Save</button>
         <button type="button" className="btn-text !text-danger" disabled={busy} onClick={() => run(() => deleteEntry(entry.id))}>Delete from this day</button>
       </form>
     </Sheet>

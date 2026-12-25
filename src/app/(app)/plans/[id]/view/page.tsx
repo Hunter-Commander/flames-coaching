@@ -23,8 +23,8 @@ export default async function View({ params, searchParams }: { params: Promise<{
   return (
     <>
       <WorkoutHero back={<Back href={on && isDay(on) ? `/today?split=week&week=${on}&day=${weekdayOf(on)}` : "/today"}>Workout</Back>} name={plan.name} detail={from ? `From ${from}` : undefined} items={plan.exercises}>
-        {active ? <Link href={`/workout/${active.id}`} className="btn-blue !min-h-14 text-lg">Continue {active.name}</Link>
-          : <form action={startWorkout.bind(null, plan.id)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>}
+        {active ? <Link href={`/workout/${active.id}`} className="btn-primary !min-h-14 text-lg">Continue {active.name}</Link>
+          : <form action={startWorkout.bind(null, plan.id)}><Submit className="btn-primary !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>}
       </WorkoutHero>
       {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-edge">{plan.coachNote}</p>}
       {schedule && <div className="panel p-edge"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}

@@ -50,7 +50,7 @@ export function Comments({ id, comments, hint, canPost }: { id: string; comments
         begin(async () => { const r = await addComment(id, text).catch(() => offline); setError(r.ok ? "" : r.error); if (r.ok) setText(""); });
       }}>
         <input className="field min-w-0 flex-1" aria-label="Write a comment" placeholder="Write a comment" maxLength={500} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn-blue" disabled={busy || !text.trim()}>Post</button>
+        <button className="btn-primary" disabled={busy || !text.trim()}>Post</button>
       </form>}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <p className="text-sm text-muted">{hint}</p>

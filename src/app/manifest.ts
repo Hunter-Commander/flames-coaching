@@ -5,7 +5,7 @@ import { APP_NAME } from "@/lib/brand";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME, short_name: APP_NAME, description: "Workout log", start_url: "/today", display: "standalone",
-    background_color: "#09090a", theme_color: "#09090a",
+    background_color: "#000000", theme_color: "#000000",
     icons: [192, 512].map((n) => ({ src: `/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png" })),
   };
 }

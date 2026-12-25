@@ -62,7 +62,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 );
               })}</ul>
             ) : <p className="text-muted">Nothing yet. Send one of your routines, for certain days and weeks if you like.</p>}
-            <Link href={`/coach/assign?client=${client.id}`} className="btn-blue">Assign a routine</Link>
+            <Link href={`/coach/assign?client=${client.id}`} className="btn-primary">Assign a routine</Link>
           </section>
           {weights && (
             <section aria-label="Body weight" className="panel p-edge">

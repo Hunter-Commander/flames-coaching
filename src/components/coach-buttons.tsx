@@ -22,7 +22,7 @@ function useRun() {
 
 export function JoinButton({ code, name }: { code: string; name: string }) {
   const { busy, run, error } = useRun();
-  return <div className="flex flex-col gap-3"><button className="btn-blue !min-h-14 text-lg" disabled={busy} onClick={() => run(() => joinCoach(code))}>Train with {name}</button>{error}</div>;
+  return <div className="flex flex-col gap-3"><button className="btn-primary !min-h-14 text-lg" disabled={busy} onClick={() => run(() => joinCoach(code))}>Train with {name}</button>{error}</div>;
 }
 
 /** For people who got a link in a message but have the app open. */
@@ -34,7 +34,7 @@ export function PasteLink() {
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const code = codeFrom(text); if (code) router.push(`/join/${code}`); else setBad(true); }}>
       <div className="flex gap-2">
         <input className="field min-w-0 flex-1" aria-label="Your coach's link" placeholder="Paste their link" autoComplete="off" autoCapitalize="none" value={text} onChange={(e) => { setText(e.target.value); setBad(false); }} />
-        <button className="btn-blue" disabled={!text.trim()}>Open</button>
+        <button className="btn-primary" disabled={!text.trim()}>Open</button>
       </div>
       {bad && <p role="alert" className="text-danger">That doesn&apos;t look like an invite link. Copy the whole link from their message.</p>}
     </form>
@@ -96,13 +96,13 @@ export function InviteLink({ code }: { code: string }) {
     <div className="flex flex-col gap-3">
       <input ref={field} readOnly className="field" aria-label="Your invite link" value={url} onFocus={(e) => e.target.select()} />
       <div className="flex gap-2">
-        {canShare && <button className="btn-blue flex-1" onClick={() => { navigator.share({ url }).catch((e) => { if (e?.name !== "AbortError") copy(); }); }}><Icon name="share" className="size-5" />Share link</button>}
-        <button className={`${canShare ? "btn-quiet" : "btn-blue"} flex-1`} onClick={copy}>Copy link</button>
+        {canShare && <button className="btn-primary flex-1" onClick={() => { navigator.share({ url }).catch((e) => { if (e?.name !== "AbortError") copy(); }); }}><Icon name="share" className="size-5" />Share link</button>}
+        <button className={`${canShare ? "btn-quiet" : "btn-primary"} flex-1`} onClick={copy}>Copy link</button>
       </div>
       <p role="status" className="text-sm text-muted">{note || "Whoever opens it and joins becomes your client. They see your name, but not your training."}</p>
       <button className="btn-text -ml-2 self-start !min-h-11 !px-2" onClick={() => sheet.current?.showModal()}>Get a new link</button>
       <ConfirmSheet ref={sheet} title="Get a new link?" text="The old link stops working. Clients you already have stay."
-        button={<>{error}<button className="btn-blue w-full" disabled={busy} onClick={() => run(resetCode, () => { sheet.current?.close(); setNote("You have a new link."); })}>Get a new link</button></>} />
+        button={<>{error}<button className="btn-primary w-full" disabled={busy} onClick={() => run(resetCode, () => { sheet.current?.close(); setNote("You have a new link."); })}>Get a new link</button></>} />
     </div>
   );
 }
@@ -113,7 +113,7 @@ function Switch({ on, label, detail, job }: { on: boolean; label: string; detail
     <div>
       <button role="switch" aria-checked={on} disabled={busy} onClick={() => run(() => job(!on))} className="flex w-full items-center justify-between gap-4 text-left disabled:opacity-60">
         <span><span className="block font-semibold">{label}</span><span className="block text-sm text-muted">{detail}</span></span>
-        <span aria-hidden className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition ${on ? "justify-end bg-accent" : "bg-raised"}`}><span className="size-6 rounded-full bg-white" /></span>
+        <span aria-hidden className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition ${on ? "justify-end bg-accent" : "bg-raised"}`}><span className={`size-6 rounded-full ${on ? "bg-bg" : "bg-ink"}`} /></span>
       </button>
       {error}
     </div>

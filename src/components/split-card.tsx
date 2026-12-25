@@ -35,15 +35,15 @@ export function SplitCard({ day, name, detail, items, view, state, flat, start }
           <p className="mt-2.5 leading-snug text-muted">{muscles.slice(0, 3).join(", ")}{more > 0 && <> <span className="whitespace-nowrap">and {more} more</span></>}</p>
         </div>
       </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <div className="flex flex-col gap-2 border-t border-line pt-3">
         <Facts items={items} />
-        {detail && <p className="text-sm text-muted">{detail}</p>}
+        {detail && <p className="text-center text-sm text-muted">{detail}</p>}
       </div>
       <div className={`grid gap-2 ${!start ? "" : state === "done" ? "grid-cols-2" : "grid-cols-2 min-[360px]:grid-cols-[2fr_3fr]"}`}>
         <Link href={view} className={`${flat ? "btn-quiet sm:!min-h-13" : "btn-quiet"} !px-2`}><span>View<span className="sr-only min-[360px]:not-sr-only"> workout</span></span></Link>
-{/* Blue is for what is left to do, so a finished workout only offers a quiet repeat. */}
+{/* White is for what is left to do, so a finished workout only offers a quiet repeat. */}
         {start && <form action={start}>{state === "done" ? <Submit className={`btn-quiet w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}>Do it again</Submit>
-          : <Submit className={`btn-blue w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}><Icon name="play" className="size-4.5 max-[359px]:hidden" />Start workout</Submit>}</form>}
+          : <Submit className={`btn-primary w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}><Icon name="play" className="size-4.5 max-[359px]:hidden" />Start workout</Submit>}</form>}
       </div>
     </article>
   );
@@ -52,8 +52,8 @@ export function SplitCard({ day, name, detail, items, view, state, flat, start }
 /** How much work it is: exercises, sets and minutes. */
 export function Facts({ items }: { items: Items }) {
   return (
-    <p className="grid max-w-sm grid-cols-3 gap-x-3 text-sm text-muted">
-      {([[items.length, "exercise"], [items.reduce((n, i) => n + i.sets, 0), "set"], [planMinutes(items), "min"]] as const).map(([n, word]) => <span key={word}><strong className="figure block pb-1 text-3xl text-ink">{n}</strong> {word}{word !== "min" && n !== 1 && "s"}</span>)}
+    <p className="grid grid-cols-3 text-center text-sm text-muted min-[360px]:text-base">
+      {([[items.length, "exercise"], [items.reduce((n, i) => n + i.sets, 0), "set"], [planMinutes(items), "min"]] as const).map(([n, word]) => <span key={word}><strong className="figure block pb-1 text-3xl text-ink min-[360px]:text-4xl">{n}</strong> {word}{word !== "min" && n !== 1 && "s"}</span>)}
     </p>
   );
 }
