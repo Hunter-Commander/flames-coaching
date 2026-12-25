@@ -102,7 +102,7 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
                 return (
                   <li key={r.id} className="flex items-center pr-3">
                     {food ? <button className="min-h-14 min-w-0 flex-1 px-4 py-2 text-left hover:bg-raised" onClick={() => { setNote(null); setView({ type: "food", food, amount: r.amount, unit: r.unit }); }}>{text}</button> : code ? <button className="min-h-14 min-w-0 flex-1 px-4 py-2 text-left hover:bg-raised" disabled={busy} onClick={() => lookUp(code)}>{text}</button> : <div className="min-w-0 flex-1 px-4 py-2">{text}</div>}
-                    <button className="grid size-11 shrink-0 place-items-center rounded-full bg-raised hover:brightness-125" disabled={busy} aria-label={`Add ${r.name} again`} onClick={() => run(() => repeatEntry(where, r.id), `Added ${r.name}.`)}><Icon name="plus" className="size-5" weight={2.6} /></button>
+                    <button className="grid size-11 shrink-0 place-items-center rounded-xl bg-raised hover:brightness-125" disabled={busy} aria-label={`Add ${r.name} again`} onClick={() => run(() => repeatEntry(where, r.id), `Added ${r.name}.`)}><Icon name="plus" className="size-5" weight={2.6} /></button>
                   </li>
                 );
               })}</ul> : <p className="p-4 text-muted">Foods you log show up here, so the next time is one tap.</p>
@@ -110,8 +110,8 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
               saved.length ? <ul className="divide-y divide-line">{saved.map((m) => (
                 <li key={m.id} className="flex items-center gap-1 pl-4 pr-3">
                   <div className="min-w-0 flex-1 py-3"><p className="font-medium">{m.name}</p><p className="text-sm text-muted">{m.items.length} {m.items.length === 1 ? "food" : "foods"}, {whole(total(m.items).kcal)} kcal</p></div>
-                  <button className="grid size-11 place-items-center rounded-full text-muted hover:text-danger" disabled={busy} aria-label={`Delete ${m.name}`} onClick={() => run(() => deleteSavedMeal(m.id), `Deleted ${m.name}.`)}><Icon name="trash" className="size-5" /></button>
-                  <button className="grid size-11 place-items-center rounded-full bg-raised hover:brightness-125" disabled={busy} aria-label={`Add ${m.name}`} onClick={() => run(() => logSavedMeal(where, m.id), `Added ${m.name}.`)}><Icon name="plus" className="size-5" weight={2.6} /></button>
+                  <button className="grid size-11 place-items-center rounded-xl text-muted hover:text-danger" disabled={busy} aria-label={`Delete ${m.name}`} onClick={() => run(() => deleteSavedMeal(m.id), `Deleted ${m.name}.`)}><Icon name="trash" className="size-5" /></button>
+                  <button className="grid size-11 place-items-center rounded-xl bg-raised hover:brightness-125" disabled={busy} aria-label={`Add ${m.name}`} onClick={() => run(() => logSavedMeal(where, m.id), `Added ${m.name}.`)}><Icon name="plus" className="size-5" weight={2.6} /></button>
                 </li>
               ))}</ul> : <p className="p-4 text-muted">No saved meals yet. Log a meal, then open its menu and choose “Save as a meal to reuse”.</p>
             ) : own.length ? <ul className="divide-y divide-line">{own.map((f) => <FoodRow key={f.key} food={f} onClick={() => setView({ type: "food", food: f })} />)}</ul>

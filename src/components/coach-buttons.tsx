@@ -46,7 +46,7 @@ function Confirm({ label, title, text, action, job, icon }: { label: string; tit
   const sheet = useRef<HTMLDialogElement>(null);
   return (
     <>
-      {icon ? <button className="-mr-3 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-danger" aria-label={label} onClick={() => sheet.current?.showModal()}><Icon name="trash" className="size-5" /></button>
+      {icon ? <button className="-mr-3 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-danger" aria-label={label} onClick={() => sheet.current?.showModal()}><Icon name="trash" className="size-5" /></button>
         : <button className="btn-text self-center !text-danger" onClick={() => sheet.current?.showModal()}>{label}</button>}
       <ConfirmSheet ref={sheet} title={title} text={text} button={<>{error}<button className="btn-danger w-full" disabled={busy} onClick={() => run(job, () => sheet.current?.close())}>{action}</button></>} />
     </>

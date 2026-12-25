@@ -79,9 +79,9 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       <nav aria-label="Your training" className="panel overflow-hidden">
         <ul className="divide-y divide-line">
           {links.map(([href, icon, title, note]) => (
-            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-edge transition hover:bg-raised">
+            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-edge transition hover:bg-raised max-[359px]:gap-2">
               <Icon name={icon} className="size-5 shrink-0 text-muted" /><span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-              <span className="shrink-0 text-sm text-muted">{note}</span><Icon name="next" className="size-4 shrink-0 text-muted" /></Link></li>
+              <span className="shrink-0 text-sm text-muted max-[359px]:text-xs">{note}</span><Icon name="next" className="size-4 shrink-0 text-muted" /></Link></li>
           ))}
         </ul>
       </nav>

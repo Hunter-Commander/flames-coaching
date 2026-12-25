@@ -54,7 +54,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 return (
                   <li key={s.id} className="py-4 first:pt-0">
                     <div className="flex items-center gap-1"><p className="min-w-0 flex-1 break-words font-semibold">{s.name}</p>
-                      {s.sourceId && <Link href={`/coach/assign?client=${client.id}&routine=${s.sourceId}`} aria-label={`Change ${s.name}`} className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink"><Icon name="edit" className="size-5" /></Link>}
+                      {s.sourceId && <Link href={`/coach/assign?client=${client.id}&routine=${s.sourceId}`} aria-label={`Change ${s.name}`} className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-ink"><Icon name="edit" className="size-5" /></Link>}
                       <TakeBack id={s.id} name={s.name} client={client.name} /></div>
                     {schedule && <div className="mb-2"><ScheduleLine schedule={schedule} today={today} trained={s.times.map((t) => dayKey(t, tz))} /></div>}
                     <p className="text-sm text-muted">{last ? `Done ${plural(s.times.length, "time")}, last ${timeAgo(last, tz, true)}` : `Sent ${s.sentAt ? timeAgo(s.sentAt, tz, true) : ""}, not done yet`}</p>
