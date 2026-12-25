@@ -15,6 +15,13 @@
       "when": 1798170936508,
       "tag": "0001_programs_and_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798171530956,
+      "tag": "0002_food",
+      "breakpoints": true
     }
   ]
 }

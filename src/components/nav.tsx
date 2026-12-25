@@ -8,8 +8,11 @@ import { Submit } from "./submit";
 
 type Props = { active: { id: string; name: string; startedAt: number } | null; plans: { id: string; name: string; detail: string }[]; next: { name: string; detail: string } | null };
 const tabs: [string, string, IconName][] = [
-  ["/today", "Workout", "exercises"], ["/programs", "Programs", "program"], ["/exercises", "Exercises", "search"], ["/progress", "Progress", "chart"],
+  ["/today", "Workout", "exercises"], ["/food", "Food", "food"], ["/exercises", "Exercises", "search"], ["/progress", "Progress", "chart"],
 ];
+
+/** The meal it probably is by the clock. */
+const mealNow = () => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 22 ? "dinner" : "snacks"; };
 
 export function Nav({ active, plans, next }: Props) {
   const path = usePathname();
@@ -19,7 +22,7 @@ export function Nav({ active, plans, next }: Props) {
   if (active && path === `/workout/${active.id}`) return null;
 
   const tab = ([href, label, icon]: (typeof tabs)[number]) => {
-    const on = path.startsWith(href) || (href === "/today" && path.startsWith("/plans")) || (href === "/progress" && path.startsWith("/history"));
+    const on = path.startsWith(href) || (href === "/today" && (path.startsWith("/plans") || path.startsWith("/programs"))) || (href === "/progress" && path.startsWith("/history"));
     return (
       <li key={href} className="flex-1 sm:flex-none">
         <Link href={href} aria-current={on ? "page" : undefined}
@@ -40,16 +43,17 @@ export function Nav({ active, plans, next }: Props) {
             <li className="grid flex-1 place-items-center sm:order-last sm:ml-3 sm:flex-none">
               {active
                 ? <Link href={`/workout/${active.id}`} aria-label="Continue workout" className="btn-blue !size-13 !rounded-full !p-0 sm:!h-11 sm:!min-h-0"><Icon name="play" /></Link>
-                : <button aria-label="Start a workout" onClick={() => sheet.current?.showModal()} className="btn-blue !size-13 !rounded-full !p-0 sm:!h-11 sm:!min-h-0"><Icon name="plus" weight={2.6} /></button>}
+                : <button aria-label="Add" onClick={() => sheet.current?.showModal()} className="btn-blue !size-13 !rounded-full !p-0 sm:!h-11 sm:!min-h-0"><Icon name="plus" weight={2.6} /></button>}
             </li>
             {tabs.slice(2).map(tab)}
           </ul>
         </nav>
       </div>
-      <dialog ref={sheet} className="sheet" aria-label="Start a workout" onClick={(e) => { if (e.target === sheet.current) sheet.current?.close(); }}>
+      <dialog ref={sheet} className="sheet" aria-label="Add" onClick={(e) => { if (e.target === sheet.current) sheet.current?.close(); }}>
         <div className="flex max-h-[80dvh] flex-col gap-4 overflow-y-auto p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between"><h2>Start a workout</h2>
             <button className="btn-text -mr-3" aria-label="Close" onClick={() => sheet.current?.close()}><Icon name="close" /></button></div>
+          <Link href={`/food?add=${mealNow()}`} className="btn-quiet" onClick={() => sheet.current?.close()}><Icon name="food" />Log food</Link>
           {next && (
             <form action={startProgramDay}>
               <Submit className="flex w-full items-center justify-between gap-4 rounded-2xl bg-ink p-4 text-left text-bg transition active:scale-[0.98]">

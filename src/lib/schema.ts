@@ -1,7 +1,9 @@
 import { relations, sql } from "drizzle-orm";
 import {
-  bigint, boolean, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
+
+import type { Meal, MealItem } from "./food";
 
 /** Warm-ups are logged but never count towards volume, records or suggestions. */
 export type SetKind = "work" | "warmup" | "drop" | "failure";
@@ -102,6 +104,47 @@ export const bodyWeight = pgTable("body_weight", {
   /** Kilograms. */
   weight: doublePrecision("weight").notNull(),
 }, (t) => [uniqueIndex("one_weight_per_day").on(t.userId, t.day)]);
+
+/* ---------- Food ---------- */
+
+const macros = {
+  kcal: doublePrecision("kcal").notNull(), protein: doublePrecision("protein").notNull(),
+  carbs: doublePrecision("carbs").notNull(), fat: doublePrecision("fat").notNull(),
+};
+export const foodTarget = pgTable("food_target", { userId: userRef().primaryKey(), ...macros });
+
+/** Foods people add themselves. Values are for one serving. */
+export const ownFood = pgTable("own_food", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  name: text("name").notNull(),
+  serving: text("serving").notNull(),
+  /** Grams in one serving, if known. */
+  grams: doublePrecision("grams"),
+  ...macros,
+}, (t) => [index().on(t.userId)]);
+
+/** Something eaten. Keeps its own copy of the values, so later edits to a food don't rewrite the past. */
+export const foodEntry = pgTable("food_entry", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  day: date("day", { mode: "string" }).notNull(),
+  meal: text("meal").$type<Meal>().notNull(),
+  /** "usda:<id>" or "own:<id>". Null for a quick add. */
+  foodKey: text("food_key"),
+  name: text("name").notNull(),
+  amount: doublePrecision("amount").notNull(),
+  unit: text("unit").notNull(),
+  ...macros,
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [index().on(t.userId, t.day)]);
+
+export const savedMeal = pgTable("saved_meal", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  name: text("name").notNull(),
+  items: jsonb("items").$type<MealItem[]>().notNull(),
+}, (t) => [index().on(t.userId)]);
 
 export const exerciseNote = pgTable("exercise_note", {
   userId: userRef(),

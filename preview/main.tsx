@@ -17,8 +17,11 @@ import WorkoutPage from "@/app/(app)/workout/[id]/page";
 import Programs from "@/app/(app)/programs/page";
 import ProgramPage from "@/app/(app)/programs/[id]/page";
 import Progress from "@/app/(app)/progress/page";
+import FoodPage from "@/app/(app)/food/page";
+import Targets from "@/app/(app)/food/targets/page";
 import History from "@/app/(app)/history/page";
 import Settings from "@/app/(app)/settings/page";
+import { searchFoods } from "@/lib/foods";
 import { searchExercises, summarize } from "@/lib/exercises";
 import { Missing, Redirect, current, currentTick, go, subscribe } from "./shims/navigation";
 import { persist, reset, state } from "./shims/store";
@@ -26,6 +29,7 @@ import { persist, reset, state } from "./shims/store";
 const realFetch = window.fetch.bind(window);
 window.fetch = (async (url: any, init: any) => String(url).startsWith("/api/exercises")
   ? Response.json(searchExercises({ q: new URLSearchParams(String(url).split("?")[1]).get("q") ?? "" }).slice(0, 40).map(summarize))
+  : String(url).startsWith("/api/foods") ? Response.json(searchFoods(new URLSearchParams(String(url).split("?")[1]).get("q") ?? ""))
   : realFetch(url, init)) as typeof fetch;
 
 type Page = (props: any) => any;
@@ -35,6 +39,7 @@ const routes: [RegExp, Page, Page | null][] = [
   [/^\/plans\/(?<id>[^/]+)$/, EditPlan, AppLayout], [/^\/exercises$/, Exercises, AppLayout],
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],
   [/^\/programs$/, Programs, AppLayout], [/^\/programs\/(?<id>[^/]+)$/, ProgramPage, AppLayout], [/^\/progress$/, Progress, AppLayout],
+  [/^\/food$/, FoodPage, AppLayout], [/^\/food\/targets$/, Targets, AppLayout],
   [/^\/history$/, History, AppLayout], [/^\/settings$/, Settings, AppLayout],
 ];
 

@@ -1,17 +1,29 @@
 // Sample data, kept in this browser only.
 import { getProgram, itemsFor } from "@/lib/programs";
+import { macrosFor, type Macros, type Meal, type MealItem } from "@/lib/food";
+import { getUsdaFood } from "@/lib/foods";
+import { addDays } from "@/lib/stats";
 import { templates } from "@/lib/templates";
 export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number };
 export type Plan = { id: string; name: string; exercises: Item[] };
 export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; kind: "work" | "warmup" | "drop" | "failure" };
 export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; sets: WSet[] };
 type State = { signedIn: boolean; user: { id: string; name: string; email: string; unit: "kg" | "lb" }; plans: Plan[]; workouts: Workout[];
-  run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string> };
+  run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string>;
+  targets: Macros | null; entries: FoodEntry[]; own: OwnFood[]; saved: { id: string; name: string; items: MealItem[] }[] };
+export type FoodEntry = MealItem & { id: string; day: string; meal: Meal; createdAt: Date };
+export type OwnFood = Macros & { id: string; name: string; serving: string; grams: number | null };
 export const uid = () => crypto.randomUUID();
 export const planFrom = (t: (typeof templates)[number]): Plan => ({
   id: uid(), name: t.name, exercises: t.items.map(([slug, sets, reps, restSeconds]) => ({ id: uid(), slug, sets, reps, restSeconds })),
 });
-const KEY = "barload-preview-3";
+import everyday from "../../scripts/everyday-foods.json";
+const named = (name: string) => Object.entries(everyday).find(([, n]) => n === name)![0];
+const FOODS = {
+  oats: named("Oats, dry"), milk: named("Whole milk"), banana: named("Banana"), chicken: named("Chicken breast, cooked"), rice: named("White rice, cooked"), oil: named("Olive oil"),
+  salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
+};
+const KEY = "barload-preview-4";
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
@@ -48,7 +60,23 @@ function seed(): State {
     });
   });
   const weights = Array.from({ length: 12 }, (_, i) => ({ id: uid(), day: new Date(Date.now() - (11 - i) * 6 * 864e5).toISOString().slice(0, 10), weight: [84.2, 84, 83.6, 83.7, 83.1, 82.9, 82.9, 82.4, 82.5, 82, 81.8, 81.6][i] }));
-  return { run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, user: { id: "sample", name: "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
+  // A week of eating. Today has breakfast and lunch so far.
+  const day0 = new Date().toLocaleDateString("sv-SE");
+  const eat = (day: string, meal: Meal, id: string, amount: number, unit: string, at: number): FoodEntry => {
+    const food = getUsdaFood(`usda:${id}`)!;
+    return { id: uid(), day, meal, foodKey: food.key, name: food.name, amount, unit, ...macrosFor(food, amount, unit)!, createdAt: new Date(Date.parse(day) + at * 6e4) };
+  };
+  const entries = [6, 5, 4, 3, 2, 1, 0].flatMap((ago) => {
+    const d = addDays(day0, -ago), more = [0, 20, -15, 30, 5, -25, 10][ago];
+    const list = [
+      eat(d, "breakfast", FOODS.oats, 80, "g", 1), eat(d, "breakfast", FOODS.milk, 250, "g", 2), eat(d, "breakfast", FOODS.banana, 1, "medium", 3),
+      eat(d, "lunch", FOODS.chicken, 180 + more, "g", 4), eat(d, "lunch", FOODS.rice, 220 + more, "g", 5), eat(d, "lunch", FOODS.oil, 1, "tbsp", 6),
+    ];
+    return ago ? [...list, eat(d, "dinner", FOODS.salmon, 170 + more, "g", 7), eat(d, "dinner", FOODS.potato, 300 + more * 2, "g", 8), eat(d, "dinner", FOODS.broccoli, 150, "g", 9), eat(d, "snacks", FOODS.yogurt, 200, "g", 10), eat(d, "snacks", FOODS.almonds, 30, "g", 11)] : list;
+  });
+  const own = [{ id: uid(), name: "Protein bar", serving: "1 bar", grams: 60, kcal: 210, protein: 20, carbs: 21, fat: 7 }];
+  const saved = [{ id: uid(), name: "Oats and banana", items: entries.slice(0, 3).map(({ foodKey, name, amount, unit, kcal, protein, carbs, fat }) => ({ foodKey, name, amount, unit, kcal, protein, carbs, fat })) }];
+  return { targets: { kcal: 2600, protein: 160, carbs: 310, fat: 80 }, entries, own, saved, run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, user: { id: "sample", name: "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
 }
 function load(): State {
   try {

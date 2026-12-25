@@ -11,6 +11,7 @@ import { Barbell, describePlates } from "./barbell";
 import { ExercisePicker } from "./exercise-picker";
 import { Icon } from "./icon";
 import { kinds } from "./set-tag";
+import { Sheet } from "./sheet";
 import { ConfirmSheet, Submit } from "./submit";
 import { Thumb } from "./thumb";
 
@@ -364,19 +365,5 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
         )}
       </div>
     </div>
-  );
-}
-
-/** A panel from the bottom of the screen that opens as soon as it's rendered. */
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  return (
-    <dialog ref={ref} className="sheet" aria-label={title} onClose={(e) => { if (e.target === ref.current) onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className="flex flex-col p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="flex items-center justify-between gap-3 pl-3"><h2>{title}</h2><button className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised" aria-label="Close" onClick={onClose}><Icon name="close" className="size-5" /></button></div>
-        {children}
-      </div>
-    </dialog>
   );
 }

@@ -1,6 +1,6 @@
 # Barload
 
-A workout app: follow a multi-week program or your own routines, log sets, see progress. Next.js, Postgres (Drizzle) and Better Auth.
+A workout app: follow a multi-week program or your own routines, log sets and meals, see progress. Next.js, Postgres (Drizzle) and Better Auth.
 
 ## Deploy to Vercel
 
@@ -38,3 +38,8 @@ The app name is set in `src/lib/brand.ts`.
 
 `npm run preview` builds `preview/dist`, a browser-only copy of the real pages running on sample data.
 Only the database, sign-in and routing are replaced, by the files in `preview/shims`.
+
+## Food data
+
+`src/data/foods.json` comes from the USDA National Nutrient Database, release 28, which is in the public domain. Rebuild it with
+`node scripts/build-foods.mjs <folder with the USDA text files>`. `scripts/everyday-foods.json` gives common foods plain names and puts them first in search.

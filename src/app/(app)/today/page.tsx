@@ -24,7 +24,7 @@ export default async function Today() {
 
   return (
     <>
-      <h1>Workout</h1>
+      <div className="flex items-center justify-between gap-3"><h1>Workout</h1><Link href="/programs" className="btn-quiet !min-h-11 !px-4"><Icon name="program" className="size-5" />Programs</Link></div>
 
       {active && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-accent p-5">
