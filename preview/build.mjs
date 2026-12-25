@@ -12,7 +12,7 @@ const swaps = {
   "@/lib/auth": shim("auth.ts"), "@/lib/auth-client": shim("auth-client.ts"),
   "@/lib/actions": shim("actions.ts"), "@/lib/queries": shim("queries.ts"),
   "@/lib/food-actions": shim("food-actions.ts"), "@/lib/food-queries": shim("food-queries.ts"),
-  "@/lib/friend-actions": shim("friend-actions.ts"), "@/lib/friend-queries": shim("friend-queries.ts"),
+  "@/lib/coach-actions": shim("coach-actions.ts"), "@/lib/coach-queries": shim("coach-queries.ts"),
 };
 rmSync(at("dist"), { recursive: true, force: true });
 mkdirSync(at("dist"));

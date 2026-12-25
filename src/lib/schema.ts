@@ -1,6 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
-  bigint, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  type AnyPgColumn, bigint, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 import type { Meal, MealItem } from "./food";
@@ -74,9 +74,15 @@ export const plan = pgTable("plan", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: userRef(),
   name: text("name").notNull(),
+  /** Set while the coach who sent this routine still coaches this person. */
+  coachId: text("coach_id").references(() => user.id, { onDelete: "set null" }),
+  /** The coach's own routine this is a copy of, so sending it again updates the copy. */
+  sourceId: uuid("source_id").references((): AnyPgColumn => plan.id, { onDelete: "set null" }),
+  coachNote: text("coach_note"),
+  sentAt: ts("sent_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
-}, (t) => [index().on(t.userId)]);
+}, (t) => [index().on(t.userId), index().on(t.coachId), uniqueIndex("one_copy_per_client").on(t.userId, t.sourceId)]);
 
 export const planExercise = pgTable("plan_exercise", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -164,7 +170,7 @@ export const workout = pgTable("workout", {
   name: text("name").notNull(),
   startedAt: ts("started_at").notNull().defaultNow(),
   finishedAt: ts("finished_at"),
-  /** Kept out of friends' feeds. */
+  /** The coach can't see it. */
   hidden: boolean("hidden").notNull().default(false),
 }, (t) => [
   index().on(t.userId, t.startedAt),
@@ -186,25 +192,27 @@ export const workoutSet = pgTable("workout_set", {
   done: boolean("done").notNull().default(false),
 }, (t) => [index().on(t.workoutId), index().on(t.slug)]);
 
-/* ---------- Friends ---------- */
+/* ---------- Coaching ---------- */
 
 export const socialProfile = pgTable("social_profile", {
   userId: userRef().primaryKey(),
   /** The secret part of this person's invite link. */
   code: text("code").notNull().unique(),
-  sharing: boolean("sharing").notNull().default(true),
-  /** When they last looked at their activity. */
+  /** Turned on by people who coach others. Their invite link only works while it's on. */
+  coaching: boolean("coaching").notNull().default(false),
+  /** When they last looked at what their coach sent, and at their clients. */
   seenAt: ts("seen_at").notNull().defaultNow(),
+  clientsSeenAt: ts("clients_seen_at").notNull().defaultNow(),
 });
 
-/** One row per pair, with the ids in a fixed order (see pairOf). Pending until acceptedAt is set. */
-export const friendship = pgTable("friendship", {
-  a: text("a").notNull().references(() => user.id, { onDelete: "cascade" }),
-  b: text("b").notNull().references(() => user.id, { onDelete: "cascade" }),
-  requestedBy: text("requested_by").notNull(),
+/** A client has one coach. The coach sees the client's workouts, never the other way round. */
+export const coaching = pgTable("coaching", {
+  clientId: text("client_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  coachId: text("coach_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  shareFood: boolean("share_food").notNull().default(false),
+  shareWeight: boolean("share_weight").notNull().default(false),
   createdAt: ts("created_at").notNull().defaultNow(),
-  acceptedAt: ts("accepted_at"),
-}, (t) => [primaryKey({ columns: [t.a, t.b] }), index().on(t.b)]);
+}, (t) => [index().on(t.coachId)]);
 
 export const workoutLike = pgTable("workout_like", {
   workoutId: uuid("workout_id").notNull().references(() => workout.id, { onDelete: "cascade" }),

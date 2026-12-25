@@ -1,0 +1,29 @@
+// Same functions as src/lib/coach-actions.ts, writing the sample data.
+import type { Result } from "@/lib/coaching";
+import { go, refresh } from "./navigation";
+import { persist, state, uid } from "./store";
+const saved = (): Result => { persist(); refresh(); return { ok: true }; };
+const s = () => state.social;
+export async function startCoaching() { s().coaching = true; persist(); go("/coach/clients"); }
+export async function stopCoaching() { s().coaching = false; persist(); go("/coach"); return { ok: true as const }; }
+export async function joinCoach(_: string) { s().coach = { id: "maya", name: "Maya", since: new Date(), shareFood: false, shareWeight: false }; return saved(); }
+export async function leaveCoach() { s().coach = null; for (const p of state.plans) p.coachId = p.sourceId = null; return saved(); }
+export async function removeClient(id: string) { s().clients = s().clients.filter((c) => c.id !== id); persist(); go("/coach/clients"); return { ok: true as const }; }
+export async function setShare(what: "food" | "weight", on: boolean) { s().coach![what === "food" ? "shareFood" : "shareWeight"] = on; return saved(); }
+export async function setHidden(id: string, hidden: boolean) { state.workouts.find((w) => w.id === id)!.hidden = hidden; return saved(); }
+export async function resetCode() { s().code = uid().replaceAll("-", "").slice(0, 14); return saved(); }
+export async function markSeen(list: "coach" | "clients") { s()[list === "coach" ? "seenAt" : "clientsSeenAt"] = new Date(); persist(); }
+export async function sendRoutine(clientId: string, planId: string, note: string) {
+  const c = s().clients.find((x) => x.id === clientId)!, plan = state.plans.find((p) => p.id === planId)!, old = c.plans.find((p) => p.sourceId === planId);
+  c.plans = [{ ...plan, id: old?.id ?? uid(), coachId: state.user.id, sourceId: planId, coachNote: note.trim() || null, sentAt: new Date() }, ...c.plans.filter((p) => p !== old)];
+  return saved();
+}
+export async function takeBackRoutine(id: string) { for (const c of s().clients) c.plans = c.plans.filter((p) => p.id !== id); return saved(); }
+export async function setLike(workoutId: string, on: boolean): Promise<Result> {
+  s().likes = s().likes.filter((l) => l.workoutId !== workoutId);
+  if (on) s().likes.push({ workoutId, userId: state.user.id, createdAt: new Date() });
+  persist();
+  return { ok: true };
+}
+export async function addComment(workoutId: string, text: string) { s().comments.push({ id: uid(), workoutId, userId: state.user.id, text: text.trim(), createdAt: new Date() }); return saved(); }
+export async function deleteComment(id: string) { s().comments = s().comments.filter((c) => c.id !== id); return saved(); }

@@ -50,7 +50,8 @@ Scanning runs in the browser with [zxing-wasm](https://github.com/Sec-ant/zxing-
 package, copy its `dist/reader/zxing_reader.wasm` to `public/zxing/reader-<version>.wasm`. Products are looked up on [Open Food Facts](https://world.openfoodfacts.org)
 (Open Database License, credit required). Set `FOOD_FACTS_AGENT` to your app's name and contact before you launch, as they ask.
 
-## Friends
+## Coaching
 
-People connect through a private link (`/add/<code>`), and each request needs approval. Friends see finished workouts only. `visibleTo` in
-`src/lib/friend-queries.ts` is the single rule for who can see a workout, so any new screen that shows someone else's training should go through it.
+A coach shares a private link (`/join/<code>`) and the client joins by opening it. Coaches see their clients' finished workouts, except hidden ones. Food and
+body weight need the client's switch. Clients never see the coach's training. `coachedBy` in `src/lib/coach-queries.ts` is the single rule for access to a
+client's workouts, so any new screen that shows them should go through it.

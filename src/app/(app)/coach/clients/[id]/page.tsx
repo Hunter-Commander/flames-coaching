@@ -1,0 +1,89 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Avatar } from "@/components/avatar";
+import { RemoveClient, SendRoutine, TakeBack } from "@/components/coach-buttons";
+import { FeedCard } from "@/components/feed-card";
+import { ProgressChart } from "@/components/progress-chart";
+import { requireUser } from "@/lib/auth";
+import { getClient, getClients, getFeed, getSentRoutines } from "@/lib/coach-queries";
+import { timeAgo } from "@/lib/coaching";
+import { whole } from "@/lib/food";
+import { getFoodDays, getTargets } from "@/lib/food-queries";
+import { dayKey, formatDate, getBodyWeights, getPlans, getTimeZone, getWorkoutLines } from "@/lib/queries";
+import { addDays } from "@/lib/stats";
+import { fromKg } from "@/lib/units";
+
+export const metadata = { title: "Client" };
+const show = (day: string, o: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { ...o, timeZone: "UTC" });
+
+export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string }> }) {
+  const user = await requireUser(), { id } = await params;
+  const client = await getClient(user.id, id);
+  if (!client) notFound();
+  const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
+  const tz = await getTimeZone(), today = dayKey(new Date(), tz);
+  const [clients, sent, mine, feed, weights, food, target] = await Promise.all([
+    getClients(user.id), getSentRoutines(user.id, client.id), getPlans(user.id), getFeed(user.id, { who: client.id, before }),
+    // Read only when the client has turned these on.
+    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null,
+  ]);
+  const lines = await getWorkoutLines(feed.items.map((i) => i.id));
+  const now = clients.find((c) => c.id === client.id);
+  const days = (food ?? []).filter((d) => d.kcal).sort((a, b) => (a.day < b.day ? 1 : -1));
+  const mean = (k: "kcal" | "protein") => days.reduce((n, d) => n + d[k], 0) / days.length;
+  const off = [!client.shareFood && "food", !client.shareWeight && "body weight"].filter(Boolean).join(" or ");
+  return (
+    <>
+      <div className="flex items-center gap-4"><Avatar name={client.name} className="size-14 text-xl" /><div className="min-w-0"><Link href="/coach/clients" className="text-muted hover:underline">Clients</Link><h1 className="break-words">{client.name}</h1></div></div>
+      {!before && (
+        <>
+          <dl className="panel grid grid-cols-2 divide-x divide-line py-4 text-center">
+            <div><dd className="figure text-2xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
+            <div><dd className="figure text-2xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
+          </dl>
+          <section aria-label="Routines" className="panel p-5 sm:p-6">
+            <h2 className="mb-4">Send a routine</h2>
+            <SendRoutine client={{ id: client.id, name: client.name }} sent={Object.fromEntries(sent.flatMap((s) => (s.sourceId ? [[s.sourceId, s.note]] : [])))}
+              routines={mine.map((p) => ({ id: p.id, name: p.name, detail: `${p.exercises.length} ${p.exercises.length === 1 ? "exercise" : "exercises"}` }))} />
+            {sent.length > 0 && (
+              <><h3 className="mt-6 text-lg">Sent so far</h3>
+                <ul className="mt-1 divide-y divide-line">{sent.map((s) => (
+                  <li key={s.id} className="flex items-center gap-3 py-3"><div className="min-w-0 flex-1"><p className="break-words font-medium">{s.name}</p><p className="text-sm text-muted">{s.last ? `Done ${s.times} ${s.times === 1 ? "time" : "times"}, last ${timeAgo(s.last, tz, true)}` : `Sent ${s.sentAt ? timeAgo(s.sentAt, tz, true) : ""}, not done yet`}</p></div><TakeBack id={s.id} name={s.name} client={client.name} /></li>
+                ))}</ul></>
+            )}
+          </section>
+          {weights && (
+            <section aria-label="Body weight" className="panel p-5 sm:p-6">
+              <h2>Body weight</h2>
+              {weights.length ? <p className="mt-2"><strong className="figure text-2xl">{fromKg(weights.at(-1)!.weight, user.unit)} {user.unit}</strong> <span className="text-muted">{show(weights.at(-1)!.day)}</span></p> : <p className="mt-1 text-muted">Nothing logged yet.</p>}
+              {weights.length > 1 && <div className="mt-5"><ProgressChart unit={user.unit} title="Body weight" points={weights.map((e) => ({ t: Date.parse(e.day), label: show(e.day), value: fromKg(e.weight, user.unit) }))} /></div>}
+            </section>
+          )}
+          {food && (
+            <section aria-label="Food" className="panel p-5 sm:p-6">
+              <h2>Food, last 7 days</h2>
+              {days.length ? (
+                <>
+                  <p className="mt-1 text-muted">On {days.length} logged {days.length === 1 ? "day" : "days"}: {whole(mean("kcal"))} kcal and {whole(mean("protein"))} g protein on average.{target && ` Target: ${whole(target.kcal)} kcal and ${whole(target.protein)} g.`}</p>
+                  <table className="mt-4 w-full text-left tabular-nums"><thead className="text-sm text-muted"><tr><th className="pb-2 font-medium">Day</th><th className="pb-2 text-right font-medium">Calories</th><th className="pb-2 text-right font-medium">Protein</th></tr></thead>
+                    <tbody className="divide-y divide-line">{days.map((d) => <tr key={d.day}><td className="py-2.5">{show(d.day, { weekday: "short", day: "numeric", month: "short" })}</td><td className="py-2.5 text-right">{whole(d.kcal)}</td><td className="py-2.5 text-right">{whole(d.protein)} g</td></tr>)}</tbody></table>
+                </>
+              ) : <p className="mt-1 text-muted">Nothing logged in these days.</p>}
+            </section>
+          )}
+          {off && <p className="text-sm text-muted">{client.name} doesn&apos;t share {off} with you. They can turn that on in their Coach section.</p>}
+        </>
+      )}
+      <section aria-label="Workouts" className="flex flex-col gap-3">
+        <h2>Workouts</h2>
+        {feed.items.length ? <div className="grid items-start gap-3 md:grid-cols-2">{feed.items.map((i) => <FeedCard key={i.id} item={i} lines={lines[i.id] ?? []} unit={user.unit} timeZone={tz} />)}</div>
+          : <p className="panel p-5 text-muted">{before ? "Nothing older than this." : `${client.name} has no finished workouts yet.`}</p>}
+        <div className="flex gap-2">
+          {before && <Link className="btn-quiet" href={`/coach/clients/${client.id}`}>Newest</Link>}
+          {feed.more && <Link className="btn-quiet" href={`/coach/clients/${client.id}?before=${feed.more.getTime()}`}>Older</Link>}
+        </div>
+      </section>
+      <div className="flex flex-col items-center"><p className="text-sm text-muted">Client since {formatDate(client.since, tz, true)}</p><RemoveClient id={client.id} name={client.name} /></div>
+    </>
+  );
+}

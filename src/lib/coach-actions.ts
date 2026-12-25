@@ -1,0 +1,164 @@
+"use server";
+import { and, count, eq, gt, inArray, or } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireUser } from "./auth";
+import { getClient, getClientWorkout, getCoachByCode, getMyCoach, getProfile, newCode } from "./coach-queries";
+import type { Result } from "./coaching";
+import { db } from "./db";
+import { getPlan } from "./queries";
+import { coaching, plan, planExercise, socialProfile, workout, workoutComment, workoutLike } from "./schema";
+
+const fail = (error: string): Result => ({ ok: false, error });
+const refresh = () => revalidatePath("/", "layout");
+const isId = (id: string) => z.uuid().safeParse(id).success;
+const gone = "You can't see this workout any more.";
+
+export async function startCoaching() {
+  const user = await requireUser();
+  await getProfile(user.id);
+  await db.update(socialProfile).set({ coaching: true }).where(eq(socialProfile.userId, user.id));
+  refresh();
+  redirect("/coach/clients");
+}
+export async function stopCoaching(): Promise<Result> {
+  const user = await requireUser();
+  const [{ n }] = await db.select({ n: count() }).from(coaching).where(eq(coaching.coachId, user.id));
+  if (n) return fail("Remove your clients first.");
+  await db.update(socialProfile).set({ coaching: false }).where(eq(socialProfile.userId, user.id));
+  refresh();
+  redirect("/coach");
+}
+
+/** The client joins by their own choice, so the coach sees nothing until they do. */
+export async function joinCoach(code: string): Promise<Result> {
+  const user = await requireUser();
+  const coach = await getCoachByCode(String(code));
+  if (!coach) return fail("This link no longer works. Ask your coach for a new one.");
+  if (coach.id === user.id) return fail("This is your own link. Send it to a client.");
+  await db.insert(coaching).values({ clientId: user.id, coachId: coach.id }).onConflictDoNothing();
+  const now = await getMyCoach(user.id);
+  if (now?.id !== coach.id) return fail(`You already train with ${now?.name ?? "someone else"}. Leave them first.`);
+  await getProfile(user.id);
+  refresh();
+  return { ok: true };
+}
+
+/** Routines stay with the client as their own. Access ends at once. */
+async function end(clientId: string, coachId: string) {
+  await db.transaction(async (tx) => {
+    const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
+    if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
+  });
+  refresh();
+}
+export async function leaveCoach(): Promise<Result> {
+  const user = await requireUser(), coach = await getMyCoach(user.id);
+  if (coach) await end(user.id, coach.id);
+  return { ok: true };
+}
+export async function removeClient(id: string): Promise<Result> {
+  const user = await requireUser();
+  await end(String(id), user.id);
+  redirect("/coach/clients");
+}
+
+export async function setShare(what: "food" | "weight", on: boolean): Promise<Result> {
+  const user = await requireUser();
+  await db.update(coaching).set(what === "food" ? { shareFood: on === true } : { shareWeight: on === true }).where(eq(coaching.clientId, user.id));
+  revalidatePath("/coach");
+  return { ok: true };
+}
+
+export async function setHidden(workoutId: string, hidden: boolean): Promise<Result> {
+  const user = await requireUser();
+  if (!isId(workoutId)) return fail("Workout not found.");
+  await db.update(workout).set({ hidden: hidden === true }).where(and(eq(workout.id, workoutId), eq(workout.userId, user.id)));
+  refresh();
+  return { ok: true };
+}
+
+export async function resetCode(): Promise<Result> {
+  const user = await requireUser();
+  await db.update(socialProfile).set({ code: newCode() }).where(eq(socialProfile.userId, user.id));
+  revalidatePath("/coach/invite");
+  return { ok: true };
+}
+
+/** Called once a list is on screen. It leaves the page alone, so new items stay marked while you read. */
+export async function markSeen(list: "coach" | "clients") {
+  const user = await requireUser();
+  await db.update(socialProfile).set(list === "coach" ? { seenAt: new Date() } : { clientsSeenAt: new Date() }).where(eq(socialProfile.userId, user.id));
+}
+
+/** Copies one of the coach's routines to a client. Sending it again updates the client's copy. */
+export async function sendRoutine(clientId: string, planId: string, note: string): Promise<Result> {
+  const user = await requireUser();
+  const [client, source] = await Promise.all([getClient(user.id, String(clientId)), getPlan(user.id, String(planId))]);
+  if (!client) return fail("This person is no longer your client.");
+  if (!source?.exercises.length) return fail("Pick one of your routines.");
+  const text = String(note).trim();
+  if (text.length > 500) return fail("Keep the note under 500 characters.");
+  const values = { name: source.name, coachId: user.id, coachNote: text || null, sentAt: new Date(), updatedAt: new Date() };
+  const done = await db.transaction(async (tx) => {
+    // Holds the pairing still, so a client who leaves right now can't be sent anything.
+    const [pair] = await tx.select({ id: coaching.clientId }).from(coaching).where(and(eq(coaching.clientId, client.id), eq(coaching.coachId, user.id))).for("update");
+    if (!pair) return "gone";
+    const [{ n }] = await tx.select({ n: count() }).from(plan).where(and(eq(plan.userId, client.id), eq(plan.coachId, user.id)));
+    if (n >= 50) return "full";
+    const [row] = await tx.insert(plan).values({ ...values, userId: client.id, sourceId: source.id })
+      .onConflictDoUpdate({ target: [plan.userId, plan.sourceId], set: values }).returning({ id: plan.id });
+    await tx.delete(planExercise).where(eq(planExercise.planId, row.id));
+    await tx.insert(planExercise).values(source.exercises.map(({ slug, position, sets, reps, restSeconds }) => ({ planId: row.id, slug, position, sets, reps, restSeconds })));
+    return "ok";
+  });
+  if (done === "gone") return fail("This person is no longer your client.");
+  if (done === "full") return fail("This client already has 50 routines from you. Take one back first.");
+  refresh();
+  return { ok: true };
+}
+export async function takeBackRoutine(planId: string): Promise<Result> {
+  const user = await requireUser();
+  if (isId(planId)) await db.delete(plan).where(and(eq(plan.id, planId), eq(plan.coachId, user.id)));
+  refresh();
+  return { ok: true };
+}
+
+/** Only the coach likes workouts. */
+export async function setLike(workoutId: string, on: boolean): Promise<Result> {
+  const user = await requireUser();
+  const w = await getClientWorkout(user.id, String(workoutId));
+  if (!w) return fail(gone);
+  if (on === true) await db.insert(workoutLike).values({ workoutId: w.id, userId: user.id }).onConflictDoNothing();
+  else await db.delete(workoutLike).where(and(eq(workoutLike.workoutId, w.id), eq(workoutLike.userId, user.id)));
+  return { ok: true };
+}
+
+/** The coach comments on a client's workout, and the client answers on their own. */
+export async function addComment(workoutId: string, input: string): Promise<Result> {
+  const user = await requireUser();
+  const text = z.string().trim().min(1).max(500).safeParse(input);
+  if (!text.success) return fail("Write something first, up to 500 characters.");
+  if (!isId(workoutId)) return fail(gone);
+  if (!(await getClientWorkout(user.id, workoutId))) {
+    const [own] = await db.select({ id: workout.id }).from(workout).where(and(eq(workout.id, workoutId), eq(workout.userId, user.id)));
+    if (!own) return fail(gone);
+    if (!(await getMyCoach(user.id))) return fail("You don't have a coach right now.");
+  }
+  const [{ n }] = await db.select({ n: count() }).from(workoutComment).where(and(eq(workoutComment.userId, user.id), gt(workoutComment.createdAt, new Date(Date.now() - 10 * 60000))));
+  if (n >= 60) return fail("That's a lot of comments. Wait a few minutes, then try again.");
+  await db.insert(workoutComment).values({ workoutId, userId: user.id, text: text.data });
+  revalidatePath(`/workout/${workoutId}`);
+  return { ok: true };
+}
+
+/** You can delete your own comments, and any comment on your own workout. */
+export async function deleteComment(id: string): Promise<Result> {
+  const user = await requireUser();
+  if (!z.uuid().safeParse(id).success) return fail("Comment not found.");
+  const mine = db.select({ id: workout.id }).from(workout).where(eq(workout.userId, user.id));
+  const [row] = await db.delete(workoutComment).where(and(eq(workoutComment.id, id), or(eq(workoutComment.userId, user.id), inArray(workoutComment.workoutId, mine)))).returning({ workoutId: workoutComment.workoutId });
+  if (row) revalidatePath(`/workout/${row.workoutId}`);
+  return { ok: true };
+}

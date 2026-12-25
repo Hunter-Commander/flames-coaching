@@ -36,6 +36,20 @@
       "when": 1798172624220,
       "tag": "0004_friends",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798173210513,
+      "tag": "0005_coaching",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798173211122,
+      "tag": "0006_remove_friends",
+      "breakpoints": true
     }
   ]
 }

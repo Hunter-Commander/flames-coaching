@@ -2,9 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BodyMap } from "@/components/body-map";
-import { WorkoutSwitch } from "@/components/friend-buttons";
+import { WorkoutSwitch } from "@/components/coach-buttons";
 import { Icon } from "@/components/icon";
-import { Comments, CopyWorkout, LikeButton } from "@/components/reactions";
+import { Comments, LikeButton } from "@/components/reactions";
 import { SetTag } from "@/components/set-tag";
 import { Thumb } from "@/components/thumb";
 import { Submit } from "@/components/submit";
@@ -12,8 +12,8 @@ import { WorkoutLogger } from "@/components/workout-logger";
 import { deleteWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getExercise, summaryOf } from "@/lib/exercises";
-import { getPeople, getReactions, getVisibleWorkout } from "@/lib/friend-queries";
-import { timeAgo, type Person } from "@/lib/friends";
+import { getClient, getClientWorkout, getMyCoach, getReactions } from "@/lib/coach-queries";
+import { timeAgo } from "@/lib/coaching";
 import { formatDate, getActiveRun, getBests, getLastSets, getNotes, getPlan, getTimeZone, getWorkout } from "@/lib/queries";
 import { getProgram, itemsFor } from "@/lib/programs";
 import { isRecord, muscleSets, toLevels } from "@/lib/stats";
@@ -21,17 +21,10 @@ import { estimateMax, formatDuration, formatVolume, formatWeight } from "@/lib/u
 
 export const metadata = { title: "Workout" };
 
-/** "You, Maya and 3 more" */
-function names(people: Person[], me: string) {
-  const list = [...people].sort((a, b) => Number(b.id === me) - Number(a.id === me)).map((p) => (p.id === me ? "you" : p.name));
-  const shown = list.length > 3 ? [...list.slice(0, 2), `${list.length - 2} more`] : list;
-  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
-}
-
 export default async function WorkoutPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const id = (await params).id;
-  const own = await getWorkout(user.id, id), shared = own ? undefined : await getVisibleWorkout(user.id, id);
+  const own = await getWorkout(user.id, id), shared = own ? undefined : await getClientWorkout(user.id, id);
   const w = own ?? shared;
   if (!w) notFound();
 
@@ -63,9 +56,12 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   }
 
   const owner = shared?.owner ?? { id: user.id, name: user.name }, finishedAt = w.finishedAt!;
-  const [bests, tz, reactions, people] = await Promise.all([getBests(owner.id, slugs, w.startedAt), getTimeZone(), getReactions(w.id), own ? getPeople(user.id) : null]);
-  // People who don't use friends see their own workouts as before.
-  const social = !!shared || !!people?.friends.length;
+  const client = shared && await getClient(user.id, owner.id);
+  const [bests, tz, reactions, coach] = await Promise.all([
+    getBests(owner.id, slugs, w.startedAt), getTimeZone(), getReactions(w.id, client && { me: user.id, since: client.since }), own ? getMyCoach(user.id) : undefined,
+  ]);
+  const canPost = !!shared || !!coach;
+  const hint = shared ? `Only you and ${owner.name} can see comments.` : coach ? `Only you and ${coach.name} can see new comments.` : "Only you can see these comments now.";
   const work = w.sets.filter((s) => s.kind !== "warmup");
   const volume = work.reduce((n, s) => n + s.weight * s.reps, 0);
   const records = groups.flatMap((g) => {
@@ -80,7 +76,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <section className="panel p-5 sm:p-8">
-        {shared && <Link href={`/friends?who=${owner.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={owner.name} /><span className="min-w-0 break-words">{owner.name}</span></Link>}
+        {shared && <Link href={`/coach/clients/${owner.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={owner.name} /><span className="min-w-0 break-words">{owner.name}</span></Link>}
         <p className="text-muted">{formatDate(w.startedAt, tz, true)}{w.programWeek && `, week ${w.programWeek} day ${w.programDay}`}</p>
         <h1 className="poster mt-2 !text-5xl sm:!text-7xl">{w.name}</h1>
         <dl className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl bg-raised py-4 text-center">
@@ -88,14 +84,9 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
             <div key={term}><dd className="figure text-lg sm:text-2xl">{value}</dd><dt className="mt-1 text-sm text-muted">{term}</dt></div>
           ))}
         </dl>
-        {social && (
-          <div className="-mx-3 mt-3 flex flex-wrap items-center gap-1">
-            <LikeButton id={w.id} name={w.name} liked={reactions.likes.some((p) => p.id === user.id)} likes={reactions.likes.length} />
-            {reactions.likes.length > 0 && <p className="px-3 text-sm text-muted">Liked by {names(reactions.likes, user.id)}</p>}
-          </div>
-        )}
+        {shared && <div className="-mx-3 mt-3 -mb-2 flex flex-wrap items-center gap-1"><LikeButton id={w.id} name={w.name} liked={reactions.likes.length > 0} /></div>}
+        {own && reactions.likes.length > 0 && <p className="mt-4 flex items-center gap-2 text-muted"><Icon name="heart" className="size-5 text-ink" filled />{reactions.likes.map((p) => p.name).join(" and ")} liked this</p>}
       </section>
-      {shared && <CopyWorkout id={w.id} />}
       {records.length > 0 && (
         <section className="rounded-2xl bg-gold p-5 text-bg sm:p-6">
           <h2 className="flex items-center gap-2"><Icon name="trophy" />{records.length === 1 ? "New personal best" : `${records.length} new personal bests`}</h2>
@@ -115,14 +106,14 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
           </li>
         ))}
       </ul>
-      {social && (
+      {(canPost || reactions.comments.length > 0) && (
         <section id="comments" aria-label="Comments" className="panel scroll-mt-4 p-5 sm:p-6">
           <h2 className="mb-4">Comments</h2>
-          <Comments id={w.id} hint={shared ? `${owner.name} and their friends can see comments.` : "Friends who can see this workout can see comments."}
+          <Comments id={w.id} canPost={canPost} hint={hint}
             comments={reactions.comments.map((c) => ({ id: c.id, person: c.person, text: c.text, when: timeAgo(c.createdAt, tz), canDelete: !!own || c.person.id === user.id }))} />
         </section>
       )}
-      {own && social && <section className="panel p-5 sm:p-6"><WorkoutSwitch id={w.id} on={!own.hidden} /></section>}
+      {own && coach && <section className="panel p-5 sm:p-6"><WorkoutSwitch id={w.id} on={!own.hidden} /></section>}
       {own && <form action={deleteWorkout.bind(null, w.id)} className="text-center">
         <Submit className="btn-text !text-danger" confirm={{ title: "Delete this workout?", text: "It will be removed from your history and charts. This can't be undone.", action: "Delete workout" }}>Delete workout</Submit>
       </form>}

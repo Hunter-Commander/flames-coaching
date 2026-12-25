@@ -5,6 +5,7 @@ import { Submit } from "@/components/submit";
 import { Thumb } from "@/components/thumb";
 import { endProgram, startProgramDay, startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
+import { getMyCoach } from "@/lib/coach-queries";
 import { summaryOf } from "@/lib/exercises";
 import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
 import { formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getTimeZone } from "@/lib/queries";
@@ -15,8 +16,8 @@ export const metadata = { title: "Workout" };
 
 export default async function Today() {
   const user = await requireUser();
-  const [plans, active, run, dates, tz] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(),
+  const [plans, active, run, dates, tz, coach] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id),
   ]);
   const program = run && getProgram(run.programId);
   const at = program && progressOf(program, run.trained);
@@ -86,9 +87,10 @@ export default async function Today() {
           {plans.map((p) => (
             <li key={p.id} className="panel flex flex-col gap-3 p-5">
               <div className="flex items-start justify-between gap-3">
-                <h3 className="text-lg">{p.name}</h3>
+                <div>{coach && p.coachId === coach.id && <p className="text-sm text-muted">From {coach.name}</p>}<h3 className="text-lg">{p.name}</h3></div>
                 <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
               </div>
+              {coach && p.coachId === coach.id && p.coachNote && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3">{p.coachNote}</p>}
               <p className="line-clamp-2 flex-1 text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
               <p className="text-sm text-muted">{planMinutes(p.exercises)} min. {dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
               {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-blue w-full">Start routine</Submit></form>}
