@@ -47,7 +47,7 @@ export default async function ExercisePage({ params }: Props) {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Link href="/exercises" className="text-muted hover:underline">Exercises</Link>
+        <Link href="/exercises" className="text-muted hover:underline">Exercise library</Link>
         <h1>{e.name}</h1>
       </div>
       {e.video && e.poster && <Clip video={e.video} poster={e.poster} name={e.name} />}

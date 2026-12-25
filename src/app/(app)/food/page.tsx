@@ -3,14 +3,14 @@ import { Icon } from "@/components/icon";
 import { DayTotals } from "@/components/macro-bars";
 import { Meals } from "@/components/meals";
 import { requireUser } from "@/lib/auth";
-import { isDay, MEALS, total, whole } from "@/lib/food";
+import { isDay, total, whole } from "@/lib/food";
 import { getMyCoach } from "@/lib/coach-queries";
 import { getEntries, getFoodDays, getOwnFoods, getRecentFoods, getSavedMeals, getTargets } from "@/lib/food-queries";
 import { dayKey, getTimeZone } from "@/lib/queries";
 import { addDays } from "@/lib/stats";
 
 export const metadata = { title: "Food" };
-type Props = { searchParams: Promise<{ day?: string; add?: string }> };
+type Props = { searchParams: Promise<{ day?: string }> };
 const name = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { ...o, timeZone: "UTC" });
 
 export default async function FoodPage({ searchParams }: Props) {
@@ -48,7 +48,7 @@ export default async function FoodPage({ searchParams }: Props) {
             </div>
           ) : <Link href="/food/targets" className="btn-light mt-4 w-full">Set daily targets</Link>}
         </section>
-        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={`${day}${query.add ?? ""}`} day={day} entries={entries} recents={recents} own={own} saved={saved} start={MEALS.find((m) => m === query.add)} /></div>
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={day} day={day} entries={entries} recents={recents} own={own} saved={saved} /></div>
         <section className="panel self-start p-4 sm:p-5 lg:col-start-2">
           <h2 className="!text-lg">Last 7 days</h2>
           <p className="text-sm text-muted">{logged.length ? `Daily average: ${whole(mean("kcal"))} kcal, ${whole(mean("protein"))} g protein` : "Nothing logged in these days yet."}</p>

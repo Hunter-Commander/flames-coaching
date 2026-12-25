@@ -1,5 +1,4 @@
 "use client";
-import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { changeAmount, copyYesterday, deleteEntry, saveMeal } from "@/lib/food-actions";
 import { formatAmount, mealNames, MEALS, parseNumber, scale, total, whole, type Food, type Macros, type Meal } from "@/lib/food";
@@ -9,11 +8,10 @@ import { Icon } from "./icon";
 import { Sheet } from "./sheet";
 
 export type Entry = Macros & { id: string; meal: Meal; name: string; amount: number; unit: string };
-type Props = { day: string; entries: Entry[]; recents: Recent[]; own: Food[]; saved: Saved[]; start?: Meal };
+type Props = { day: string; entries: Entry[]; recents: Recent[]; own: Food[]; saved: Saved[] };
 
-export function Meals({ day, entries, recents, own, saved, start }: Props) {
-  const router = useRouter(), path = usePathname();
-  const [adding, setAdding] = useState<Meal | null>(start ?? null);
+export function Meals({ day, entries, recents, own, saved }: Props) {
+  const [adding, setAdding] = useState<Meal | null>(null);
   const [menu, setMenu] = useState<Meal | null>(null);
   const [editing, setEditing] = useState<Entry | null>(null);
   return (
@@ -44,7 +42,7 @@ export function Meals({ day, entries, recents, own, saved, start }: Props) {
           );
         })}
       </div>
-      {adding && <FoodPicker where={{ day, meal: adding }} recents={recents} own={own} saved={saved} onClose={() => { setAdding(null); if (start) router.replace(path); }} />}
+      {adding && <FoodPicker where={{ day, meal: adding }} recents={recents} own={own} saved={saved} onClose={() => setAdding(null)} />}
       {menu && <MealMenu where={{ day, meal: menu }} empty={!entries.some((e) => e.meal === menu)} onClose={() => setMenu(null)} />}
       {editing && <EditEntry entry={editing} onClose={() => setEditing(null)} />}
     </>
