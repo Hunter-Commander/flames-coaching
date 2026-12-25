@@ -29,7 +29,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
               <Link href={`/sign-in?next=${next}`} className="btn-quiet">I already have one</Link>
             </>
           ) : standing === "self" ? (
-            <><h1>This is your own link</h1><p className="text-muted">Send it to a client. When they open it, they can join you.</p><Link href="/coach/clients" className="btn-primary">Back to clients</Link></>
+            <><h1>This is your own link</h1><p className="text-muted">You can&apos;t be your own coach.</p><Link href="/coach" className="btn-primary">Go to Coach</Link></>
           ) : standing === "client" ? (
             <><h1 className="break-words">{coach.name} is your coach</h1><p className="text-muted">Routines and feedback show up in your Coach section. You choose there whether to share food and body weight too.</p><Link href="/coach" className="btn-primary">Go to Coach</Link></>
           ) : standing === "taken" ? (

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar } from "@/components/avatar";
 import { BodyMap } from "@/components/body-map";
 import { WorkoutSwitch } from "@/components/coach-buttons";
 import { Icon } from "@/components/icon";
-import { Comments, LikeButton } from "@/components/reactions";
+import { Comments } from "@/components/reactions";
 import { SetTag } from "@/components/set-tag";
 import { Stat } from "@/components/stat";
 import { Thumb } from "@/components/thumb";
@@ -13,7 +12,7 @@ import { WorkoutLogger } from "@/components/workout-logger";
 import { deleteWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getExercise, summaryOf } from "@/lib/exercises";
-import { getClient, getClientWorkout, getMyCoach, getReactions } from "@/lib/coach-queries";
+import { getMyCoach, getReactions } from "@/lib/coach-queries";
 import { timeAgo } from "@/lib/coaching";
 import { formatDate, getActiveRun, getBests, getLastSets, getNotes, getPlan, getTimeZone, getWorkout } from "@/lib/queries";
 import { getProgram, itemsFor } from "@/lib/programs";
@@ -25,8 +24,7 @@ export const metadata = { title: "Workout" };
 export default async function WorkoutPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const id = (await params).id;
-  const own = await getWorkout(user.id, id), shared = own ? undefined : await getClientWorkout(user.id, id);
-  const w = own ?? shared;
+  const w = await getWorkout(user.id, id);
   if (!w) notFound();
 
   const groups: { slug: string; sets: typeof w.sets }[] = [];
@@ -37,7 +35,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   }
 
   const slugs = [...new Set(groups.map((g) => g.slug))];
-  if (own && !own.finishedAt) {
+  if (!w.finishedAt) {
     const [last, bests, plan, notes] = await Promise.all([
       getLastSets(user.id, slugs), getBests(user.id, slugs), w.planId ? getPlan(user.id, w.planId) : undefined, getNotes(user.id, slugs),
     ]);
@@ -56,13 +54,11 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
     );
   }
 
-  const owner = shared?.owner ?? { id: user.id, name: user.name }, finishedAt = w.finishedAt!;
-  const client = shared && await getClient(user.id, owner.id);
+  const finishedAt = w.finishedAt;
   const [bests, tz, reactions, coach] = await Promise.all([
-    getBests(owner.id, slugs, w.startedAt), getTimeZone(), getReactions(w.id, client && { me: user.id, since: client.since }), own ? getMyCoach(user.id) : undefined,
+    getBests(user.id, slugs, w.startedAt), getTimeZone(), getReactions(w.id), getMyCoach(user.id),
   ]);
-  const canPost = !!shared || !!coach;
-  const hint = shared ? `Only you and ${owner.name} can see comments.` : coach ? `Only you and ${coach.name} can see new comments.` : "Only you can see these comments now.";
+  const hint = coach ? `Only you and ${coach.name} can see new comments.` : "Only you can see these comments now.";
   const work = w.sets.filter((s) => s.kind !== "warmup");
   const volume = work.reduce((n, s) => n + s.weight * s.reps, 0);
   const records = groups.flatMap((g) => {
@@ -77,7 +73,6 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <section className="stage p-edge sm:p-8">
-        {shared && <Link href={`/coach/clients/${owner.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={owner.name} /><span className="min-w-0 break-words">{owner.name}</span></Link>}
         <div className="flex flex-col gap-4 sm:flex-row-reverse sm:items-end sm:justify-between">
           <BodyMap levels={levels} className="h-52 shrink-0 sm:h-72" />
           <div className="min-w-0"><p className="text-muted">{formatDate(w.startedAt, tz, true)}{w.programWeek && `, week ${w.programWeek} day ${w.programDay}`}</p>
@@ -88,8 +83,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
             <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="mt-0.5"><Stat>{value}</Stat></dd></div>
           ))}
         </dl>
-        {shared && <div className="-mx-3 mt-3 -mb-2 flex flex-wrap items-center gap-1"><LikeButton id={w.id} name={w.name} liked={reactions.likes.length > 0} /></div>}
-        {own && reactions.likes.length > 0 && <p className="mt-4 flex items-center gap-2 text-muted"><Icon name="heart" className="size-5 text-ink" filled />{reactions.likes.map((p) => p.name).join(" and ")} liked this</p>}
+        {reactions.likes.length > 0 && <p className="mt-4 flex items-center gap-2 text-muted"><Icon name="heart" className="size-5 text-ink" filled />{reactions.likes.map((p) => p.name).join(" and ")} liked this</p>}
       </section>
       {records.length > 0 && (
         <section className="rounded-2xl bg-gold p-5 text-bg sm:p-6">
@@ -109,17 +103,17 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
           </li>
         ))}
       </ul>
-      {(canPost || reactions.comments.length > 0) && (
+      {(coach || reactions.comments.length > 0) && (
         <section id="comments" aria-label="Comments" className="panel scroll-mt-4 p-edge">
           <h2 className="mb-4">Comments</h2>
-          <Comments id={w.id} canPost={canPost} hint={hint}
-            comments={reactions.comments.map((c) => ({ id: c.id, person: c.person, text: c.text, when: timeAgo(c.createdAt, tz), canDelete: !!own || c.person.id === user.id }))} />
+          <Comments id={w.id} canPost={!!coach} hint={hint}
+            comments={reactions.comments.map((c) => ({ id: c.id, person: c.person, text: c.text, when: timeAgo(c.createdAt, tz), canDelete: true }))} />
         </section>
       )}
-      {own && coach && <section className="panel p-edge"><WorkoutSwitch id={w.id} on={!own.hidden} /></section>}
-      {own && <form action={deleteWorkout.bind(null, w.id)} className="text-center">
+      {coach && <section className="panel p-edge"><WorkoutSwitch id={w.id} on={!w.hidden} /></section>}
+      <form action={deleteWorkout.bind(null, w.id)} className="text-center">
         <Submit className="btn-text !text-danger" confirm={{ title: "Delete this workout?", text: "It will be removed from your history and charts. This can't be undone.", action: "Delete workout" }}>Delete workout</Submit>
-      </form>}
+      </form>
     </>
   );
 }

@@ -209,7 +209,7 @@ export const socialProfile = pgTable("social_profile", {
   code: text("code").notNull().unique(),
   /** Turned on by people who coach others. Their invite link only works while it's on. */
   coaching: boolean("coaching").notNull().default(false),
-  /** When they last looked at what their coach sent, and at their clients. */
+  /** When they last looked at what their coach sent. `clientsSeenAt` is unused while coaches have no pages. */
   seenAt: ts("seen_at").notNull().defaultNow(),
   clientsSeenAt: ts("clients_seen_at").notNull().defaultNow(),
 });

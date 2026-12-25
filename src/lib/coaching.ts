@@ -1,18 +1,10 @@
 export type Person = { id: string; name: string };
-export type FeedItem = {
-  id: string; name: string; owner: Person; startedAt: Date; finishedAt: Date;
-  sets: number; volume: number; records: number; liked: boolean; comments: number; isNew: boolean;
-};
 export type Comment = { id: string; person: Person; text: string; createdAt: Date };
 export type Activity = { id: string; person: Person; workoutId: string; workoutName: string; text: string | null; createdAt: Date; isNew: boolean };
 export type Coaching = Person & { since: Date; shareFood: boolean; shareWeight: boolean };
-export type Client = Person & { since: Date; last: Date | null; week: number };
 /** Where someone stands with the coach whose link they opened. */
 export type Standing = "none" | "self" | "client" | "taken";
 export type Result = { ok: true } | { ok: false; error: string };
-
-/** A client who hasn't trained for a week, counted from when they joined if they never have. */
-export const needsCheckIn = (c: Client, now = Date.now()) => now - Math.max(+(c.last ?? 0), +c.since) >= 7 * 864e5;
 
 /** Accepts a whole invite link or just its code. */
 export const codeFrom = (text: string) => text.trim().match(/(?:^|\/join\/)([a-z0-9]{6,40})\/?(?:[?#].*)?$/)?.[1];

@@ -5,7 +5,7 @@ import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
-import { getMyCoach, getProfile } from "@/lib/coach-queries";
+import { getMyCoach } from "@/lib/coach-queries";
 import { summaryOf } from "@/lib/exercises";
 import { dayKey, formatDate, getActiveWorkout, getPlans, getPlanDates, getPlanTimes, getTimeZone } from "@/lib/queries";
 import { plural, scheduleOf } from "@/lib/schedule";
@@ -15,7 +15,7 @@ export const metadata = { title: "Workout builder" };
 
 export default async function Builder() {
   const user = await requireUser();
-  const [plans, active, dates, tz, coach, profile] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id), getProfile(user.id)]);
+  const [plans, active, dates, tz, coach] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id)]);
   const times = await getPlanTimes(user.id, plans.filter((p) => scheduleOf(p)).map((p) => p.id)), today = dayKey(new Date(), tz);
   return (
     <>
@@ -41,10 +41,7 @@ export default async function Builder() {
                 <div className="flex-1">{schedule ? <ScheduleLine schedule={schedule} trained={(times[p.id] ?? []).map((t) => dayKey(t, tz))} today={today} />
                   : <p className="line-clamp-2 text-sm text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>}
                   <p className="mt-1 text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p></div>
-                {(!active || profile.coaching) && <div className="flex flex-wrap items-center gap-2">
-                  {!active && <form className="flex-1" action={startWorkout.bind(null, p.id)}><Submit className="btn-quiet !min-h-11 w-full whitespace-nowrap !px-4"><Icon name="play" className="size-4 text-link" />Start routine</Submit></form>}
-                  {profile.coaching && <Link href={`/coach/assign?routine=${p.id}`} className="btn-text !min-h-11 whitespace-nowrap">Assign to clients</Link>}
-                </div>}
+                {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-quiet !min-h-11 w-full whitespace-nowrap !px-4"><Icon name="play" className="size-4 text-link" />Start routine</Submit></form>}
               </li>
             );
           })}

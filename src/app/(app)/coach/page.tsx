@@ -82,7 +82,7 @@ export default async function Coach() {
         <WeightSwitch on={coach.shareWeight} />
       </section>
       <LeaveCoach name={coach.name} />
-      <MarkSeen list="coach" />
+      <MarkSeen />
     </>
   );
 }

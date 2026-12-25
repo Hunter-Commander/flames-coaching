@@ -23,10 +23,6 @@ import FoodPage from "@/app/(app)/food/page";
 import Targets from "@/app/(app)/food/targets/page";
 import History from "@/app/(app)/history/page";
 import Coach from "@/app/(app)/coach/page";
-import Clients from "@/app/(app)/coach/clients/page";
-import ClientPage from "@/app/(app)/coach/clients/[id]/page";
-import Assign from "@/app/(app)/coach/assign/page";
-import InviteClient from "@/app/(app)/coach/invite/page";
 import Join from "@/app/join/[code]/page";
 import Settings from "@/app/(app)/settings/page";
 import { searchFoods } from "@/lib/foods";
@@ -48,7 +44,7 @@ const routes: [RegExp, Page, Page | null][] = [
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],
   [/^\/plans\/(?<id>[^/]+)\/view$/, ViewPlan, AppLayout], [/^\/programs\/(?<id>[^/]+)\/day$/, ProgramDay, AppLayout], [/^\/programs$/, Programs, AppLayout], [/^\/programs\/(?<id>[^/]+)$/, ProgramPage, AppLayout], [/^\/progress$/, Progress, AppLayout],
   [/^\/food$/, FoodPage, AppLayout], [/^\/food\/targets$/, Targets, AppLayout],
-  [/^\/coach$/, Coach, AppLayout], [/^\/coach\/clients$/, Clients, AppLayout], [/^\/coach\/clients\/(?<id>[^/]+)$/, ClientPage, AppLayout], [/^\/coach\/invite$/, InviteClient, AppLayout], [/^\/coach\/assign$/, Assign, AppLayout], [/^\/join\/(?<code>[^/]+)$/, Join, null],
+  [/^\/coach$/, Coach, AppLayout], [/^\/join\/(?<code>[^/]+)$/, Join, null],
   [/^\/history$/, History, AppLayout], [/^\/settings$/, Settings, AppLayout],
 ];
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { initialOf } from "@/components/avatar";
-import { CoachLink, SettingsLink } from "@/components/coach-link";
+import { CoachLink } from "@/components/coach-link";
 import { IconMotion } from "@/components/icon-motion";
 import { Nav } from "@/components/nav";
 import { TimeZone } from "@/components/time-zone";
@@ -18,8 +18,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/today" className="poster flex min-h-11 items-center text-2xl">{APP_NAME}</Link>
         <div className="flex items-center gap-2 sm:gap-3">
           <Nav active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null} />
-          <CoachLink news={news.fromCoach} />
-          <SettingsLink initial={initialOf(user.name)} news={news.fromClients} />
+          <CoachLink news={news} />
+          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center glass rounded-full font-semibold uppercase transition hover:brightness-125">
+            {initialOf(user.name)}
+          </Link>
         </div>
       </header>
       <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-6">{children}</main>

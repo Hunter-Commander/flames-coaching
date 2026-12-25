@@ -53,9 +53,9 @@ package, copy its `dist/reader/zxing_reader.wasm` to `public/zxing/reader-<versi
 
 ## Coaching
 
-A coach shares a private link (`/join/<code>`) and the client joins by opening it. Coaches see their clients' finished workouts, except hidden ones. Food and
-body weight need the client's switch, and the food switch also lets the coach set daily targets. Clients never see the coach's training. `coachedBy` in `src/lib/coach-queries.ts` is the single rule for access to a
-client's workouts, so any new screen that shows them should go through it.
+The app has only the client's side: people join a coach with a private link (`/join/<code>`), then get routines, targets and comments on `/coach`. There are no pages for
+coaches, so nothing in the app creates invite links or sends anything. The tables for it (`social_profile`, `coaching`) are kept. A coach's side would need its own access rule:
+skip workouts with `hidden` set, and check `share_food` and `share_weight` before showing food or body weight.
 
 A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed. The same goes for a person's own routines, which get their days in the workout builder (`/plans`).
 
