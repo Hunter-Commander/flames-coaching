@@ -17,7 +17,7 @@ export function BarLoader() {
       <Barbell total={total} unit={unit} className="h-auto w-full" />
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <p className="font-display text-7xl font-bold leading-none tabular-nums">
+          <p className="figure text-6xl">
             {total}<button onClick={swap} className="ml-2 text-4xl underline decoration-dotted underline-offset-4"
               aria-label={`Showing ${unit}. Switch units`}>{unit}</button>
           </p>

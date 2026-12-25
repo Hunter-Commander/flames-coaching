@@ -1,35 +1,56 @@
 // Same functions as src/lib/actions.ts, writing the sample data.
 import { templates } from "@/lib/templates";
 import { go, refresh } from "./navigation";
-import { getActiveWorkout, getLastSets, getPlan } from "./queries";
-import { persist, planFrom, state, uid } from "./store";
+import { getProgram, itemsFor, progressOf } from "@/lib/programs";
+import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
+import { persist, planFrom, state, uid, type Item, type Workout } from "./store";
 const fail = (error: string) => ({ ok: false as const, error });
 const to = (path: string) => { persist(); go(path); };
 
 export async function savePlan(id: string | null, input: any) {
-  if (!input.name.trim()) return fail("Give the plan a name.");
+  if (!input.name.trim()) return fail("Give the routine a name.");
   const next = { id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ ...i, id: uid() })) };
   state.plans = [next, ...state.plans.filter((p) => p.id !== id)];
-  to("/plans");
+  to("/today");
   return { ok: true as const };
 }
 export async function addTemplate(id: string) { state.plans.unshift(planFrom(templates.find((t) => t.id === id)!)); persist(); refresh(); }
-export async function deletePlan(id: string) { state.plans = state.plans.filter((p) => p.id !== id); to("/plans"); }
-export async function startWorkout(planId: string | null) {
+export async function deletePlan(id: string) { state.plans = state.plans.filter((p) => p.id !== id); to("/today"); }
+async function create(items: Omit<Item, "id">[], values: Partial<Workout> & { name: string }) {
   const active = await getActiveWorkout("");
   if (active) return go(`/workout/${active.id}`);
-  const plan = planId ? await getPlan("", planId) : undefined;
-  const last = await getLastSets("", plan?.exercises.map((e) => e.slug) ?? []);
+  const last = await getLastSets("", items.map((e) => e.slug));
   const id = uid();
   state.workouts.push({
-    id, planId: plan?.id, name: plan?.name ?? "Open workout", startedAt: new Date(), finishedAt: null,
-    sets: (plan?.exercises ?? []).flatMap((e, exercisePosition) => Array.from({ length: e.sets }, (_, position) => ({
-      id: uid(), slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds, done: false,
+    ...values, id, startedAt: new Date(), finishedAt: null,
+    sets: items.flatMap((e, exercisePosition) => Array.from({ length: e.sets }, (_, position) => ({
+      id: uid(), slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds, done: false, kind: "work" as const,
       weight: (last[e.slug]?.[position] ?? last[e.slug]?.at(-1))?.weight ?? 0,
     }))),
   });
   to(`/workout/${id}`);
 }
+export async function startWorkout(planId: string | null) {
+  const plan = planId ? await getPlan("", planId) : undefined;
+  await create(plan?.exercises ?? [], { planId: plan?.id, name: plan?.name ?? "Open workout" });
+}
+export async function startProgramDay() {
+  const run = await getActiveRun(""), program = run && getProgram(run.programId);
+  if (!run || !program) return go("/programs");
+  const at = progressOf(program, run.trained);
+  if (!at.finished) await create(itemsFor(program, at.week, at.day), { name: program.days[at.day - 1].name, runId: run.id, programWeek: at.week, programDay: at.day });
+}
+export async function startProgram(programId: string) { state.run = { id: uid(), programId }; to("/today"); }
+export async function endProgram() { state.run = null; persist(); refresh(); }
+export async function saveNote(slug: string, text: string) { if (text.trim()) state.notes[slug] = text.trim(); else delete state.notes[slug]; persist(); return { ok: true as const }; }
+export async function logBodyWeight(weight: number) {
+  if (!(weight >= 20 && weight <= 500)) return fail("Enter a weight between 20 and 500 kg.");
+  const day = dayKey(new Date(), await getTimeZone());
+  state.weights = [...state.weights.filter((w) => w.day !== day), { id: uid(), day, weight }];
+  persist(); refresh();
+  return { ok: true as const };
+}
+export async function deleteBodyWeight(id: string) { state.weights = state.weights.filter((w) => w.id !== id); persist(); refresh(); }
 export const lastSetsFor = async (slug: string) => (await getLastSets("", [slug]))[slug] ?? [];
 function write(id: string, sets: any[], finish: boolean) {
   const w = state.workouts.find((x) => x.id === id && !x.finishedAt);

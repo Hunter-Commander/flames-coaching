@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BodyMap } from "@/components/body-map";
 import { Clip } from "@/components/clip";
-import { ProgressChart } from "@/components/progress-chart";
+import { MetricChart } from "@/components/metric-chart";
 import { requireUser } from "@/lib/auth";
 import { getExercise } from "@/lib/exercises";
 import { formatDate, getExerciseLog, getTimeZone } from "@/lib/queries";
@@ -21,7 +21,6 @@ export default async function ExercisePage({ params }: Props) {
   const [log, tz] = await Promise.all([getExerciseLog(user.id, e.slug), getTimeZone()]);
 
   const weighted = log.some((w) => w.sets.some((s) => s.weight > 0));
-  const title = weighted ? "Estimated one-rep max" : "Most reps in a set";
   const points = log.map((w) => ({
     t: w.date.getTime(), label: formatDate(w.date, tz),
     value: weighted ? fromKg(Math.max(...w.sets.map((s) => estimateMax(s.weight, s.reps))), user.unit) : Math.max(...w.sets.map((s) => s.reps)),
@@ -29,10 +28,18 @@ export default async function ExercisePage({ params }: Props) {
   const facts = [
     ["Works", e.muscles], ["Also works", e.secondary], ["Equipment", e.equipment], ["Level", [e.difficulty]],
   ] as const;
+  const line = (pick: (sets: { weight: number; reps: number }[]) => number) => points.map((p, i) => ({ ...p, value: pick(log[i].sets) }));
+  const mostReps = { name: "Most reps", unit: "reps", points: line((x) => Math.max(...x.map((v) => v.reps))) };
+  const metrics = weighted ? [
+    { name: "One-rep max (est.)", unit: user.unit, points },
+    { name: "Heaviest weight", unit: user.unit, points: line((x) => fromKg(Math.max(...x.map((v) => v.weight)), user.unit)) },
+    { name: "Volume", unit: user.unit, points: line((x) => Math.round(fromKg(x.reduce((n, v) => n + v.weight * v.reps, 0), user.unit))) },
+    mostReps,
+  ] : [mostReps];
   const sets = log.flatMap((w) => w.sets);
   const show = (n: number) => `${n.toLocaleString("en", { maximumFractionDigits: 1 })} ${weighted ? user.unit : "reps"}`;
   const figures = log.length ? [
-    [weighted ? "Best est. max" : "Best set", show(Math.max(...points.map((p) => p.value)))],
+    [weighted ? "Est. max" : "Best set", show(Math.max(...points.map((p) => p.value)))],
     weighted ? ["Heaviest", formatWeight(Math.max(...sets.map((s) => s.weight)), user.unit)] : ["Total reps", sets.reduce((n, s) => n + s.reps, 0).toLocaleString("en")],
     ["Workouts", String(log.length)],
   ] : [];
@@ -63,13 +70,11 @@ export default async function ExercisePage({ params }: Props) {
         {!log.length && <p className="text-muted">You haven&apos;t logged this one yet. Your sets will show up here.</p>}
         {figures.length > 0 && (
           <dl className="grid grid-cols-3 gap-3">
-            {figures.map(([k, v]) => <div key={k} className="panel p-4"><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-1 text-2xl sm:text-4xl">{v}</dd></div>)}
+            {figures.map(([k, v]) => <div key={k} className="panel p-4"><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-2 text-xl sm:text-3xl">{v}</dd></div>)}
           </dl>
         )}
         {points.length > 1 && (
-          <figure className="panel p-5">
-            <figcaption className="mb-3 font-medium">{title}</figcaption>
-            <ProgressChart points={points} unit={weighted ? user.unit : "reps"} title={title} />
+          <figure className="panel p-5"><MetricChart metrics={metrics} />
           </figure>
         )}
         {log.length > 0 && (

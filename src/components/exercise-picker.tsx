@@ -1,11 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { ExerciseSummary } from "@/lib/exercises";
+import { Thumb } from "./thumb";
 
-export function ExercisePicker({ onPick }: { onPick: (e: ExerciseSummary) => void }) {
+export function ExercisePicker({ onPick, start = "", label = "Add exercise", className = "btn-blue w-full sm:w-auto sm:self-start" }: {
+  onPick: (e: ExerciseSummary) => void; start?: string; label?: React.ReactNode; className?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(start);
   const [results, setResults] = useState<ExerciseSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -25,10 +28,10 @@ export function ExercisePicker({ onPick }: { onPick: (e: ExerciseSummary) => voi
 
   return (
     <>
-      <button type="button" className="btn-quiet w-full sm:w-auto sm:self-start" onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
-        Add exercise
+      <button type="button" className={className} onClick={() => { setOpen(true); dialog.current?.showModal(); }}>
+        {label}
       </button>
-      <dialog ref={dialog} onClose={() => { setOpen(false); setQ(""); }} aria-label="Add exercise"
+      <dialog ref={dialog} onClose={() => { setOpen(false); setQ(start); }} aria-label="Add exercise"
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
         className="m-0 h-dvh max-h-none w-full max-w-none sm:m-auto sm:h-[80dvh] sm:w-[36rem] sm:rounded-3xl bg-surface text-ink">
         <div className="flex h-full flex-col">
@@ -43,10 +46,10 @@ export function ExercisePicker({ onPick }: { onPick: (e: ExerciseSummary) => voi
             <ul className="divide-y divide-line">
               {results?.map((e) => (
                 <li key={e.slug}>
-                  <button type="button" className="w-full px-4 py-3 text-left hover:bg-raised"
+                  <button type="button" className="flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-raised"
                     onClick={() => { onPick(e); dialog.current?.close(); }}>
-                    <span className="block font-medium">{e.name}</span>
-                    <span className="text-sm text-muted">{[...e.muscles, ...e.equipment].join(", ")}</span>
+                    <Thumb exercise={e} />
+                    <span><span className="block font-medium">{e.name}</span><span className="text-sm text-muted">{[...e.muscles, ...e.equipment].join(", ")}</span></span>
                   </button>
                 </li>
               ))}

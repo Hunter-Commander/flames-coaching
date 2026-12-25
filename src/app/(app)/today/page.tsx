@@ -1,125 +1,100 @@
 import Link from "next/link";
-import { Barbell, describePlates } from "@/components/barbell";
-import { BodyMap } from "@/components/body-map";
 import { Icon } from "@/components/icon";
+import { ProgramCard } from "@/components/program-card";
 import { Submit } from "@/components/submit";
-import { addTemplate, startWorkout } from "@/lib/actions";
+import { Thumb } from "@/components/thumb";
+import { endProgram, startProgramDay, startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
-import { getExercise, summaryOf } from "@/lib/exercises";
-import { dayKey, formatDate, getActiveWorkout, getHistory, getLastSets, getPlanDates, getPlans, getSetCounts, getTimeZone } from "@/lib/queries";
-import { addDays, muscleSets, planMinutes, toLevels, weekStart, weekStreak } from "@/lib/stats";
-import { templates } from "@/lib/templates";
-import { BAR, formatVolume, fromKg } from "@/lib/units";
+import { summaryOf } from "@/lib/exercises";
+import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
+import { formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getTimeZone } from "@/lib/queries";
+import { planMinutes } from "@/lib/stats";
+import { formatVolume } from "@/lib/units";
 
-export const metadata = { title: "Today" };
+export const metadata = { title: "Workout" };
 
 export default async function Today() {
   const user = await requireUser();
-  const [plans, active, history, planDates, counts, tz] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getHistory(user.id, { limit: 400 }), getPlanDates(user.id),
-    getSetCounts(user.id, new Date(Date.now() - 7 * 864e5)), getTimeZone(),
+  const [plans, active, run, dates, tz] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(),
   ]);
-  const today = dayKey(new Date(), tz), monday = weekStart(today);
-  const days = history.map((w) => dayKey(w.startedAt, tz));
-  const thisWeek = history.filter((_, i) => days[i] >= monday);
-  const streak = weekStreak(days, today);
-  const volume = thisWeek.reduce((n, w) => n + w.volume, 0);
-
-  // Next up: the plan that has waited longest.
-  const queue = [...plans].sort((a, b) => (planDates[a.id]?.getTime() ?? 0) - (planDates[b.id]?.getTime() ?? 0));
-  const next = queue[0];
-  const last = await getLastSets(user.id, next?.exercises.map((e) => e.slug) ?? []);
-  const lift = next?.exercises.map((e) => ({ exercise: summaryOf(e.slug), weight: fromKg(last[e.slug]?.[0]?.weight ?? 0, user.unit) }))
-    .find((l) => l.exercise.equipment.includes("Barbell") && l.weight >= BAR[user.unit]);
-
-  const byMuscle = muscleSets(counts.map((c) => {
-    const e = getExercise(c.slug);
-    return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets: c.sets };
-  }));
-  const top = Object.entries(byMuscle).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const program = run && getProgram(run.programId);
+  const at = program && progressOf(program, run.trained);
+  const items = program && at ? itemsFor(program, at.week, at.day) : [];
 
   return (
     <>
-      <h1>{formatDate(new Date(), tz)}</h1>
+      <h1>Workout</h1>
 
-      {active ? (
-        <section className="hero flex flex-col gap-5 p-6 sm:p-8">
-          <div><p className="font-medium">In progress</p><h2 className="mt-1 !text-4xl sm:!text-5xl">{active.name}</h2></div>
-          <Link href={`/workout/${active.id}`} className="btn-light sm:self-start"><Icon name="play" className="size-5" />Continue workout</Link>
-        </section>
-      ) : next ? (
-        <section className="hero flex flex-col gap-5 p-6 sm:p-8">
-          <div>
-            <p className="font-medium">Next up</p>
-            <h2 className="mt-1 !text-4xl sm:!text-5xl">{next.name}</h2>
-            <p className="mt-2">{next.exercises.length} {next.exercises.length === 1 ? "exercise" : "exercises"}, about {planMinutes(next.exercises)} min</p>
-          </div>
-          {lift && (
-            <div className="-mx-6 rounded-none bg-[#8f1f15] px-6 py-4 sm:-mx-8 sm:px-8">
-              <Barbell total={lift.weight} unit={user.unit} className="mx-auto h-24 w-full sm:h-32" />
-              <p className="mt-3 flex flex-wrap justify-between gap-x-4">
-                <span className="font-semibold">{lift.exercise.name}, {lift.weight} {user.unit}</span><span>{describePlates(lift.weight, user.unit)}</span>
-              </p>
-            </div>
-          )}
-          <form action={startWorkout.bind(null, next.id)}><Submit className="btn-light w-full sm:w-auto"><Icon name="play" className="size-5" />Start workout</Submit></form>
-        </section>
-      ) : (
-        <section className="hero flex flex-col gap-5 p-6 sm:p-8">
-          <div><h2 className="!text-4xl">Pick your first plan</h2><p className="mt-2">You can change every exercise later.</p></div>
-          <ul className="flex flex-col gap-2">
-            {templates.map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-4 rounded-2xl bg-[#8f1f15] p-4">
-                <span><span className="block text-lg font-semibold">{t.name}</span><span className="text-sm">{t.blurb}</span></span>
-                <form action={addTemplate.bind(null, t.id)}><Submit className="btn-light">Add</Submit></form>
-              </li>
-            ))}
-          </ul>
-          <Link href="/plans/new" className="font-medium underline underline-offset-4">Or write your own</Link>
+      {active && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-accent p-5">
+          <div><p className="text-sm">In progress</p><h2>{active.name}</h2></div>
+          <Link href={`/workout/${active.id}`} className="btn-light w-full sm:w-auto"><Icon name="play" className="size-5" />Continue workout</Link>
         </section>
       )}
 
-      <section className="panel p-5 sm:p-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2>This week</h2>
-          {streak > 0 && <p className="text-muted"><strong className="font-semibold text-ink">{streak} {streak === 1 ? "week" : "weeks"}</strong> in a row</p>}
-        </div>
-        <ol className="mt-4 grid grid-cols-7 gap-1.5 text-center text-sm">
-          {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {
-            const hit = days.includes(day);
-            return (
-              <li key={day} className="flex flex-col items-center gap-2">
-                <span className={day === today ? "font-semibold" : "text-muted"}>{new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })}</span>
-                <span className={`grid size-10 place-items-center rounded-full ${hit ? "bg-done text-on-done" : "bg-sunken"} ${day === today ? "outline-2 outline-offset-2 outline-ink" : ""}`}>
-                  {hit ? <><Icon name="check" className="size-5" weight={3} /><span className="sr-only">Trained</span></> : <span className="text-muted">{Number(day.slice(8))}</span>}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        <dl className="mt-5 grid grid-cols-3 gap-4 border-t border-line pt-4">
-          {[["Workouts", thisWeek.length.toLocaleString("en")], ["Sets", thisWeek.reduce((n, w) => n + w.sets, 0).toLocaleString("en")], ["Lifted", formatVolume(volume, user.unit)]].map(([k, v]) => (
-            <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-1 text-2xl sm:text-4xl">{v}</dd></div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="panel p-5 sm:p-6">
-        <h2>Muscles, last 7 days</h2>
-        <div className="mt-4 grid items-center gap-6 sm:grid-cols-2">
-          <BodyMap levels={toLevels(byMuscle)} className="mx-auto h-64 w-full sm:h-80" />
-          {top.length ? (
-            <ul className="flex flex-col gap-3">
-              {top.map(([m, n]) => (
-                <li key={m}>
-                  <span className="flex justify-between"><span className="font-medium">{m}</span><span className="tabular-nums text-muted">{n} {n === 1 ? "set" : "sets"}</span></span>
-                  <span className="mt-1.5 block h-2 rounded-full bg-sunken"><span className="block h-2 rounded-full bg-[var(--mark)]" style={{ width: `${(n / top[0][1]) * 100}%` }} /></span>
+      {program && at ? (
+        <section className="panel p-5 sm:p-6">
+          <p className="text-sm text-muted">{at.finished ? "Program complete" : `Active program, week ${at.week} of ${program.weeks}`}</p>
+          <h2 className="!text-2xl"><Link href={`/programs/${program.id}`} className="inline-flex items-center gap-1 hover:underline">{program.name}<Icon name="next" className="size-5 text-muted" /></Link></h2>
+          <ol className="mt-4 flex items-center" aria-label={`Week ${at.week}`}>
+            {program.days.map((d, i) => {
+              const done = at.done.has(`${at.week}-${i + 1}`), now = !at.finished && i + 1 === at.day;
+              return (
+                <li key={d.name} className="flex flex-1 items-center last:flex-none">
+                  <span title={d.name} className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${done ? "bg-raised text-ink" : now ? "bg-ink text-bg" : "border border-line text-muted"}`}>
+                    {done ? <Icon name="check" className="size-4" weight={3} /> : i + 1}<span className="sr-only">{d.name}{done ? ", done" : now ? ", next" : ""}</span>
+                  </span>
+                  {i < program.days.length - 1 && <span className={`mx-1.5 h-0.5 flex-1 rounded-full ${done ? "bg-muted" : "bg-line"}`} />}
                 </li>
-              ))}
-              <li className="text-sm text-muted">An assisting muscle counts as half a set.</li>
-            </ul>
-          ) : <p className="text-muted">Finish a workout and the muscles you trained light up here.</p>}
-        </div>
+              );
+            })}
+          </ol>
+          <dl className="mt-5 grid grid-cols-2 divide-x divide-line rounded-xl bg-raised py-3 text-center">
+            <div><dd className="figure text-lg">{formatVolume(run.trained.reduce((n, t) => n + t.volume, 0), user.unit)}</dd><dt className="mt-1 text-sm text-muted">Lifted so far</dt></div>
+            <div><dd className="figure text-lg">{run.trained.reduce((n, t) => n + t.sets, 0)}</dd><dt className="mt-1 text-sm text-muted">Sets logged</dt></div>
+          </dl>
+          {at.finished ? (
+            <div className="mt-5 flex flex-col gap-3">
+              <p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
+              <form action={endProgram}><Submit className="btn-light w-full">Choose a new program</Submit></form>
+            </div>
+          ) : (
+            <>
+              <div className="mt-5 flex items-baseline justify-between gap-3"><h3 className="text-lg">{program.days[at.day - 1].name}</h3><span className="text-sm text-muted">{phaseOf(program, at.week).label}, {planMinutes(items)} min</span></div>
+              <ul className="mt-3 flex flex-col gap-3">
+                {items.map((e) => (
+                  <li key={e.slug} className="flex items-center gap-3"><Thumb exercise={summaryOf(e.slug)} className="size-11" /><span className="flex-1 font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="tabular-nums text-muted">{e.sets} × {e.reps}</span></li>
+                ))}
+              </ul>
+              {!active && <form action={startProgramDay} className="mt-5"><Submit className="btn-light !min-h-14 w-full text-lg">Start day {at.day}</Submit></form>}
+            </>
+          )}
+        </section>
+      ) : (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between"><h2>Follow a program</h2><Link href="/programs" className="text-link">See all</Link></div>
+          <ProgramCard program={programs[0]} />
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between"><h2>Routines</h2><Link href="/plans/new" className="btn-quiet !min-h-11 !px-4"><Icon name="plus" className="size-5" />New</Link></div>
+        {!active && <form action={startWorkout.bind(null, null)}><Submit className="btn-quiet w-full !justify-start"><Icon name="plus" className="size-5" />Start empty workout</Submit></form>}
+        {!plans.length && <p className="panel p-5 text-muted">No routines yet. Make your own, or <Link href="/programs#routines" className="link">copy a ready-made one</Link>.</p>}
+        <ul className="grid gap-3 md:grid-cols-2">
+          {plans.map((p) => (
+            <li key={p.id} className="panel flex flex-col gap-3 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-lg">{p.name}</h3>
+                <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
+              </div>
+              <p className="line-clamp-2 flex-1 text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
+              <p className="text-sm text-muted">{planMinutes(p.exercises)} min. {dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
+              {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-blue w-full">Start routine</Submit></form>}
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { BodyMap } from "@/components/body-map";
 import { Credit } from "@/components/credit";
 import { ExerciseFilters } from "@/components/exercise-filters";
+import { Thumb } from "@/components/thumb";
 import { Icon } from "@/components/icon";
 import { allEquipment, allMuscles, searchExercises } from "@/lib/exercises";
 
@@ -30,10 +30,7 @@ export default async function Exercises({ searchParams }: { searchParams: Promis
           {found.slice(0, show).map((e) => (
             <li key={e.slug}>
               <Link href={`/exercises/${e.slug}`} prefetch={false} className="panel flex h-full items-center gap-4 p-3 pr-4 transition hover:bg-raised active:scale-[0.99]">
-                {e.poster
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={e.poster} alt="Has a video" loading="lazy" className="h-16 w-20 shrink-0 rounded-xl object-cover" />
-                  : <span className="grid h-16 w-20 shrink-0 place-items-center rounded-xl bg-sunken" aria-hidden><BodyMap className="h-14" levels={Object.fromEntries([...e.secondary.map((m) => [m, 0.3]), ...e.muscles.map((m) => [m, 1])])} /></span>}
+                <Thumb exercise={e} className="size-14" />
                 <span className="flex-1"><span className="block font-semibold leading-snug">{e.name}</span>
                   <span className="text-sm text-muted">{[...e.muscles, ...e.equipment].join(", ")}</span></span>
                 <Icon name="next" className="size-5 text-muted" />

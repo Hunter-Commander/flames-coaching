@@ -2,12 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BodyMap } from "@/components/body-map";
 import { Icon } from "@/components/icon";
+import { SetTag } from "@/components/set-tag";
+import { Thumb } from "@/components/thumb";
 import { Submit } from "@/components/submit";
 import { WorkoutLogger } from "@/components/workout-logger";
 import { deleteWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getExercise, summaryOf } from "@/lib/exercises";
-import { formatDate, getBests, getLastSets, getPlan, getTimeZone, getWorkout } from "@/lib/queries";
+import { formatDate, getActiveRun, getBests, getLastSets, getNotes, getPlan, getTimeZone, getWorkout } from "@/lib/queries";
+import { getProgram, itemsFor } from "@/lib/programs";
 import { isRecord, muscleSets, toLevels } from "@/lib/stats";
 import { estimateMax, formatDuration, formatVolume, formatWeight } from "@/lib/units";
 
@@ -27,44 +30,44 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
 
   const slugs = [...new Set(groups.map((g) => g.slug))];
   if (!w.finishedAt) {
-    const [last, bests, plan] = await Promise.all([
-      getLastSets(user.id, slugs), getBests(user.id, slugs), w.planId ? getPlan(user.id, w.planId) : undefined,
+    const [last, bests, plan, notes] = await Promise.all([
+      getLastSets(user.id, slugs), getBests(user.id, slugs), w.planId ? getPlan(user.id, w.planId) : undefined, getNotes(user.id, slugs),
     ]);
+    const run = w.runId && w.programWeek && w.programDay ? await getActiveRun(user.id) : null;
+    const program = run && run.id === w.runId ? getProgram(run.programId) : undefined;
+    const targets = program ? itemsFor(program, w.programWeek!, w.programDay!) : plan?.exercises;
     return (
       <>
         <WorkoutLogger key={w.id} id={w.id} name={w.name} startedAt={w.startedAt.getTime()} unit={user.unit}
           initial={groups.map((g) => ({
             exercise: summaryOf(g.slug), last: last[g.slug] ?? [], best: bests[g.slug],
-            target: plan?.exercises.find((e) => e.slug === g.slug)?.reps,
-            sets: g.sets.map(({ weight, reps, restSeconds, done }) => ({ weight, reps, restSeconds, done })),
+            note: notes[g.slug] ?? "", target: targets?.find((e) => e.slug === g.slug)?.reps,
+            sets: g.sets.map(({ weight, reps, restSeconds, done, kind }) => ({ weight, reps, restSeconds, done, kind })),
           }))} />
-        <form action={deleteWorkout.bind(null, w.id)} className="text-center">
-          <Submit className="btn-text !text-danger" confirm={{ title: "Discard this workout?", text: "The sets you logged in it will be deleted.", action: "Discard workout" }}>Discard workout</Submit>
-        </form>
       </>
     );
   }
 
   const [bests, tz] = await Promise.all([getBests(user.id, slugs, w.startedAt), getTimeZone()]);
-  const volume = w.sets.reduce((n, s) => n + s.weight * s.reps, 0);
+  const work = w.sets.filter((s) => s.kind !== "warmup");
+  const volume = work.reduce((n, s) => n + s.weight * s.reps, 0);
   const records = groups.flatMap((g) => {
-    const top = g.sets.filter((s) => isRecord(s, bests[g.slug])).sort((a, b) => estimateMax(b.weight, b.reps) - estimateMax(a.weight, a.reps) || b.reps - a.reps)[0];
+    const top = g.sets.filter((s) => s.kind !== "warmup" && isRecord(s, bests[g.slug])).sort((a, b) => estimateMax(b.weight, b.reps) - estimateMax(a.weight, a.reps) || b.reps - a.reps)[0];
     return top ? [{ slug: g.slug, set: top }] : [];
   });
   const levels = toLevels(muscleSets(groups.map((g) => {
     const e = getExercise(g.slug);
-    return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets: g.sets.length };
+    return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets: g.sets.filter((s) => s.kind !== "warmup").length };
   })));
   const label = (s: { weight: number; reps: number }) => (s.weight > 0 ? `${formatWeight(s.weight, user.unit)} × ${s.reps}` : `${s.reps} reps`);
   return (
     <>
-      <section className="hero p-6 sm:p-8">
-        <p className="font-medium">{formatDate(w.startedAt, tz, true)}</p>
-        <h1 className="mt-1">{w.name}</h1>
-        <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-          {[["Time", formatDuration(w.startedAt, w.finishedAt)], ["Sets", String(w.sets.length)],
-            ...(volume ? [["Lifted", formatVolume(volume, user.unit)]] : [])].map(([term, value]) => (
-            <div key={term}><dt className="text-sm">{term}</dt><dd className="figure mt-1 text-4xl sm:text-5xl">{value}</dd></div>
+      <section className="panel p-5 sm:p-8">
+        <p className="text-muted">{formatDate(w.startedAt, tz, true)}{w.programWeek && `, week ${w.programWeek} day ${w.programDay}`}</p>
+        <h1 className="poster mt-2 !text-5xl sm:!text-7xl">{w.name}</h1>
+        <dl className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl bg-raised py-4 text-center">
+          {[["Time", formatDuration(w.startedAt, w.finishedAt)], ["Volume", formatVolume(volume, user.unit)], ["Sets", String(work.length)]].map(([term, value]) => (
+            <div key={term}><dd className="figure text-lg sm:text-2xl">{value}</dd><dt className="mt-1 text-sm text-muted">{term}</dt></div>
           ))}
         </dl>
       </section>
@@ -77,11 +80,13 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         </section>
       )}
       <section className="panel p-5 sm:p-6"><h2>Muscles worked</h2><BodyMap levels={levels} className="mx-auto mt-4 h-60 w-full" /></section>
-      <ul className="panel divide-y divide-line">
+      <ul className="grid gap-3 md:grid-cols-2">
         {groups.map((g, i) => (
-          <li key={i} className="p-5">
-            <Link href={`/exercises/${g.slug}`} className="text-lg font-semibold hover:underline">{summaryOf(g.slug).name}</Link>
-            <ol className="mt-3 flex flex-wrap gap-2 tabular-nums">{g.sets.map((s) => <li key={s.id} className="rounded-lg bg-raised px-3 py-1.5">{label(s)}</li>)}</ol>
+          <li key={i} className="panel p-5">
+            <Link href={`/exercises/${g.slug}`} className="flex items-center gap-3 text-lg font-semibold hover:underline"><Thumb exercise={summaryOf(g.slug)} />{summaryOf(g.slug).name}</Link>
+            <ol className="mt-4 flex flex-col gap-2 tabular-nums">
+              {g.sets.map((s, n) => <li key={s.id} className="flex gap-4"><SetTag kind={s.kind} n={g.sets.slice(0, n + 1).filter((x) => x.kind === "work").length} /><span>{label(s)}</span></li>)}
+            </ol>
           </li>
         ))}
       </ul>

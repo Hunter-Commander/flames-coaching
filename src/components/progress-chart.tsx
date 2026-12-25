@@ -13,7 +13,7 @@ export function ProgressChart({ points, unit, title }: { points: Point[]; unit: 
     return () => watch.disconnect();
   }, []);
 
-  const H = 220, L = 44, R = 64, T = 16, B = 28;
+  const H = 220, L = 48, R = 76, T = 16, B = 28;
   const values = points.map((p) => p.value);
   const lo = Math.min(...values), hi = Math.max(...values);
   const raw = Math.max(hi - lo, hi * 0.05, 1) / 3;

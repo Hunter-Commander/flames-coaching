@@ -26,7 +26,7 @@ export function ConfirmSheet({ ref, title, text, button }: {
         <h2>{title}</h2>
         <p className="mb-3 text-muted">{text}</p>
         {button}
-        <button type="button" className="btn-quiet w-full" onClick={() => ref.current?.close()}>Keep it</button>
+        <button type="button" className="btn-quiet w-full" onClick={() => ref.current?.close()}>Cancel</button>
       </div>
     </dialog>
   );

@@ -1,4 +1,7 @@
 const paths = {
+  chart: "M5 20V11M12 20V4M19 20v-6", program: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", swap: "M5 9h13l-4-4M19 15H6l4 4", note: "M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6M9 13h3",
+  clock: "M12 8v4.5l2.5 1.5M12 4a8.5 8.5 0 100 17 8.5 8.5 0 000-17M9 2h6", more: "M12 5.5v.01M12 12v.01M12 18.5v.01", plate: "M12 3a9 9 0 100 18 9 9 0 000-18M12 9a3 3 0 100 6 3 3 0 000-6",
+  trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", edit: "M4 20l1-4L16 5l3 3L8 19z",
   today: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", plans: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
   exercises: "M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10", history: "M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18",
   plus: "M12 5v14M5 12h14", minus: "M5 12h14", check: "M5 12.5l4.5 4.5L19 7.5", back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",

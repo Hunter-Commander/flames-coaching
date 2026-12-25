@@ -1,7 +1,10 @@
 import { relations, sql } from "drizzle-orm";
 import {
-  bigint, boolean, doublePrecision, index, integer, pgTable, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
+
+/** Warm-ups are logged but never count towards volume, records or suggestions. */
+export type SetKind = "work" | "warmup" | "drop" | "failure";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -83,10 +86,36 @@ export const planExercise = pgTable("plan_exercise", {
   restSeconds: integer("rest_seconds").notNull(),
 }, (t) => [index().on(t.planId)]);
 
+/** A person following one of the programs in programs.ts. */
+export const programRun = pgTable("program_run", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  programId: text("program_id").notNull(),
+  startedAt: ts("started_at").notNull().defaultNow(),
+  endedAt: ts("ended_at"),
+}, (t) => [index().on(t.userId), uniqueIndex("one_active_program").on(t.userId).where(sql`${t.endedAt} is null`)]);
+
+export const bodyWeight = pgTable("body_weight", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  day: date("day", { mode: "string" }).notNull(),
+  /** Kilograms. */
+  weight: doublePrecision("weight").notNull(),
+}, (t) => [uniqueIndex("one_weight_per_day").on(t.userId, t.day)]);
+
+export const exerciseNote = pgTable("exercise_note", {
+  userId: userRef(),
+  slug: text("slug").notNull(),
+  note: text("note").notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.slug] })]);
+
 export const workout = pgTable("workout", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: userRef(),
   planId: uuid("plan_id").references(() => plan.id, { onDelete: "set null" }),
+  runId: uuid("run_id").references(() => programRun.id, { onDelete: "set null" }),
+  programWeek: integer("program_week"),
+  programDay: integer("program_day"),
   name: text("name").notNull(),
   startedAt: ts("started_at").notNull().defaultNow(),
   finishedAt: ts("finished_at"),
@@ -106,6 +135,7 @@ export const workoutSet = pgTable("workout_set", {
   weight: doublePrecision("weight").notNull().default(0),
   reps: integer("reps").notNull().default(0),
   restSeconds: integer("rest_seconds").notNull().default(90),
+  kind: text("kind").$type<SetKind>().notNull().default("work"),
   done: boolean("done").notNull().default(false),
 }, (t) => [index().on(t.workoutId), index().on(t.slug)]);
 

@@ -1,6 +1,6 @@
 # Barload
 
-A workout log: write plans, log sets, see progress. Next.js, Postgres (Drizzle) and Better Auth.
+A workout app: follow a multi-week program or your own routines, log sets, see progress. Next.js, Postgres (Drizzle) and Better Auth.
 
 ## Deploy to Vercel
 

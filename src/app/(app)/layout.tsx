@@ -3,20 +3,24 @@ import { Nav } from "@/components/nav";
 import { TimeZone } from "@/components/time-zone";
 import { requireUser } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
-import { getActiveWorkout, getPlans, getTimeZone } from "@/lib/queries";
+import { getProgram, progressOf } from "@/lib/programs";
+import { getActiveRun, getActiveWorkout, getPlans, getTimeZone } from "@/lib/queries";
 import { planMinutes } from "@/lib/stats";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [active, plans, tz] = await Promise.all([getActiveWorkout(user.id), getPlans(user.id), getTimeZone()]);
+  const [active, plans, run, tz] = await Promise.all([getActiveWorkout(user.id), getPlans(user.id), getActiveRun(user.id), getTimeZone()]);
+  const program = run && getProgram(run.programId);
+  const at = program && progressOf(program, run.trained);
   return (
     <div className="mx-auto max-w-5xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] sm:px-8 sm:pb-16">
       <header className="flex items-center justify-between gap-4 py-3 sm:py-5">
-        <Link href="/today" className="font-display text-2xl font-bold">{APP_NAME}</Link>
+        <Link href="/today" className="poster text-2xl">{APP_NAME}</Link>
         <div className="flex items-center gap-4">
-          <Nav active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null}
+          <Nav next={program && at && !at.finished ? { name: program.days[at.day - 1].name, detail: `${program.name}, week ${at.week}` } : null}
+            active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null}
             plans={plans.map((p) => ({ id: p.id, name: p.name, detail: `${p.exercises.length} exercises, about ${planMinutes(p.exercises)} min` }))} />
-          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-raised font-display text-lg font-bold uppercase transition hover:brightness-125">
+          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-raised font-semibold uppercase transition hover:brightness-125">
             {[...user.name.trim()][0] ?? "?"}
           </Link>
         </div>

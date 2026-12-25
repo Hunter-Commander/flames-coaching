@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
-/* One fixed look: oxblood leather, chalk, and competition plate colours. */
+/* One fixed look: black, white, and one blue. Green means done, gold means a record. */
 :root {
   color-scheme: dark;
-  --bg: #180d10; --surface: #26161a; --sunken: #1e1114; --raised: #38232a; --ink: #fbf3ee; --muted: #c6aeac;
-  --line: #452d33; --accent: #d23526; --on-accent: #ffffff; --link: #ff9484; --mark: #e5493a;
-  --done: #45c486; --on-done: #06190e; --done-bg: #17301f; --danger: #ff9c90; --gold: #f2c230; --body: #4a343a;
+  --bg: #09090a; --surface: #161618; --sunken: #0f0f10; --raised: #242427; --ink: #ffffff; --muted: #a0a0a8;
+  --line: #2c2c30; --accent: #1f68ec; --on-accent: #ffffff; --link: #6ba3ff; --mark: #3f86ff;
+  --done: #3ddc84; --on-done: #04190d; --done-bg: #12301f; --danger: #ff7b72; --gold: #ffc53d; --body: #3a3a40;
 }
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-raised: var(--raised);
@@ -19,9 +19,9 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; background: var(--bg); }
   body { @apply bg-bg text-ink font-sans antialiased; }
-  h1, h2, h3 { @apply font-display font-bold text-balance; }
-  h1 { @apply text-4xl leading-none sm:text-6xl; }
-  h2 { @apply text-2xl leading-tight; }
+  h1, h2, h3 { @apply font-semibold tracking-tight text-balance; }
+  h1 { @apply text-3xl leading-tight sm:text-4xl; }
+  h2 { @apply text-xl leading-snug; }
   button, summary { cursor: pointer; }
   button, a, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button:disabled { cursor: not-allowed; }
@@ -31,21 +31,22 @@
   ::selection { background: var(--accent); color: #fff; }
 }
 @layer components {
-  .btn-primary, .btn-light, .btn-quiet, .btn-text { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
-  .btn-primary { @apply bg-accent text-on-accent hover:brightness-110; }
-  .btn-light { @apply bg-ink text-bg hover:bg-white; }
+  .btn-primary, .btn-light, .btn-blue, .btn-quiet, .btn-text { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
+  .btn-primary, .btn-light { @apply bg-ink text-bg hover:bg-white/85; }
+  .btn-blue { @apply bg-accent text-on-accent hover:brightness-110; }
   .btn-quiet { @apply bg-raised hover:brightness-125; }
   .btn-text { @apply px-3 text-muted hover:text-ink; }
   .field { @apply min-h-12 w-full rounded-xl border border-line bg-sunken px-4 text-base placeholder:text-muted focus:border-ink focus:outline-none; }
   .panel { @apply rounded-2xl bg-surface; }
-  .hero { @apply relative overflow-hidden rounded-3xl bg-accent text-white; }
+  .poster { @apply font-display font-extrabold uppercase leading-[0.9] tracking-normal text-balance; }
   .link { @apply text-link underline underline-offset-4 decoration-1 hover:decoration-2; }
-  .figure { @apply font-display font-bold leading-none tabular-nums; }
+  .figure { @apply font-semibold leading-none tracking-tight tabular-nums; }
   .chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8; scrollbar-width: none; }
-  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-surface px-4 font-medium text-muted transition hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-bg; }
+  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-surface px-4 font-medium text-muted transition hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-bg aria-pressed:bg-ink aria-pressed:text-bg; }
+  .sheet-item { @apply flex min-h-13 w-full items-center gap-4 rounded-xl px-3 text-left font-medium transition hover:bg-raised; }
   .sheet { @apply m-0 mt-auto w-full max-w-none rounded-t-3xl bg-surface text-ink sm:m-auto sm:max-w-md sm:rounded-3xl; }
 }
-dialog::backdrop { background: rgb(12 5 7 / 0.72); }
+dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 
 /* Motion: sections settle in, sheets slide up, plates slide onto the bar. */
 @media (prefers-reduced-motion: no-preference) {

@@ -14,6 +14,9 @@ import EditPlan from "@/app/(app)/plans/[id]/page";
 import Exercises from "@/app/(app)/exercises/page";
 import ExercisePage from "@/app/(app)/exercises/[slug]/page";
 import WorkoutPage from "@/app/(app)/workout/[id]/page";
+import Programs from "@/app/(app)/programs/page";
+import ProgramPage from "@/app/(app)/programs/[id]/page";
+import Progress from "@/app/(app)/progress/page";
 import History from "@/app/(app)/history/page";
 import Settings from "@/app/(app)/settings/page";
 import { searchExercises, summarize } from "@/lib/exercises";
@@ -31,6 +34,7 @@ const routes: [RegExp, Page, Page | null][] = [
   [/^\/today$/, Today, AppLayout], [/^\/plans$/, Plans, AppLayout], [/^\/plans\/new$/, NewPlan, AppLayout],
   [/^\/plans\/(?<id>[^/]+)$/, EditPlan, AppLayout], [/^\/exercises$/, Exercises, AppLayout],
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],
+  [/^\/programs$/, Programs, AppLayout], [/^\/programs\/(?<id>[^/]+)$/, ProgramPage, AppLayout], [/^\/progress$/, Progress, AppLayout],
   [/^\/history$/, History, AppLayout], [/^\/settings$/, Settings, AppLayout],
 ];
 

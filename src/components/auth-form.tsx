@@ -45,7 +45,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
         {up && <span id="pw" className="text-sm text-muted">At least 8 characters.</span>}
       </label>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <button className="btn-primary" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
+      <button className="btn-light !min-h-14 text-lg" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
       <p className="text-muted">
         {up ? "Already have an account? " : "New here? "}
         <Link className="link" href={up ? "/sign-in" : "/sign-up"}>{up ? "Sign in" : "Create an account"}</Link>

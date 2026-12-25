@@ -65,8 +65,8 @@ export function PlanEditor({ id, name: initialName, items: initial }: { id: stri
       <ExercisePicker onPick={(exercise) => setItems((all) => [...all, { key: crypto.randomUUID(), exercise, sets: 3, reps: 10, restSeconds: 90 }])} />
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save plan"}</button>
-        <Link href="/plans" className="btn-text">Cancel</Link>
+        <button className="btn-light flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save routine"}</button>
+        <Link href="/today" className="btn-text">Cancel</Link>
       </div>
     </form>
   );

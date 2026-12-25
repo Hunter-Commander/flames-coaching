@@ -1,11 +1,14 @@
 import "server-only";
-import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, lt, max, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, gte, inArray, isNotNull, isNull, lt, max, ne, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { db } from "./db";
 import type { Best } from "./stats";
-import { plan, planExercise, workout, workoutSet } from "./schema";
+import { bodyWeight, exerciseNote, plan, planExercise, programRun, workout, workoutSet } from "./schema";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// Warm-up sets are left out of every total, record and suggestion.
+const counts = ne(workoutSet.kind, "warmup");
 
 export const getPlans = (userId: string) => db.query.plan.findMany({
   where: eq(plan.userId, userId), orderBy: desc(plan.updatedAt),
@@ -35,7 +38,7 @@ export function getHistory(userId: string, opts: { since?: Date; limit?: number;
     finishedAt: sql<Date>`${workout.finishedAt}`.mapWith(workout.finishedAt),
     sets: count(workoutSet.id), exercises: countDistinct(workoutSet.slug),
     volume: sql<number>`coalesce(sum(${workoutSet.weight} * ${workoutSet.reps}), 0)`.mapWith(Number),
-  }).from(workout).leftJoin(workoutSet, eq(workoutSet.workoutId, workout.id))
+  }).from(workout).leftJoin(workoutSet, and(eq(workoutSet.workoutId, workout.id), counts))
     .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt),
       opts.since ? gte(workout.startedAt, opts.since) : undefined))
     .groupBy(workout.id).orderBy(desc(workout.startedAt)).limit(opts.limit ?? 100).offset(opts.offset ?? 0);
@@ -48,11 +51,12 @@ export async function getLastSets(userId: string, slugs: string[]): Promise<Last
   if (!slugs.length) return {};
   const latest = db.selectDistinctOn([workoutSet.slug], { slug: workoutSet.slug, workoutId: workout.id })
     .from(workoutSet).innerJoin(workout, eq(workout.id, workoutSet.workoutId))
-    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), inArray(workoutSet.slug, slugs)))
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), counts, inArray(workoutSet.slug, slugs)))
     .orderBy(workoutSet.slug, desc(workout.startedAt)).as("latest");
   const rows = await db.select({ slug: workoutSet.slug, weight: workoutSet.weight, reps: workoutSet.reps })
     .from(workoutSet)
     .innerJoin(latest, and(eq(latest.workoutId, workoutSet.workoutId), eq(latest.slug, workoutSet.slug)))
+    .where(counts)
     .orderBy(asc(workoutSet.exercisePosition), asc(workoutSet.position));
   const out: LastSets = {};
   for (const { slug, ...set } of rows) (out[slug] ??= []).push(set);
@@ -66,7 +70,7 @@ export async function getBests(userId: string, slugs: string[], before?: Date): 
   const rows = await db.select({
     slug: workoutSet.slug, max: sql<number>`max(${est})`.mapWith(Number), reps: sql<number>`max(${workoutSet.reps})`.mapWith(Number),
   }).from(workoutSet).innerJoin(workout, eq(workout.id, workoutSet.workoutId))
-    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), inArray(workoutSet.slug, slugs),
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), counts, inArray(workoutSet.slug, slugs),
       before ? lt(workout.startedAt, before) : undefined))
     .groupBy(workoutSet.slug);
   return Object.fromEntries(rows.map(({ slug, ...best }) => [slug, best]));
@@ -76,8 +80,40 @@ export async function getBests(userId: string, slugs: string[], before?: Date): 
 export const getSetCounts = (userId: string, since: Date) =>
   db.select({ slug: workoutSet.slug, sets: count(workoutSet.id) }).from(workoutSet)
     .innerJoin(workout, eq(workout.id, workoutSet.workoutId))
-    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), gte(workout.startedAt, since)))
+    .where(and(eq(workout.userId, userId), isNotNull(workout.finishedAt), counts, gte(workout.startedAt, since)))
     .groupBy(workoutSet.slug);
+
+/** The program being followed, with the days trained so far. */
+export async function getActiveRun(userId: string) {
+  const run = await db.query.programRun.findFirst({ where: and(eq(programRun.userId, userId), isNull(programRun.endedAt)) });
+  if (!run) return null;
+  const trained = await db.select({
+    week: workout.programWeek, day: workout.programDay, sets: count(workoutSet.id),
+    volume: sql<number>`coalesce(sum(${workoutSet.weight} * ${workoutSet.reps}), 0)`.mapWith(Number),
+  }).from(workout).leftJoin(workoutSet, and(eq(workoutSet.workoutId, workout.id), counts))
+    .where(and(eq(workout.runId, run.id), isNotNull(workout.finishedAt))).groupBy(workout.id);
+  return { ...run, trained };
+}
+
+export const getBodyWeights = (userId: string) => db.select({ id: bodyWeight.id, day: bodyWeight.day, weight: bodyWeight.weight })
+  .from(bodyWeight).where(eq(bodyWeight.userId, userId)).orderBy(asc(bodyWeight.day));
+
+export async function getNotes(userId: string, slugs: string[]): Promise<Record<string, string>> {
+  if (!slugs.length) return {};
+  const rows = await db.select().from(exerciseNote).where(and(eq(exerciseNote.userId, userId), inArray(exerciseNote.slug, slugs)));
+  return Object.fromEntries(rows.map((r) => [r.slug, r.note]));
+}
+
+/** Exercises in each of these workouts, in order, for the history cards. */
+export async function getWorkoutLines(ids: string[]): Promise<Record<string, { slug: string; sets: number }[]>> {
+  if (!ids.length) return {};
+  const rows = await db.select({ id: workoutSet.workoutId, slug: workoutSet.slug, position: workoutSet.exercisePosition, sets: count(workoutSet.id) })
+    .from(workoutSet).where(and(inArray(workoutSet.workoutId, ids), counts))
+    .groupBy(workoutSet.workoutId, workoutSet.exercisePosition, workoutSet.slug).orderBy(asc(workoutSet.exercisePosition));
+  const out: Record<string, { slug: string; sets: number }[]> = {};
+  for (const { id, slug, sets } of rows) (out[id] ??= []).push({ slug, sets });
+  return out;
+}
 
 /** When each plan was last trained. */
 export async function getPlanDates(userId: string): Promise<Record<string, Date>> {
@@ -90,7 +126,7 @@ export async function getExerciseLog(userId: string, slug: string) {
   const rows = await db.select({
     id: workout.id, startedAt: workout.startedAt, weight: workoutSet.weight, reps: workoutSet.reps,
   }).from(workoutSet).innerJoin(workout, eq(workout.id, workoutSet.workoutId))
-    .where(and(eq(workout.userId, userId), eq(workoutSet.slug, slug), isNotNull(workout.finishedAt)))
+    .where(and(eq(workout.userId, userId), eq(workoutSet.slug, slug), counts, isNotNull(workout.finishedAt)))
     .orderBy(asc(workout.startedAt), asc(workoutSet.exercisePosition), asc(workoutSet.position));
   const log = new Map<string, { id: string; date: Date; sets: { weight: number; reps: number }[] }>();
   for (const r of rows) {

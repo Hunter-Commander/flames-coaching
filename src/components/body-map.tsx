@@ -18,8 +18,17 @@ const back: [string, string][] = [
   ["Hamstrings", "M53 121Q62 122 70 117Q71 134 66 148H56Q52 134 53 121Z"], ["Calves", "M56 153Q66 149 68 164Q67 178 62 189H58Q54 170 56 153Z"],
 ];
 
+/** A square close-up of the side and area where a muscle sits. */
+export function closeUp(muscle: string | undefined) {
+  const shape = front.find(([m]) => m === muscle) ?? back.find(([m]) => m === muscle);
+  if (!shape) return "10 4 80 80";
+  const x = front.includes(shape) ? 15 : 105;
+  const y = ["Calves", "Tibialis"].includes(shape[0]) ? 132 : ["Quadriceps", "Hamstrings", "Glutes", "Adductors"].includes(shape[0]) ? 88 : 26;
+  return `${x} ${y} 70 70`;
+}
+
 /** Front and back figures. Each muscle's level (0-1) sets how strongly it is lit. */
-export function BodyMap({ levels, className }: { levels: Record<string, number>; className?: string }) {
+export function BodyMap({ levels, className, view = "8 0 174 208" }: { levels: Record<string, number>; className?: string; view?: string }) {
   const lit = Object.entries(levels).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([m]) => m);
   const fill = (m: string) => {
     const v = levels[m] ?? 0;
@@ -38,7 +47,7 @@ export function BodyMap({ levels, className }: { levels: Record<string, number>;
     </g>
   );
   return (
-    <svg viewBox="8 0 174 208" className={className} role="img" aria-label={lit.length ? `Muscles worked: ${lit.join(", ")}` : "No muscles worked yet"}>
+    <svg viewBox={view} className={className} role="img" aria-label={lit.length ? `Muscles worked: ${lit.join(", ")}` : "No muscles worked yet"}>
       {figure(front, 0)}{figure(back, 90)}
     </svg>
   );

@@ -6,8 +6,9 @@ import { z } from "zod";
 import { requireUser } from "./auth";
 import { db } from "./db";
 import { getExercise } from "./exercises";
-import { getActiveWorkout, getLastSets, getPlan } from "./queries";
-import { plan, planExercise, user as userTable, workout, workoutSet } from "./schema";
+import { getProgram, itemsFor, progressOf, type Item } from "./programs";
+import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
+import { bodyWeight, exerciseNote, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
 import { templates } from "./templates";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -22,6 +23,7 @@ const planInput = z.object({
 const setsInput = z.array(z.object({
   slug, exercisePosition: int(0, 100), position: int(0, 100), weight: z.number().min(0).max(1500),
   reps: int(0, 1000), restSeconds: int(0, 900), done: z.boolean(),
+  kind: z.enum(["work", "warmup", "drop", "failure"]),
 })).max(500);
 
 export type PlanInput = z.input<typeof planInput>;
@@ -39,10 +41,10 @@ async function insertPlan(userId: string, input: z.output<typeof planInput>) {
 export async function savePlan(id: string | null, input: PlanInput): Promise<Result> {
   const user = await requireUser();
   const parsed = planInput.safeParse(input);
-  if (!parsed.success) return fail("Give the plan a name and at least one exercise, and check the numbers.");
+  if (!parsed.success) return fail("Give the routine a name and at least one exercise, and check the numbers.");
   if (!id) await insertPlan(user.id, parsed.data);
   else {
-    if (!(await getPlan(user.id, id))) return fail("This plan no longer exists.");
+    if (!(await getPlan(user.id, id))) return fail("This routine no longer exists.");
     await db.transaction(async (tx) => {
       await tx.update(plan).set({ name: parsed.data.name, updatedAt: new Date() }).where(eq(plan.id, id));
       await tx.delete(planExercise).where(eq(planExercise.planId, id));
@@ -50,7 +52,7 @@ export async function savePlan(id: string | null, input: PlanInput): Promise<Res
     });
   }
   revalidatePath("/", "layout");
-  redirect("/plans");
+  redirect("/today");
 }
 
 export async function addTemplate(templateId: string) {
@@ -67,33 +69,62 @@ export async function deletePlan(id: string) {
   const user = await requireUser();
   if (await getPlan(user.id, id)) await db.delete(plan).where(eq(plan.id, id));
   revalidatePath("/", "layout");
-  redirect("/plans");
+  redirect("/today");
 }
 
 /* ---------- Workouts ---------- */
 
-export async function startWorkout(planId: string | null) {
-  const user = await requireUser();
-  const active = await getActiveWorkout(user.id);
+async function createWorkout(userId: string, items: Item[], values: Omit<typeof workout.$inferInsert, "userId">) {
+  const active = await getActiveWorkout(userId);
   if (active) redirect(`/workout/${active.id}`);
-
-  const source = planId ? await getPlan(user.id, planId) : undefined;
-  const last = await getLastSets(user.id, source?.exercises.map((e) => e.slug) ?? []);
+  const last = await getLastSets(userId, items.map((e) => e.slug));
   const id = await db.transaction(async (tx) => {
-    const [row] = await tx.insert(workout)
-      .values({ userId: user.id, planId: source?.id, name: source?.name ?? "Open workout" })
-      .onConflictDoNothing().returning({ id: workout.id });
+    const [row] = await tx.insert(workout).values({ ...values, userId }).onConflictDoNothing().returning({ id: workout.id });
     if (!row) return null; // A second tap got here first.
-    const sets = (source?.exercises ?? []).flatMap((e, exercisePosition) =>
-      Array.from({ length: e.sets }, (_, position) => ({
-        workoutId: row.id, slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds,
-        weight: (last[e.slug]?.[position] ?? last[e.slug]?.at(-1))?.weight ?? 0,
-      })));
+    const sets = items.flatMap((e, exercisePosition) => Array.from({ length: e.sets }, (_, position) => ({
+      workoutId: row.id, slug: e.slug, exercisePosition, position, reps: e.reps, restSeconds: e.restSeconds,
+      weight: (last[e.slug]?.[position] ?? last[e.slug]?.at(-1))?.weight ?? 0,
+    })));
     if (sets.length) await tx.insert(workoutSet).values(sets);
     return row.id;
-  }) ?? (await getActiveWorkout(user.id))?.id;
+  }) ?? (await getActiveWorkout(userId))?.id;
   revalidatePath("/", "layout");
   redirect(id ? `/workout/${id}` : "/today");
+}
+
+export async function startWorkout(planId: string | null) {
+  const user = await requireUser();
+  const source = planId ? await getPlan(user.id, planId) : undefined;
+  await createWorkout(user.id, source?.exercises ?? [], { planId: source?.id, name: source?.name ?? "Open workout" });
+}
+
+/** Starts the next day of the program being followed. */
+export async function startProgramDay() {
+  const user = await requireUser();
+  const run = await getActiveRun(user.id), program = run && getProgram(run.programId);
+  if (!run || !program) redirect("/programs");
+  const at = progressOf(program, run.trained);
+  if (at.finished) redirect("/today");
+  await createWorkout(user.id, itemsFor(program, at.week, at.day), {
+    name: program.days[at.day - 1].name, runId: run.id, programWeek: at.week, programDay: at.day,
+  });
+}
+
+export async function startProgram(programId: string) {
+  const user = await requireUser();
+  if (!getProgram(programId)) return;
+  await db.transaction(async (tx) => {
+    await tx.update(programRun).set({ endedAt: new Date() }).where(and(eq(programRun.userId, user.id), isNull(programRun.endedAt)));
+    await tx.insert(programRun).values({ userId: user.id, programId }).onConflictDoNothing();
+  });
+  revalidatePath("/", "layout");
+  redirect("/today");
+}
+
+export async function endProgram() {
+  const user = await requireUser();
+  await db.update(programRun).set({ endedAt: new Date() }).where(and(eq(programRun.userId, user.id), isNull(programRun.endedAt)));
+  revalidatePath("/", "layout");
 }
 
 export async function lastSetsFor(exercise: string) {
@@ -135,6 +166,34 @@ export async function deleteWorkout(id: string) {
     await db.delete(workout).where(and(eq(workout.id, id), eq(workout.userId, user.id)));
   revalidatePath("/", "layout");
   redirect("/today");
+}
+
+export async function saveNote(exercise: string, text: string): Promise<Result> {
+  const user = await requireUser();
+  if (!slug.safeParse(exercise).success) return fail("Unknown exercise.");
+  const note = String(text).trim().slice(0, 500);
+  if (note) await db.insert(exerciseNote).values({ userId: user.id, slug: exercise, note })
+    .onConflictDoUpdate({ target: [exerciseNote.userId, exerciseNote.slug], set: { note } });
+  else await db.delete(exerciseNote).where(and(eq(exerciseNote.userId, user.id), eq(exerciseNote.slug, exercise)));
+  return { ok: true };
+}
+
+/** Saves today's body weight, replacing an earlier entry from the same day. */
+export async function logBodyWeight(kg: number): Promise<Result> {
+  const user = await requireUser();
+  const weight = z.number().min(20).max(500).safeParse(kg);
+  if (!weight.success) return fail("Enter a weight between 20 and 500 kg.");
+  const day = dayKey(new Date(), await getTimeZone());
+  await db.insert(bodyWeight).values({ userId: user.id, day, weight: weight.data })
+    .onConflictDoUpdate({ target: [bodyWeight.userId, bodyWeight.day], set: { weight: weight.data } });
+  revalidatePath("/progress");
+  return { ok: true };
+}
+
+export async function deleteBodyWeight(id: string) {
+  const user = await requireUser();
+  if (z.uuid().safeParse(id).success) await db.delete(bodyWeight).where(and(eq(bodyWeight.id, id), eq(bodyWeight.userId, user.id)));
+  revalidatePath("/progress");
 }
 
 /* ---------- Settings ---------- */
