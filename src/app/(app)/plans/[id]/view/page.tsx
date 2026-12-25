@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { Back } from "@/components/back";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
-import { WorkoutPreview } from "@/components/workout-preview";
+import { WorkoutHero, WorkoutPreview } from "@/components/workout-preview";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getMyCoach, getProfile } from "@/lib/coach-queries";
@@ -21,11 +22,12 @@ export default async function View({ params, searchParams }: { params: Promise<{
   const from = coach && plan.coachId === coach.id ? coach.name : null, schedule = scheduleOf(plan);
   return (
     <>
-      <div><Link href={on && isDay(on) ? `/today?split=week&week=${on}&day=${weekdayOf(on)}` : "/today"} className="text-muted hover:underline">Workout</Link><h1 className="break-words">{plan.name}</h1>{from && <p className="mt-1 text-muted">From {from}</p>}</div>
+      <WorkoutHero back={<Back href={on && isDay(on) ? `/today?split=week&week=${on}&day=${weekdayOf(on)}` : "/today"}>Workout</Back>} name={plan.name} detail={from ? `From ${from}` : undefined} items={plan.exercises}>
+        {active ? <Link href={`/workout/${active.id}`} className="btn-blue !min-h-14 text-lg">Continue {active.name}</Link>
+          : <form action={startWorkout.bind(null, plan.id)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>}
+      </WorkoutHero>
       {from && plan.coachNote && <p className="panel whitespace-pre-line break-words p-5">{plan.coachNote}</p>}
       {schedule && <div className="panel p-5"><ScheduleLine schedule={schedule} trained={(times[plan.id] ?? []).map((t) => dayKey(t, tz))} today={dayKey(new Date(), tz)} /></div>}
-      {active ? <Link href={`/workout/${active.id}`} className="btn-light">Continue {active.name}</Link>
-        : <form action={startWorkout.bind(null, plan.id)}><Submit className="btn-blue !min-h-14 w-full text-lg"><Icon name="play" className="size-5" />Start workout</Submit></form>}
       <WorkoutPreview items={plan.exercises} />
       <div className="flex flex-col gap-3 sm:flex-row"><Link href={`/plans/${plan.id}`} className="btn-quiet"><Icon name="edit" className="size-5" />Edit</Link>
         {profile.coaching && <Link href={`/coach/assign?routine=${plan.id}`} className="btn-quiet">Assign to clients</Link>}</div>

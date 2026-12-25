@@ -4,6 +4,7 @@ import { ActivityList, NewDot } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { FoodSwitch, LeaveCoach, MarkSeen, PasteLink, WeightSwitch } from "@/components/coach-buttons";
 import { CoachTabs } from "@/components/coach-tabs";
+import { Icon } from "@/components/icon";
 import { MacroLine } from "@/components/food-fields";
 import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
@@ -34,7 +35,7 @@ export default async function Coach() {
           </section>
           <section className="panel flex flex-col gap-4 p-5 sm:p-6">
             <div><h2>I coach people</h2><p className="mt-1 text-muted">Invite clients, see how their training is going, and send them routines.</p></div>
-            <form action={startCoaching} className="mt-auto"><Submit className="btn-light w-full">Start coaching</Submit></form>
+            <form action={startCoaching} className="mt-auto"><Submit className="btn-blue w-full">Start coaching</Submit></form>
           </section>
         </div>
       </>
@@ -48,15 +49,15 @@ export default async function Coach() {
     <>
       <h1>Coach</h1>
       {profile.coaching && <CoachTabs on="coach" />}
-      <section aria-label="Your coach" className="panel flex items-center gap-4 p-5"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="break-words">{coach.name}</h2><p className="text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
+      <section aria-label="Your coach" className="stage flex items-center gap-4 p-5"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
       {week.some((d) => d.plans.length) && (
         <section aria-label="Next 7 days" className="flex flex-col gap-3">
           <h2>Next 7 days</h2>
           <ol className="panel divide-y divide-line">
-            {week.map(({ day, plans: list }, i) => (
-              <li key={day} className="flex items-baseline gap-4 px-5 py-3"><span className={`w-24 shrink-0 ${i ? "text-muted" : "font-semibold"}`}>{i ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", day: "numeric", timeZone: "UTC" }) : "Today"}</span>
+            {week.filter((d, i) => !i || d.plans.length).map(({ day, plans: list }) => { const i = day === today ? 0 : 1; return (
+              <li key={day} className="flex items-baseline gap-4 px-5 py-3.5"><span className={`w-24 shrink-0 ${i ? "text-muted" : "font-semibold"}`}>{i ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", day: "numeric", timeZone: "UTC" }) : "Today"}</span>
                 {list.length ? <span className="min-w-0 break-words font-medium">{list.map((p) => p.name).join(", ")}{!i && list.every((p) => trained(p.id).includes(today)) && <span className="ml-2 text-done">Done</span>}</span> : <span className="text-muted">Nothing planned</span>}</li>
-            ))}
+            ); })}
           </ol>
         </section>
       )}
@@ -66,12 +67,12 @@ export default async function Coach() {
         <ul className="grid gap-3 md:grid-cols-2">
           {routines.map((p) => (
             <li key={p.id} className="panel flex flex-col gap-3 p-5">
-              <div className="flex items-center justify-between gap-3"><h3 className="text-lg">{p.name}</h3>{p.sentAt && p.sentAt > profile.seenAt && <NewDot />}</div>
-              {p.coachNote && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3">{p.coachNote}</p>}
-              <p className="line-clamp-2 flex-1 text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
+              <div className="flex items-center justify-between gap-3"><h3 className="text-xl">{p.name}</h3>{p.sentAt && p.sentAt > profile.seenAt && <NewDot />}</div>
+              {p.coachNote && <p className="whitespace-pre-line break-words border-l-2 border-muted pl-3 text-muted">{p.coachNote}</p>}
+              <p className="line-clamp-2 flex-1 text-sm text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
               {scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
               <p className="text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
-              {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-blue w-full">Start routine</Submit></form>}
+              {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-quiet !min-h-11 w-full"><Icon name="play" className="size-4 text-link" />Start routine</Submit></form>}
             </li>
           ))}
         </ul>

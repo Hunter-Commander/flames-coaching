@@ -24,7 +24,7 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
             <section key={meal} className="py-1" aria-label={mealNames[meal]}>
               <div className="flex items-center pl-4 pr-1.5">
                 <h2 className="flex-1 !text-lg">{mealNames[meal]}</h2>
-                {list.length > 0 && <span className="mr-1 text-sm tabular-nums text-muted">{whole(sum.kcal)} kcal</span>}
+                {list.length > 0 && <span className="mr-1 text-sm text-muted"><span className="figure text-xl text-ink">{whole(sum.kcal)}</span> kcal</span>}
                 <button className={`${round} text-muted hover:text-ink`} aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={3.4} /></button>
                 <button className={`${round} text-link`} aria-label={`Add food to ${mealNames[meal]}`} onClick={() => setAdding(meal)}><Icon name="plus" className="size-6" /></button>
               </div>
@@ -33,7 +33,7 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
                   <li key={e.id}>
                     <button className="flex min-h-11 w-full items-center gap-4 px-4 py-1 text-left leading-tight hover:bg-raised" onClick={() => setEditing(e)}>
                       <span className="min-w-0 flex-1"><span className="line-clamp-2">{e.name}</span><span className="block text-sm text-muted">{formatAmount(e.amount, e.unit)}, {whole(e.protein)} g protein</span></span>
-                      <span className="tabular-nums">{whole(e.kcal)}</span>
+                      <span className="tabular-nums text-muted">{whole(e.kcal)}</span>
                     </button>
                   </li>
                 ))}
@@ -66,7 +66,7 @@ function MealMenu({ where, empty, onClose }: { where: { day: string; meal: Meal 
       {naming ? (
         <form className="flex flex-col gap-4 pt-2" onSubmit={(e) => { e.preventDefault(); run(() => saveMeal(where, name)); }}>
           <label className="flex flex-col gap-1.5">Name<input className="field" autoFocus required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Usual breakfast" /></label>
-          <button className="btn-light" disabled={busy}>Save meal</button>
+          <button className="btn-blue" disabled={busy}>Save meal</button>
         </form>
       ) : (
         <>
@@ -93,7 +93,7 @@ function EditEntry({ entry, onClose }: { entry: Entry; onClose: () => void }) {
         <AmountField value={text} onChange={setText} unit={entry.unit} />
         <MacroLine macros={scale(entry, (n ?? 0) / entry.amount)} />
         {error && <p role="alert" className="text-danger">{error}</p>}
-        <button className="btn-light" disabled={busy || !n}>Save</button>
+        <button className="btn-blue" disabled={busy || !n}>Save</button>
         <button type="button" className="btn-text !text-danger" disabled={busy} onClick={() => run(() => deleteEntry(entry.id))}>Delete from this day</button>
       </form>
     </Sheet>

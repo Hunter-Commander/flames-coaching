@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Back } from "@/components/back";
 import { notFound } from "next/navigation";
 import { PlanEditor } from "@/components/plan-editor";
 import { Submit } from "@/components/submit";
@@ -18,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [coach, tz] = await Promise.all([getMyCoach(user.id), getTimeZone()]);
   return (
     <>
-      <div><Link href="/plans" className="text-muted hover:underline">Workout builder</Link><h1>Edit routine</h1></div>
+      <div><Back href="/plans">Workout builder</Back><h1>Edit routine</h1></div>
       <PlanEditor id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), tz)} coach={coach && plan.coachId === coach.id ? coach.name : undefined} items={plan.exercises.map((e) => ({
         exercise: summaryOf(e.slug), sets: e.sets, reps: e.reps, restSeconds: e.restSeconds,
       }))} />

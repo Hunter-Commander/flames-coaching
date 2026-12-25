@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Back } from "@/components/back";
 import { redirect } from "next/navigation";
 import { AssignForm } from "@/components/assign-form";
 import { requireUser } from "@/lib/auth";
@@ -15,7 +16,7 @@ export default async function Assign({ searchParams }: { searchParams: Promise<{
   const client = clients.find((c) => c.id === q.client)?.id, routine = plans.find((p) => p.id === q.routine)?.id;
   return (
     <>
-      <div><Link href={client ? `/coach/clients/${client}` : "/coach/clients"} className="text-muted hover:underline">{client ? clients.find((c) => c.id === client)!.name : "Clients"}</Link><h1>Assign a routine</h1></div>
+      <div><Back href={client ? `/coach/clients/${client}` : "/coach/clients"}>{client ? clients.find((c) => c.id === client)!.name : "Clients"}</Back><h1>Assign a routine</h1></div>
       {plans.length ? (
         <AssignForm key={`${client}-${routine}`} client={client} routine={routine} copies={copies} today={dayKey(new Date(), tz)} clients={clients.map(({ id, name }) => ({ id, name }))}
           routines={plans.map((p) => ({ id: p.id, name: p.name, detail: plural(p.exercises.length, "exercise") }))} />

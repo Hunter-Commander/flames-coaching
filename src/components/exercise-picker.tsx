@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ExerciseSummary } from "@/lib/exercises";
 import { Thumb } from "./thumb";
 
-export function ExercisePicker({ onPick, start = "", label = "Add exercise", className = "btn-blue w-full sm:w-auto sm:self-start" }: {
+export function ExercisePicker({ onPick, start = "", label = "Add exercise", className = "btn-quiet w-full sm:w-auto sm:self-start" }: {
   onPick: (e: ExerciseSummary) => void; start?: string; label?: React.ReactNode; className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);

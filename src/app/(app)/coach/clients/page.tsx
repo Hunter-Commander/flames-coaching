@@ -42,14 +42,14 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
                   <Avatar name={c.name} />
                   <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{c.name}</span><span className="block text-sm text-muted">{c.last ? `Trained ${timeAgo(c.last, tz, true)}` : "No workouts yet"}</span></span>
                   {needsCheckIn(c) ? <span className="shrink-0 rounded-full border border-muted px-3 py-1 text-sm font-medium">Check in</span>
-                    : <span className="shrink-0 text-right text-sm text-muted"><span className="figure block text-lg text-ink">{c.week}</span>this week</span>}
+                    : <span className="shrink-0 text-right text-sm text-muted"><span className="figure block text-3xl text-ink">{c.week}</span>this week</span>}
                   <Icon name="next" className="size-5 text-muted" />
                 </Link>
               </li>
             ))}
           </ul>
           {order.some((c) => needsCheckIn(c)) && <p className="text-sm text-muted">“Check in” means no workout for a week or more.</p>}
-          <Link href="/coach/assign" className="btn-light">Assign a routine</Link>
+          <Link href="/coach/assign" className="btn-blue">Assign a routine</Link>
         </section>
       )}
       {replies.length > 0 && <section aria-label="Comments from clients" className="flex flex-col gap-3"><h2>Comments from clients</h2><ActivityList items={replies} timeZone={tz} /></section>}

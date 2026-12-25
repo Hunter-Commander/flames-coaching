@@ -1,3 +1,4 @@
+import { Back } from "@/components/back";
 import { ProgramCard } from "@/components/program-card";
 import { Submit } from "@/components/submit";
 import { addTemplate } from "@/lib/actions";
@@ -14,7 +15,7 @@ export default async function Programs() {
   const run = await getActiveRun(user.id);
   return (
     <>
-      <h1>Programs</h1>
+      <div><Back href="/plans">Workout builder</Back><h1>Programs</h1></div>
       <ul className="grid gap-4 md:grid-cols-2">{programs.map((p) => <li key={p.id}><ProgramCard program={p} active={run?.programId === p.id} /></li>)}</ul>
       <section id="routines" className="flex flex-col gap-3">
         <h2>Single routines</h2>

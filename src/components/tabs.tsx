@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./icon";
 
 const track = "relative isolate rounded-full p-1";
-const pill = "absolute -z-1 rounded-full bg-ink duration-200 ease-in-out motion-reduce:transition-none";
+const pill = "absolute -z-1 rounded-full bg-pill duration-200 ease-in-out motion-reduce:transition-none";
 
 /** Tabs that swap what is shown in place. The arrow keys move between them. */
 export const Tabs = Base.Root;
@@ -13,7 +13,7 @@ export const TabsPanel = Base.Panel;
 
 export function TabsList({ label, className = "", children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
-    <Base.List activateOnFocus aria-label={label} className={`${track} flex bg-raised ${className}`}>
+    <Base.List activateOnFocus aria-label={label} className={`${track} flex bg-bg/60 ${className}`}>
       {children}
       <Base.Indicator className={`${pill} left-(--active-tab-left) top-(--active-tab-top) h-(--active-tab-height) w-(--active-tab-width) transition-[left,width]`} />
     </Base.List>
@@ -22,7 +22,7 @@ export function TabsList({ label, className = "", children }: { label: string; c
 
 export function TabsTab({ value, children }: { value: string | number; children: React.ReactNode }) {
   return (
-    <Base.Tab value={value} className="flex min-h-10 min-w-0 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:text-ink data-active:text-bg">
+    <Base.Tab value={value} className="flex min-h-10 min-w-0 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:text-ink data-active:text-ink">
       {children}
     </Base.Tab>
   );
@@ -38,7 +38,7 @@ export function LinkTabs({ label, items, className = "" }: { label: string; item
         {items.map(({ href, label, on, icon }) => (
           <li key={href}>
             <Link href={href} aria-current={on ? "page" : undefined}
-              className={`flex items-center justify-center whitespace-nowrap rounded-full transition-colors ${icon ? "h-13 flex-col gap-1 text-[13px] font-medium leading-none sm:h-10 sm:px-4 sm:text-base" : "h-11 px-4 font-semibold"} ${on ? "text-bg" : "text-muted hover:text-ink"}`}>
+              className={`flex items-center justify-center whitespace-nowrap rounded-full transition-colors ${icon ? "h-13 flex-col gap-1 text-[13px] font-medium leading-none sm:h-10 sm:px-4 sm:text-base" : "h-11 px-4 font-semibold"} ${on ? "text-ink" : "text-muted hover:text-ink"}`}>
               {icon && <Icon name={icon} className="size-5.5 sm:hidden" weight={on ? 2.6 : 1.9} />}
               {label}
             </Link>

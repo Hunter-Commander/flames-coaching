@@ -104,7 +104,7 @@ export function BarcodeScanner({ busy, onCode }: Props) {
         if (readCode(typed)) { setMessage(""); send.current(typed); } else setMessage("That number isn't a complete barcode. Check the digits, including the small ones at each end.");
       }}>
         <label className="flex min-w-0 flex-1 flex-col gap-1.5">Barcode number<input className="field" inputMode="numeric" autoComplete="off" maxLength={16} value={typed} onChange={(e) => setTyped(e.target.value.replace(/[^\d\s-]/g, ""))} /></label>
-        <button className="btn-light" disabled={busy || !typed}>Look up</button>
+        <button className="btn-blue" disabled={busy || !typed}>Look up</button>
       </form>
       <p className="text-sm text-muted">The camera picture stays on your device. Only the barcode number is looked up.</p>
     </div>

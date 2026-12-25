@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex items-center gap-2 sm:gap-3">
           <Nav active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null} />
           <CoachLink {...news} clientsOnly={!coach && profile.coaching} />
-          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-raised font-semibold uppercase transition hover:brightness-125">
+          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-surface font-semibold uppercase transition hover:brightness-125">
             {initialOf(user.name)}
           </Link>
         </div>

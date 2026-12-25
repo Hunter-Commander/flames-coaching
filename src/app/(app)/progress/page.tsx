@@ -49,22 +49,22 @@ export default async function Progress() {
       <h1 className="-mb-3 sm:mb-0">Progress</h1>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
-          <section className="panel p-4 sm:p-5">
-            <div className="flex items-baseline justify-between gap-4"><h2 className="!text-lg">This week</h2>{streak > 0 && <p className="text-sm text-muted"><strong className="font-semibold text-ink">{streak} {streak === 1 ? "week" : "weeks"}</strong> in a row</p>}</div>
-            <ol className="mt-2 grid grid-cols-7 text-center text-sm">
+          <section className="stage p-5 sm:p-6">
+            <WeeklyBars weeks={weeks} unit={user.unit} />
+            <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-white/10 pt-4"><h2 className="!text-lg">Days trained</h2>{streak > 0 && <p className="text-sm text-muted"><strong className="font-semibold text-ink">{streak} {streak === 1 ? "week" : "weeks"}</strong> in a row</p>}</div>
+            <ol className="mt-3 grid grid-cols-7 text-center text-sm">
               {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {
                 const hit = days.includes(day);
                 return (
                   <li key={day} className="flex flex-col items-center gap-1">
                     <span className={day === today ? "font-semibold" : "text-muted"}>{new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })}</span>
-                    <span className={`grid size-8 place-items-center rounded-full tabular-nums ${hit ? "bg-ink text-bg" : day === today ? "border-2 border-ink" : "bg-raised text-muted"}`}>
+                    <span className={`grid size-8 place-items-center rounded-full tabular-nums ${hit ? "bg-done text-on-done" : day === today ? "border-2 border-ink" : "bg-raised text-muted"}`}>
                       {hit ? <><Icon name="check" className="size-4" weight={3.2} /><span className="sr-only">Trained</span></> : Number(day.slice(8))}
                     </span>
                   </li>
                 );
               })}
             </ol>
-            <div className="mt-4 border-t border-line pt-3"><WeeklyBars weeks={weeks} unit={user.unit} /></div>
           </section>
           <section className="panel p-4 sm:p-5"><BodyWeight entries={weights} unit={user.unit} /></section>
         </div>
@@ -90,7 +90,7 @@ export default async function Progress() {
             <h2 className="!text-lg">All time</h2>
             <dl className="mt-3 flex justify-between gap-1">
               {tiles.map(([value, unit, label]) => (
-                <div key={label} className="flex min-w-0 flex-col gap-1"><dd className="figure order-first flex h-5 items-baseline text-xl">{value}{unit && <span className="ml-0.5 text-sm font-normal leading-none text-muted">{unit}</span>}</dd><dt className="whitespace-nowrap text-sm text-muted max-[359px]:text-[13px]">{label}</dt></div>
+                <div key={label} className="flex min-w-0 flex-col gap-1"><dd className="figure order-first flex h-8 items-baseline text-3xl">{value}{unit && <span className="ml-0.5 font-sans text-sm font-medium leading-none text-muted">{unit}</span>}</dd><dt className="whitespace-nowrap text-sm text-muted max-[359px]:text-[13px]">{label}</dt></div>
               ))}
             </dl>
             {last30 > 0 && <p className="mt-3 text-sm text-muted">{(last30 / (30 / 7)).toFixed(1)} workouts a week over the last 30 days</p>}

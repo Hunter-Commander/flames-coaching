@@ -36,7 +36,7 @@ export function BodyMap({ levels, className, view = "8 0 174 208" }: { levels: R
   };
   const half = (shapes: [string, string][]) => (
     <>
-      {shapes.map(([m, d], i) => <path key={i} d={d} fill={fill(m)} />)}
+      {shapes.map(([m, d], i) => <path key={i} d={d} fill={fill(m)} className={levels[m] ? "lit" : undefined} />)}
       <ellipse cx={83} cy={115} rx={3.2} ry={5} fill="var(--body)" /><ellipse cx={61} cy={201} rx={4.5} ry={3.2} fill="var(--body)" />
     </>
   );

@@ -15,7 +15,7 @@ export function CoachLink({ fromCoach, fromClients, clientsOnly }: { fromCoach: 
   const coach = fromCoach > seen.coach ? fromCoach : 0, clients = fromClients > seen.clients ? fromClients : 0, n = coach + clients;
   return (
     <Link href={clientsOnly || (clients && !coach) ? "/coach/clients" : "/coach"} aria-current={here ? "page" : undefined} aria-label={n ? `Coach, ${n} new` : "Coach"}
-      className={`relative flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition hover:brightness-125 ${here ? "bg-ink text-bg" : "bg-raised"}`}>
+      className={`relative flex h-11 items-center gap-2 rounded-full px-3.5 font-semibold transition hover:brightness-125 ${here ? "bg-pill" : "bg-surface"}`}>
       <Icon name="coach" className="size-5.5" />Coach
       {n > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-semibold tabular-nums text-white">{n > 9 ? "9+" : n}</span>}
     </Link>

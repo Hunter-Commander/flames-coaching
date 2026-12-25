@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Back } from "@/components/back";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { ClientTargets, RemoveClient, TakeBack } from "@/components/coach-buttons";
@@ -6,6 +7,7 @@ import { FeedCard } from "@/components/feed-card";
 import { Icon } from "@/components/icon";
 import { ProgressChart } from "@/components/progress-chart";
 import { ScheduleLine } from "@/components/schedule-line";
+import { Stat } from "@/components/stat";
 import { requireUser } from "@/lib/auth";
 import { getClient, getClients, getFeed, getSentRoutines } from "@/lib/coach-queries";
 import { timeAgo } from "@/lib/coaching";
@@ -37,12 +39,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const off = [!client.shareFood && "food", !client.shareWeight && "body weight"].filter(Boolean).join(" or ");
   return (
     <>
-      <div className="flex items-center gap-4"><Avatar name={client.name} className="size-14 text-xl" /><div className="min-w-0"><Link href="/coach/clients" className="text-muted hover:underline">Clients</Link><h1 className="break-words">{client.name}</h1></div></div>
+      <div className="flex items-center gap-4"><Avatar name={client.name} className="size-14 text-xl" /><div className="min-w-0"><Back href="/coach/clients">Clients</Back><h1 className="break-words">{client.name}</h1></div></div>
       {!before && (
         <>
-          <dl className="panel grid grid-cols-2 divide-x divide-line py-4 text-center">
-            <div><dd className="figure text-2xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
-            <div><dd className="figure text-2xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
+          <dl className="stage grid grid-cols-2 divide-x divide-line py-4 text-center">
+            <div><dd className="figure text-4xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
+            <div><dd className="figure text-4xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
           </dl>
           <section aria-label="Routines" className="panel flex flex-col gap-4 p-5 sm:p-6">
             <h2>Routines you sent</h2>
@@ -60,12 +62,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 );
               })}</ul>
             ) : <p className="text-muted">Nothing yet. Send one of your routines, for certain days and weeks if you like.</p>}
-            <Link href={`/coach/assign?client=${client.id}`} className="btn-light">Assign a routine</Link>
+            <Link href={`/coach/assign?client=${client.id}`} className="btn-blue">Assign a routine</Link>
           </section>
           {weights && (
             <section aria-label="Body weight" className="panel p-5 sm:p-6">
               <h2>Body weight</h2>
-              {weights.length ? <p className="mt-2"><strong className="figure text-2xl">{fromKg(weights.at(-1)!.weight, user.unit)} {user.unit}</strong> <span className="text-muted">{show(weights.at(-1)!.day)}</span></p> : <p className="mt-1 text-muted">Nothing logged yet.</p>}
+              {weights.length ? <p className="mt-2"><Stat>{`${fromKg(weights.at(-1)!.weight, user.unit)} ${user.unit}`}</Stat> <span className="text-muted">{show(weights.at(-1)!.day)}</span></p> : <p className="mt-1 text-muted">Nothing logged yet.</p>}
               {weights.length > 1 && <div className="mt-5"><ProgressChart unit={user.unit} title="Body weight" points={weights.map((e) => ({ t: Date.parse(e.day), label: show(e.day), value: fromKg(e.weight, user.unit) }))} /></div>}
             </section>
           )}

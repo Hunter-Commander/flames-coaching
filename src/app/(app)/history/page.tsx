@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { WorkoutCard } from "@/components/workout-card";
+import { Back } from "@/components/back";
+import { WorkoutRow } from "@/components/workout-card";
 import { requireUser } from "@/lib/auth";
 import { dayKey, formatDate, getHistory, getTimeZone, getWorkoutLines } from "@/lib/queries";
 import { addDays, weekStart, weekStreak } from "@/lib/stats";
@@ -28,13 +29,13 @@ export default async function History({ searchParams }: { searchParams: Promise<
   }
   return (
     <>
-      <div><Link href="/today" className="text-muted hover:underline">Workout</Link><h1>Workout logs</h1></div>
+      <div><Back href="/today">Workout</Back><h1>Workout logs</h1></div>
       {!rows.length && <p className="panel p-6 text-muted">{page > 1 ? "Nothing older than this." : <>No finished workouts yet. <Link className="link" href="/today">Start one</Link>.</>}</p>}
       {page === 1 && rows.length > 0 && (
-        <section className="panel p-5 sm:p-6">
+        <section className="stage p-5 sm:p-6">
           <div className="flex items-baseline justify-between gap-4">
-            <h2>Last {WEEKS} weeks</h2>
-            <p className="text-muted"><strong className="font-semibold text-ink">{streak} {streak === 1 ? "week" : "weeks"}</strong> in a row</p>
+            <p><strong className="figure text-6xl">{streak}</strong> <span className="text-muted">{streak === 1 ? "week" : "weeks"} in a row</span></p>
+            <h2 className="!text-sm !font-medium !tracking-normal text-muted">Last {WEEKS} weeks</h2>
           </div>
           <div className="mt-4 grid grid-flow-col grid-rows-7 gap-1 sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${WEEKS}, minmax(0, 1fr))` }}>
             {Array.from({ length: WEEKS * 7 }, (_, i) => addDays(first, i)).map((day) => {
@@ -53,7 +54,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
       {months.map((m) => (
         <section key={m.label} className="flex flex-col gap-3">
           <h2>{m.label}</h2>
-          <div className="grid gap-3 md:grid-cols-2">{m.rows.map((w) => <WorkoutCard key={w.id} workout={w} lines={lines[w.id] ?? []} unit={user.unit} date={formatDate(w.startedAt, tz)} />)}</div>
+          <ul className="panel divide-y divide-line overflow-hidden">{m.rows.map((w) => <li key={w.id}><WorkoutRow workout={w} lines={lines[w.id] ?? []} unit={user.unit} timeZone={tz} /></li>)}</ul>
         </section>
       ))}
       <div className="flex gap-2">

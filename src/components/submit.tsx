@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 /** A form's submit button. With `confirm`, it asks in a sheet first. */
-export function Submit({ children, className = "btn-primary", confirm }: {
+export function Submit({ children, className = "btn-blue", confirm }: {
   children: React.ReactNode; className?: string; confirm?: { title: string; text: string; action: string };
 }) {
   const { pending } = useFormStatus();
@@ -12,7 +12,7 @@ export function Submit({ children, className = "btn-primary", confirm }: {
   return (
     <>
       <button type="button" className={className} disabled={pending} onClick={() => sheet.current?.showModal()}>{children}</button>
-      <ConfirmSheet ref={sheet} {...confirm} button={<button className="btn-primary w-full" disabled={pending}>{confirm.action}</button>} />
+      <ConfirmSheet ref={sheet} {...confirm} button={<button className={`${className.includes("danger") ? "btn-danger" : "btn-blue"} w-full`} disabled={pending}>{confirm.action}</button>} />
     </>
   );
 }

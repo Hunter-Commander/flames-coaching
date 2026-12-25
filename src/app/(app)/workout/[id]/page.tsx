@@ -6,6 +6,7 @@ import { WorkoutSwitch } from "@/components/coach-buttons";
 import { Icon } from "@/components/icon";
 import { Comments, LikeButton } from "@/components/reactions";
 import { SetTag } from "@/components/set-tag";
+import { Stat } from "@/components/stat";
 import { Thumb } from "@/components/thumb";
 import { Submit } from "@/components/submit";
 import { WorkoutLogger } from "@/components/workout-logger";
@@ -75,13 +76,16 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
   const label = (s: { weight: number; reps: number }) => (s.weight > 0 ? `${formatWeight(s.weight, user.unit)} × ${s.reps}` : `${s.reps} reps`);
   return (
     <>
-      <section className="panel p-5 sm:p-8">
+      <section className="stage p-5 sm:p-8">
         {shared && <Link href={`/coach/clients/${owner.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={owner.name} /><span className="min-w-0 break-words">{owner.name}</span></Link>}
-        <p className="text-muted">{formatDate(w.startedAt, tz, true)}{w.programWeek && `, week ${w.programWeek} day ${w.programDay}`}</p>
-        <h1 className="poster mt-2 !text-5xl sm:!text-7xl">{w.name}</h1>
-        <dl className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl bg-raised py-4 text-center">
+        <div className="flex flex-col gap-4 sm:flex-row-reverse sm:items-end sm:justify-between">
+          <BodyMap levels={levels} className="h-52 shrink-0 sm:h-72" />
+          <div className="min-w-0"><p className="text-muted">{formatDate(w.startedAt, tz, true)}{w.programWeek && `, week ${w.programWeek} day ${w.programDay}`}</p>
+            <h1 className="poster mt-1 break-words !text-6xl sm:!text-7xl">{w.name}</h1></div>
+        </div>
+        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
           {[["Time", formatDuration(w.startedAt, finishedAt)], ["Volume", formatVolume(volume, user.unit)], ["Sets", String(work.length)]].map(([term, value]) => (
-            <div key={term}><dd className="figure text-lg sm:text-2xl">{value}</dd><dt className="mt-1 text-sm text-muted">{term}</dt></div>
+            <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="mt-0.5"><Stat className="text-4xl">{value}</Stat></dd></div>
           ))}
         </dl>
         {shared && <div className="-mx-3 mt-3 -mb-2 flex flex-wrap items-center gap-1"><LikeButton id={w.id} name={w.name} liked={reactions.likes.length > 0} /></div>}
@@ -91,11 +95,10 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
         <section className="rounded-2xl bg-gold p-5 text-bg sm:p-6">
           <h2 className="flex items-center gap-2"><Icon name="trophy" />{records.length === 1 ? "New personal best" : `${records.length} new personal bests`}</h2>
           <ul className="mt-3 flex flex-col gap-2">
-            {records.map((r) => <li key={r.slug} className="flex justify-between gap-4 font-medium"><span>{summaryOf(r.slug).name}</span><span className="shrink-0 tabular-nums">{label(r.set)}</span></li>)}
+            {records.map((r) => <li key={r.slug} className="flex items-center justify-between gap-4 font-medium"><span>{summaryOf(r.slug).name}</span><span className="figure shrink-0 text-2xl">{label(r.set)}</span></li>)}
           </ul>
         </section>
       )}
-      <section className="panel p-5 sm:p-6"><h2>Muscles worked</h2><BodyMap levels={levels} className="mx-auto mt-4 h-60 w-full" /></section>
       <ul className="grid gap-3 md:grid-cols-2">
         {groups.map((g, i) => (
           <li key={i} className="panel p-5">

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Stat } from "./stat";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs";
 
 export type Week = { label: string; minutes: number; volume: number; sets: number };
@@ -26,11 +27,11 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
   const tick = (v: number) => (v >= 10000 ? `${v / 1000}K` : v.toLocaleString("en")) + (metric === "minutes" && v ? " h" : "");
   return (
     <Tabs value={metric} onValueChange={setMetric}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-      <p aria-live="polite"><strong className="figure text-xl">{read(weeks[shown][metric])}</strong> <span className="text-muted">{shown === weeks.length - 1 ? "this week" : `week of ${weeks[shown].label}`}</span></p>
-        <TabsList label="Show">{(Object.keys(metrics) as (keyof typeof metrics)[]).map((m) => <TabsTab key={m} value={m}>{metrics[m]}</TabsTab>)}</TabsList>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-4">
+        <p aria-live="polite"><Stat className="text-6xl sm:text-7xl">{read(weeks[shown][metric])}</Stat> <span className="mt-1 block text-muted">{shown === weeks.length - 1 ? "this week" : `week of ${weeks[shown].label}`}</span></p>
+        <TabsList label="Show" className="max-sm:w-full">{(Object.keys(metrics) as (keyof typeof metrics)[]).map((m) => <TabsTab key={m} value={m}>{metrics[m]}</TabsTab>)}</TabsList>
       </div>
-      <TabsPanel value={metric} ref={box} className="mt-3">
+      <TabsPanel value={metric} ref={box} className="mt-5">
         <svg width="100%" height={H} role="group" aria-label={`${metrics[metric]} per week, last ${weeks.length} weeks`} onPointerLeave={() => setActive(null)}>
           {[0, step, max].map((v) => <g key={v}><line x1={L} x2={width} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--muted)">{tick(v)}</text></g>)}
           {weeks.map((w, i) => {
@@ -38,7 +39,7 @@ export function WeeklyBars({ weeks, unit }: { weeks: Week[]; unit: string }) {
             return (
               <g key={w.label} tabIndex={0} role="img" aria-label={`Week of ${w.label}: ${read(w[metric])}`} onPointerEnter={() => setActive(i)} onPointerDown={() => setActive(i)} onFocus={() => setActive(i)} onBlur={() => setActive(null)} className="outline-none">
                 <rect x={L + band * i} y={0} width={band} height={H - B} fill={active === i ? "var(--raised)" : "transparent"} rx={4} />
-                {h > 0 && <path d={`M${x} ${y(0)}V${y(v) + r}Q${x} ${y(v)} ${x + r} ${y(v)}H${x + bar - r}Q${x + bar} ${y(v)} ${x + bar} ${y(v) + r}V${y(0)}Z`} fill="var(--mark)" />}
+                {h > 0 && <path d={`M${x} ${y(0)}V${y(v) + r}Q${x} ${y(v)} ${x + r} ${y(v)}H${x + bar - r}Q${x + bar} ${y(v)} ${x + bar} ${y(v) + r}V${y(0)}Z`} fill={i === shown ? "var(--mark)" : "color-mix(in oklab, var(--mark) 62%, var(--surface))"} className="transition-[fill] duration-150" />}
                 {(i === 0 || i === weeks.length - 1 || i === Math.floor(weeks.length / 2)) && <text x={i === 0 ? L : i === weeks.length - 1 ? width : x + bar / 2} y={H - 6} fontSize={12} fill="var(--muted)" textAnchor={i === 0 ? "start" : i === weeks.length - 1 ? "end" : "middle"}>{w.label}</text>}
               </g>
             );

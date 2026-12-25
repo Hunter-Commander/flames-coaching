@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Back } from "@/components/back";
 import { notFound } from "next/navigation";
 import { BodyMap } from "@/components/body-map";
 import { Clip } from "@/components/clip";
 import { MetricChart } from "@/components/metric-chart";
+import { Stat } from "@/components/stat";
 import { requireUser } from "@/lib/auth";
 import { getExercise } from "@/lib/exercises";
 import { formatDate, getExerciseLog, getTimeZone } from "@/lib/queries";
@@ -46,19 +48,18 @@ export default async function ExercisePage({ params }: Props) {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Link href="/exercises" className="text-muted hover:underline">Exercise library</Link>
-        <h1>{e.name}</h1>
-      </div>
-      {e.video && e.poster && <Clip video={e.video} poster={e.poster} name={e.name} />}
-      <section className="panel grid grid-cols-[9.5rem_1fr] items-center gap-5 p-5 sm:grid-cols-[16rem_1fr] sm:p-6">
-        <BodyMap className="w-full" levels={Object.fromEntries([...e.secondary.map((m) => [m, 0.3]), ...e.muscles.map((m) => [m, 1])])} />
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-        {facts.map(([term, list]) => list.length > 0 && (
-          <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="font-medium first-letter:uppercase">{list.join(", ")}</dd></div>
-        ))}
-      </dl>
+      <section className="stage flex flex-col gap-5 p-5 sm:p-8" aria-label={e.name}>
+        <div><Back href="/exercises">Exercise library</Back><h1 className={`poster mt-2 break-words ${e.name.length > 28 ? "!text-4xl sm:!text-6xl" : "!text-5xl sm:!text-7xl"}`}>{e.name}</h1></div>
+        <div className="grid grid-cols-[9.5rem_1fr] items-center gap-5 sm:grid-cols-[16rem_1fr] sm:gap-8">
+          <BodyMap className="w-full" levels={Object.fromEntries([...e.secondary.map((m) => [m, 0.3]), ...e.muscles.map((m) => [m, 1])])} />
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            {facts.map(([term, list]) => list.length > 0 && (
+              <div key={term}><dt className="text-sm text-muted">{term}</dt><dd className="font-medium first-letter:uppercase">{list.join(", ")}</dd></div>
+            ))}
+          </dl>
+        </div>
       </section>
+      {e.video && e.poster && <Clip video={e.video} poster={e.poster} name={e.name} />}
       {e.instructions.length > 0 && (
         <div className="grid gap-8 sm:grid-cols-2">
           <section><h2>How to do it</h2><ol className="mt-3 list-decimal space-y-2 pl-5">{e.instructions.map((s) => <li key={s}>{s}</li>)}</ol></section>
@@ -69,13 +70,12 @@ export default async function ExercisePage({ params }: Props) {
         <h2>Your history</h2>
         {!log.length && <p className="text-muted">You haven&apos;t logged this one yet. Your sets will show up here.</p>}
         {figures.length > 0 && (
-          <dl className="grid grid-cols-3 gap-3">
-            {figures.map(([k, v]) => <div key={k} className="panel p-4"><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-2 text-xl sm:text-3xl">{v}</dd></div>)}
-          </dl>
-        )}
-        {points.length > 1 && (
-          <figure className="panel p-5"><MetricChart metrics={metrics} />
-          </figure>
+          <div className="panel p-5">
+            <dl className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+              {figures.map(([k, v], i) => <div key={k} className="flex flex-col"><dd className="leading-none"><Stat className={i ? "text-3xl" : "text-6xl"}>{v}</Stat></dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}
+            </dl>
+            {points.length > 1 && <figure className="mt-5 border-t border-line pt-5"><MetricChart metrics={metrics} /></figure>}
+          </div>
         )}
         {log.length > 0 && (
           <div className="panel overflow-x-auto px-5">

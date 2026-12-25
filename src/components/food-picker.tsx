@@ -80,7 +80,7 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
             <Icon name="search" className="pointer-events-none absolute left-4 top-3 size-6 text-muted" />
             <input className="field !pl-12" type="search" autoFocus value={q} onChange={(e) => { setQ(e.target.value); setNote(null); }} placeholder="Search foods" aria-label="Search foods" />
           </div>
-          <button className="btn-light shrink-0 !px-4" onClick={() => { setNote(null); setView({ type: "scan" }); }}><Icon name="barcode" className="size-6" />Scan</button>
+          <button className="btn-quiet shrink-0 !px-4" onClick={() => { setNote(null); setView({ type: "scan" }); }}><Icon name="barcode" className="size-6" />Scan</button>
           </div>
           <div className="grid grid-cols-2 gap-2 py-3">
             <button className="btn-quiet !min-h-11" onClick={() => { setNote(null); setView({ type: "quick" }); }}>Quick add</button>
@@ -157,7 +157,7 @@ function FoodForm({ food, amount, unit: startUnit, busy, action, onAdd, onDelete
       </div>
       <MacroLine macros={macrosFor(food, n, unit)!} />
       {food.key.startsWith("off:") && <p className="text-sm text-muted">From <a className="underline" href={`https://world.openfoodfacts.org/product/${food.key.slice(4)}`} target="_blank" rel="noopener noreferrer">Open Food Facts</a>, which anyone can edit. Check it against the label.</p>}
-      <button className="btn-light !min-h-14 text-lg" disabled={busy || !n}>{action}</button>
+      <button className="btn-blue !min-h-14 text-lg" disabled={busy || !n}>{action}</button>
       {onDelete && <button type="button" className="btn-text !text-danger" disabled={busy} onClick={onDelete}>Delete this food</button>}
     </form>
   );
@@ -171,7 +171,7 @@ function QuickForm({ busy, onAdd }: { busy: boolean; onAdd: (name: string, m: Ma
       <p className="text-muted">Just the numbers, for when you already know them.</p>
       <MacroInputs value={text} onChange={setText} />
       <label className="flex flex-col gap-1.5">Name (optional)<input className="field" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Lunch out" /></label>
-      <button className="btn-light !min-h-14 text-lg" disabled={busy}>Add</button>
+      <button className="btn-blue !min-h-14 text-lg" disabled={busy}>Add</button>
     </form>
   );
 }
@@ -201,7 +201,7 @@ function NewFood({ start, code, onSaved }: { start: string; code?: string; onSav
       </div>
       <MacroInputs value={text} onChange={setText} />
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <button className="btn-light !min-h-14 text-lg" disabled={busy}>Save food</button>
+      <button className="btn-blue !min-h-14 text-lg" disabled={busy}>Save food</button>
     </form>
   );
 }

@@ -22,7 +22,7 @@ export function LevelChip({ level }: { level: Program["level"] }) {
 /** Large figure cropped behind the title, faded into the card. */
 export function Cover({ program, tall, children }: { program: Program; tall?: boolean; children: React.ReactNode }) {
   return (
-    <div className={`relative isolate flex flex-col justify-end overflow-hidden bg-[radial-gradient(90%_80%_at_50%_10%,#3a3a42,#161618_70%)] ${tall ? "min-h-[26rem] p-5 sm:p-8" : "min-h-72 p-5"}`}>
+    <div className={`relative isolate flex flex-col justify-end overflow-hidden bg-[radial-gradient(90%_80%_at_50%_10%,#3a3a42,var(--surface)_70%)] ${tall ? "min-h-[26rem] p-5 sm:p-8" : "min-h-72 p-5"}`}>
       <BodyMap levels={programLevels(program)} view={program.cover} className={`absolute left-1/2 top-0 -z-10 -translate-x-1/2 ${tall ? "h-[24rem]" : "h-64"}`} />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-surface from-20% via-surface/75 via-50% to-transparent" />
       {children}
@@ -32,7 +32,7 @@ export function Cover({ program, tall, children }: { program: Program; tall?: bo
 
 export function ProgramCard({ program: p, active }: { program: Program; active?: boolean }) {
   return (
-    <Link href={`/programs/${p.id}`} className="panel block overflow-hidden transition active:scale-[0.99]">
+    <Link href={`/programs/${p.id}`} className="panel block overflow-hidden !rounded-3xl transition active:scale-[0.99]">
       <Cover program={p}>
         <LevelRow program={p} active={active} />
         <h2 className="poster mt-3 !text-5xl">{p.name}</h2>
@@ -43,5 +43,5 @@ export function ProgramCard({ program: p, active }: { program: Program; active?:
   );
 }
 function LevelRow({ program, active }: { program: Program; active?: boolean }) {
-  return <span className="flex gap-2"><LevelChip level={program.level} />{active && <span className="rounded-lg bg-accent px-3 py-1.5 text-sm font-medium">Following</span>}</span>;
+  return <span className="flex gap-2"><LevelChip level={program.level} />{active && <span className="rounded-lg bg-ink px-3 py-1.5 text-sm font-semibold text-bg">Following</span>}</span>;
 }

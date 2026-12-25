@@ -38,14 +38,14 @@ export default async function FoodPage({ searchParams }: Props) {
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-6">
-        <section className="panel p-4 sm:p-5 lg:col-start-2" aria-label="Totals">
+        <section className="stage p-4 sm:p-5 lg:col-start-2" aria-label="Totals">
           <DayTotals eaten={total(entries)} target={target} />
           {target ? (
-            <div className="-mb-2 mt-3 flex items-center justify-between gap-3 border-t border-line pt-1 text-sm">
+            <div className="-mb-2 mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-1 text-sm">
               <p className="text-muted">{target.coachId && target.coachId === coach?.id ? `Targets set by ${coach.name}` : "Your daily targets"}</p>
               <Link href="/food/targets" className="flex min-h-11 shrink-0 items-center font-semibold text-link">Change targets</Link>
             </div>
-          ) : <Link href="/food/targets" className="btn-light mt-4 w-full">Set daily targets</Link>}
+          ) : <Link href="/food/targets" className="btn-blue mt-4 w-full">Set daily targets</Link>}
         </section>
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={day} day={day} entries={entries} recents={recents} own={own} saved={saved} /></div>
         <section className="panel self-start p-4 sm:p-5 lg:col-start-2">
@@ -57,7 +57,7 @@ export default async function FoodPage({ searchParams }: Props) {
               {week.map((d) => (
                 <li key={d.day} className="min-w-0 flex-1"><Link href={go(d.day)} aria-label={`${name(d.day, { weekday: "long", day: "numeric", month: "long" })}: ${whole(d.kcal)} kcal`} aria-current={d.day === day ? "date" : undefined} className="group flex h-36 flex-col items-center justify-end rounded-lg hover:bg-raised">
                   <span className="relative mb-0.5 bg-surface px-0.5 text-xs tabular-nums text-muted max-[359px]:px-0">{d.kcal ? whole(d.kcal) : ""}</span>
-                  <span className="w-6 rounded-t bg-[var(--mark)]" style={{ height: (d.kcal / top) * 96 }} />
+                  <span className="w-6 rounded-t" style={{ height: (d.kcal / top) * 96, background: d.day === day ? "var(--mark)" : "color-mix(in oklab, var(--mark) 62%, var(--surface))" }} />
                   <span className={`flex h-6 items-end text-sm ${d.day === day ? "font-semibold" : "text-muted"}`}>{name(d.day, { weekday: "short" })}</span>
                 </Link></li>
               ))}

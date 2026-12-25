@@ -1,14 +1,17 @@
 @import "tailwindcss";
 
-/* One fixed look: black, white, and one blue. Green means done, gold means a record. */
+/*
+ * One fixed look, and each colour has one job: blue is the thing to do next, white is what's selected,
+ * green is done, gold is a record. Poster lettering is kept for the name or number that leads a screen.
+ */
 :root {
   color-scheme: dark;
-  --bg: #09090a; --surface: #161618; --sunken: #0f0f10; --raised: #242427; --ink: #ffffff; --muted: #a0a0a8;
+  --bg: #000000; --surface: #151517; --sunken: #0a0a0b; --raised: #232326; --pill: #37373d; --ink: #ffffff; --muted: #a0a0a8;
   --line: #2c2c30; --accent: #1f68ec; --on-accent: #ffffff; --link: #6ba3ff; --mark: #3f86ff;
   --done: #3ddc84; --on-done: #04190d; --done-bg: #12301f; --danger: #ff7b72; --gold: #ffc53d; --body: #3a3a40;
 }
 @theme inline {
-  --color-bg: var(--bg); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-raised: var(--raised);
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-sunken: var(--sunken); --color-raised: var(--raised); --color-pill: var(--pill);
   --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line);
   --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-link: var(--link);
   --color-done: var(--done); --color-on-done: var(--on-done); --color-done-bg: var(--done-bg);
@@ -31,16 +34,20 @@
   ::selection { background: var(--accent); color: #fff; }
 }
 @layer components {
-  .btn-primary, .btn-light, .btn-blue, .btn-quiet, .btn-text { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
-  .btn-primary, .btn-light { @apply bg-ink text-bg hover:bg-white/85; }
+  .btn-light, .btn-blue, .btn-quiet, .btn-text, .btn-danger { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
+  .btn-danger { @apply bg-danger text-bg hover:brightness-110; }
+  .btn-light { @apply bg-ink text-bg hover:bg-white/85; }
   .btn-blue { @apply bg-accent text-on-accent hover:brightness-110; }
   .btn-quiet { @apply bg-raised hover:brightness-125; }
   .btn-text { @apply px-3 text-muted hover:text-ink; }
   .field { @apply min-h-12 w-full rounded-xl border border-line bg-sunken px-4 text-base placeholder:text-muted focus:border-ink focus:outline-none; }
   .panel { @apply rounded-2xl bg-surface; }
+  /* The one lit panel that leads a screen. */
+  .stage { @apply relative overflow-hidden rounded-3xl; background: radial-gradient(80% 70% at 78% 0%, #34343c, #1a1a1d 75%); }
+  .back { @apply -ml-1.5 inline-flex min-h-9 items-center gap-1 text-muted transition hover:text-ink; }
   .poster { @apply font-display font-extrabold uppercase leading-[0.9] tracking-normal text-balance; }
   .link { @apply text-link underline underline-offset-4 decoration-1 hover:decoration-2; }
-  .figure { @apply font-semibold leading-none tracking-tight tabular-nums; }
+  .figure { @apply font-display font-extrabold leading-none tracking-normal tabular-nums; }
   .chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8; scrollbar-width: none; }
   .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-surface px-4 font-medium text-muted transition hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-bg aria-pressed:bg-ink aria-pressed:text-bg; }
   .deck { @apply flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain transition-[height] duration-200 motion-reduce:transition-none; scrollbar-width: none; }
@@ -80,16 +87,15 @@
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 
-/* Motion: sections settle in, sheets slide up, plates slide onto the bar. */
+/* Motion: the muscles light up on the lead panel, sheets slide up, plates slide onto the bar. */
 @media (prefers-reduced-motion: no-preference) {
-  main > section, main > ul, main > figure { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  main > :nth-child(2) { animation-delay: 0.05s; } main > :nth-child(3) { animation-delay: 0.1s; } main > :nth-child(n + 4) { animation-delay: 0.15s; }
+  .stage .lit { animation: light 0.9s ease-out 0.15s backwards; }
   dialog[open] { animation: sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .plate { animation: load 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
   .pop { animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes light { from { opacity: 0.1; } }
 @keyframes sheet { from { opacity: 0; transform: translateY(40px); } }
 @keyframes load { from { opacity: 0; transform: translateX(36px); } }
 @keyframes pop { from { transform: scale(0.8); opacity: 0; } }

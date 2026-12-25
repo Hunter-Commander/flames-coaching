@@ -20,7 +20,7 @@ export default async function Home() {
   ];
   return (
     <div className="overflow-x-clip">
-      <div className="relative isolate overflow-hidden bg-[radial-gradient(90%_70%_at_80%_20%,#34343c,#09090a_75%)]">
+      <div className="relative isolate overflow-hidden bg-[radial-gradient(90%_70%_at_80%_20%,#34343c,#000_75%)]">
         <BodyMap view="8 0 84 208" className="absolute -right-24 top-14 -z-10 h-[44rem] sm:hidden" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
         <BodyMap className="absolute -right-10 -top-6 -z-10 hidden h-[52rem] sm:block" levels={{ Chest: 1, Shoulders: 0.85, Biceps: 0.6, Core: 0.35, Quadriceps: 0.7, Back: 0.8, Triceps: 0.6, Glutes: 0.5 }} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-bg via-bg/60 to-bg/10" />
@@ -32,7 +32,7 @@ export default async function Home() {
           <div className="mt-auto">
             <h1 className="poster max-w-3xl !text-7xl sm:!text-9xl">Know what to lift today</h1>
             <p className="mt-5 max-w-md text-lg text-muted">Training programs and a fast workout log in one app. It remembers every set, so you know what to beat.</p>
-            <Link href="/sign-up" className="btn-light mt-7 !min-h-14 w-full text-lg sm:w-auto sm:!px-10">Create an account</Link>
+            <Link href="/sign-up" className="btn-blue mt-7 !min-h-14 w-full text-lg sm:w-auto sm:!px-10">Create an account</Link>
           </div>
         </div>
       </div>

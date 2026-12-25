@@ -4,6 +4,7 @@ import { deleteBodyWeight, logBodyWeight } from "@/lib/actions";
 import { fromKg, toKg, type Unit } from "@/lib/units";
 import { Icon } from "./icon";
 import { ProgressChart } from "./progress-chart";
+import { Stat } from "./stat";
 
 type Entry = { id: string; day: string; weight: number };
 const show = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -16,7 +17,7 @@ export function BodyWeight({ entries, unit }: { entries: Entry[]; unit: Unit }) 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <div><h2 className="!text-lg">Body weight</h2>{last ? <p className="mt-1"><strong className="figure text-2xl">{fromKg(last.weight, unit)} {unit}</strong> <span className="text-muted">{show(last.day)}</span></p> : <p className="mt-1 text-muted">Log it now and then to see the trend.</p>}</div>
+        <div><h2 className="!text-lg">Body weight</h2>{last ? <p className="mt-1"><Stat>{`${fromKg(last.weight, unit)} ${unit}`}</Stat> <span className="ml-1 whitespace-nowrap text-sm text-muted">{show(last.day)}</span></p> : <p className="mt-1 text-muted">Log it now and then to see the trend.</p>}</div>
         <form className="flex shrink-0 gap-2" onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
@@ -26,7 +27,7 @@ export function BodyWeight({ entries, unit }: { entries: Entry[]; unit: Unit }) 
           });
         }}>
           <input className="field !min-h-11 !w-18 !px-3" id="body-weight" inputMode="decimal" required placeholder={unit} aria-label={`Today's weight in ${unit}`} value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ""))} />
-          <button className="btn-light !min-h-11 !px-4" disabled={busy}>Log</button>
+          <button className="btn-quiet !min-h-11 !px-4" disabled={busy}>Log</button>
         </form>
       </div>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}

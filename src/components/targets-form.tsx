@@ -67,7 +67,7 @@ export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weig
         <div><h2>Your targets</h2>{coach && <p className="mt-1 text-muted">{coach} set these. If you save your own, {coach} sees the change.</p>}</div>
         <MacroInputs value={targets} onChange={setTargets} />
         {m.kcal > 0 && Math.abs(sum - m.kcal) > m.kcal * 0.08 && sum > 0 && <p className="text-muted">These macros add up to {whole(sum)} kcal, not {whole(m.kcal)}.</p>}
-        <button className="btn-light" disabled={busy}>Save targets</button>
+        <button className="btn-blue" disabled={busy}>Save targets</button>
         <p className="text-sm text-muted">An estimate, not medical advice. If you&apos;re pregnant, have a health condition, or have had an eating disorder, set targets with a doctor or dietitian.</p>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Back } from "@/components/back";
 import { Credit } from "@/components/credit";
 import { ExerciseFilters } from "@/components/exercise-filters";
 import { Thumb } from "@/components/thumb";
@@ -20,20 +21,20 @@ export default async function Exercises({ searchParams }: { searchParams: Promis
   });
   return (
     <>
-      <div><Link href="/today" className="text-muted hover:underline">Workout</Link><h1>Exercise library</h1></div>
+      <div><Back href="/today">Workout</Back><h1>Exercise library</h1></div>
       <ExerciseFilters initial={f} muscles={allMuscles} equipment={allEquipment} />
       <div className="flex flex-col gap-3">
         <p className="text-muted" role="status">
           {found.length ? `${found.length} ${found.length === 1 ? "exercise" : "exercises"}` : "No matches. Remove a filter or try a shorter name."}
         </p>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="panel grid gap-x-px overflow-hidden sm:grid-cols-2">
           {found.slice(0, show).map((e) => (
-            <li key={e.slug}>
-              <Link href={`/exercises/${e.slug}`} prefetch={false} className="panel flex h-full items-center gap-4 p-3 pr-4 transition hover:bg-raised active:scale-[0.99]">
+            <li key={e.slug} className="-mb-px border-b border-line">
+              <Link href={`/exercises/${e.slug}`} prefetch={false} className="flex h-full items-center gap-4 p-3 pr-4 transition hover:bg-raised">
                 <Thumb exercise={e} className="size-14" />
                 <span className="flex-1"><span className="block font-semibold leading-snug">{e.name}</span>
                   <span className="text-sm text-muted">{[...e.muscles, ...e.equipment].join(", ")}</span></span>
-                <Icon name="next" className="size-5 text-muted" />
+                <Icon name="next" className="size-4 text-muted" />
               </Link>
             </li>
           ))}

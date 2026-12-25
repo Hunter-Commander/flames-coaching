@@ -38,12 +38,12 @@ export default async function ProgramPage({ params, searchParams }: Props) {
           </div>
         </Cover>
         <dl className="grid grid-cols-3 divide-x divide-line px-2 pb-6 pt-2 text-center">
-          {[[`${p.days.length}×`, "Per week"], [String(p.weeks), "Weeks"], [range, "Minutes"]].map(([v, k]) => <div key={k}><dd className="figure text-2xl">{v}</dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}
+          {[[`${p.days.length}×`, "Per week"], [String(p.weeks), "Weeks"], [range, "Minutes"]].map(([v, k]) => <div key={k}><dd className="figure text-4xl">{v}</dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}
         </dl>
         <div className="px-5 pb-5 sm:px-8 sm:pb-8">
-          {at && !at.finished && !active ? <form action={startProgramDay}><Submit className="btn-light !min-h-14 w-full text-lg">Start week {at.week}, day {at.day}</Submit></form>
+          {at && !at.finished && !active ? <form action={startProgramDay}><Submit className="btn-blue !min-h-14 w-full text-lg">Start week {at.week}, day {at.day}</Submit></form>
             : !at && <form action={startProgram.bind(null, p.id)}>
-                <Submit className="btn-light !min-h-14 w-full text-lg" confirm={run ? { title: `Switch to ${p.name}?`, text: "Your current program stops here. The workouts you logged stay in your history.", action: "Switch program" } : undefined}>Start program</Submit>
+                <Submit className="btn-blue !min-h-14 w-full text-lg" confirm={run ? { title: `Switch to ${p.name}?`, text: "Your current program stops here. The workouts you logged stay in your history.", action: "Switch program" } : undefined}>Start program</Submit>
               </form>}
         </div>
       </section>

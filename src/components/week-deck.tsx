@@ -47,7 +47,8 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
     return () => watch.disconnect();
   }, [at, lead]);
 
-  const touch = () => { touched.current = true; };
+  const [used, setUsed] = useState(false); // Opens at its height, and only glides to a new one once someone changes day.
+  const touch = () => { touched.current = true; setUsed(true); };
   function show(i: number) {
     const el = deck.current;
     touch();
@@ -67,13 +68,13 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
     timer.current = setTimeout(() => { touched.current = false; if (to) router.replace(to, { scroll: false }); }, 180);
   }
 
-  const arrow = (href: string | null, label: string, side: "left" | "right") => (href ? <SideButton href={href} scroll={false} label={label} side={side} /> : <span className="size-12" />);
+  const arrow = (href: string | null, label: string, side: "left" | "right") => (href ? <SideButton href={href} scroll={false} label={label} side={side} /> : null);
   const edge = (label: string) => <div className="grid w-full shrink-0 snap-center snap-always place-items-center p-5" inert><span className="text-muted">{label}</span></div>;
 
   return (
-    <div className="panel overflow-hidden">
-      <div className="flex items-center justify-between gap-2 p-1.5">{arrow(back, "Week before", "left")}<div className="flex flex-wrap items-baseline justify-center gap-x-2 text-center"><h2 className="!text-lg">{title}</h2><p className="text-sm text-muted">{text}</p></div>{arrow(next, "Week after", "right")}</div>
-      <div role="group" aria-label="Days" className="grid gap-1 border-b border-line px-2 pb-2" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+    <div className="flex flex-col gap-2 sm:gap-3">
+      <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5"><h2 className="!text-3xl sm:!text-4xl">{title}</h2><p className="text-sm text-muted">{text}</p></div><div className="-mr-1.5 flex">{arrow(back, "Week before", "left")}{arrow(next, "Week after", "right")}</div></div>
+      <div role="group" aria-label="Days" className="-mx-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}
             className={`flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-sm transition-colors ${i === at ? "bg-ink font-semibold text-bg" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>
@@ -84,10 +85,12 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
         ))}
       </div>
       <p className="sr-only" role="status">{days[at].label}, {days[at].plan}</p>
-      <div ref={deck} onScroll={moved} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck" style={{ height }}>
+      <div className="stage">
+      <div ref={deck} onScroll={moved} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck" style={{ height, transition: used ? undefined : "none" }}>
         {before && edge("Week before")}
-        {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 sm:p-6" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
+        {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 min-[360px]:px-5 sm:p-8" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
         {after && edge("Week after")}
+      </div>
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ export function AmountField({ value, onChange, unit }: { value: string; onChange
     <div className="flex items-center gap-2">
       <button type="button" className={button} aria-label="Less" onClick={() => step(-1)}><Icon name="minus" weight={2.6} /></button>
       <label className="flex min-w-0 flex-1 flex-col items-center">
-        <input className="figure w-full bg-transparent text-center text-4xl focus:outline-none" inputMode="decimal" aria-label="Amount" maxLength={7} value={value} onFocus={(e) => e.target.select()} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))} />
+        <input className="figure w-full bg-transparent text-center text-6xl focus:outline-none" inputMode="decimal" aria-label="Amount" maxLength={7} value={value} onFocus={(e) => e.target.select()} onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ""))} />
         <span className="line-clamp-1 text-sm text-muted">{unit}</span>
       </label>
       <button type="button" className={button} aria-label="More" onClick={() => step(1)}><Icon name="plus" weight={2.6} /></button>
@@ -23,7 +23,7 @@ export function MacroLine({ macros }: { macros: Macros }) {
   return (
     <dl className="grid grid-cols-4 divide-x divide-line rounded-xl bg-raised py-3 text-center" aria-live="polite">
       {([["kcal", "Calories", ""], ["protein", "Protein", " g"], ["carbs", "Carbs", " g"], ["fat", "Fat", " g"]] as const).map(([k, label, g]) => (
-        <div key={k}><dd className="figure text-lg">{whole(macros[k])}{g}</dd><dt className="mt-1 text-sm text-muted">{label}</dt></div>
+        <div key={k}><dd className="figure text-2xl">{whole(macros[k])}{g}</dd><dt className="mt-1 text-sm text-muted">{label}</dt></div>
       ))}
     </dl>
   );

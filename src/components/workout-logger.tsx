@@ -232,7 +232,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
           <button className={`${open || !doneCount ? "btn-quiet" : "btn-blue"} !min-h-11 shrink-0 !px-4`} onClick={() => finish()} disabled={finishing}>{finishing ? "Finishing…" : "Finish"}</button>
         </div>
         <dl className="mt-1 flex items-end gap-6 pb-3 tabular-nums">
-          {[["Time", time], ["Volume", `${Math.round(volume).toLocaleString("en")} ${unit}`], ["Sets", `${doneCount}/${all.length}`]].map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+          {[["Time", time], ["Volume", `${Math.round(volume).toLocaleString("en")} ${unit}`], ["Sets", `${doneCount}/${all.length}`]].map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-0.5 text-2xl">{v}</dd></div>)}
           <p role="status" className={`ml-auto text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>{status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Not saved"}</p>
         </dl>
         <div className="-mx-4 h-0.5 sm:-mx-8" role="img" aria-label={`${doneCount} of ${all.length} sets done`}><div className="h-0.5 bg-ink transition-[width] duration-300" style={{ width: `${all.length ? (doneCount / all.length) * 100 : 0}%` }} /></div>
@@ -263,12 +263,12 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
               {noting === entry.key
                 ? <textarea className="field mt-2" rows={2} maxLength={500} autoFocus defaultValue={entry.note} aria-label={`Note for ${entry.exercise.name}`} placeholder="Seat height, grip, how it felt" onBlur={(e) => writeNote(entry, e.target.value)} />
                 : entry.note && <button className="mt-2 block w-full whitespace-pre-line text-left text-muted" aria-label={`Edit note: ${entry.note}`} onClick={() => setNoting(entry.key)}>{entry.note}</button>}
-              <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-link" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>
+              <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>
             </div>
             {next && untouched && entry.rows.some((r) => r.kind !== "warmup" && number(r.weight) < number(nextText)) && (
               <div className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5 sm:mx-5">
                 <p className="text-sm">You got every rep last time. Ready for {nextText} {unit}?</p>
-                <button className="btn-light !min-h-11 shrink-0 !px-4" onClick={() => patchRows(entry.key, (rows) => rows.map((r) => (r.kind === "warmup" ? r : { ...r, weight: nextText })))}>Use it</button>
+                <button className="btn-text !min-h-11 shrink-0 !text-link" onClick={() => patchRows(entry.key, (rows) => rows.map((r) => (r.kind === "warmup" ? r : { ...r, weight: nextText })))}>Use it</button>
               </div>
             )}
             <div className={`${cols} pb-1 text-center text-sm text-muted`} aria-hidden><span>Set</span><span>Previous</span><span>{unit}</span><span>Reps</span><span /></div>
@@ -303,14 +303,14 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
           </section>
         );
       })}
-      <ExercisePicker onPick={add} label={<><Icon name="plus" className="size-5" />Add exercise</>} className="btn-blue w-full" />
-      {all.length > 0 && !open && <button className="btn-light !min-h-14 text-lg" onClick={() => finish()} disabled={finishing}>Finish workout</button>}
+      <ExercisePicker onPick={add} label={<><Icon name="plus" className="size-5" />Add exercise</>} className="btn-quiet w-full" />
+      {all.length > 0 && !open && <button className="btn-blue !min-h-14 text-lg" onClick={() => finish()} disabled={finishing}>Finish workout</button>}
       <form action={deleteWorkout.bind(null, id)} onSubmit={() => { closed.current = true; clearTimeout(timer.current); timer.current = undefined; setStatus("saved"); }} className="pb-24 text-center">
         <Submit className="btn-text !text-danger" confirm={{ title: "Discard this workout?", text: "Everything you logged in it is deleted.", action: "Discard workout" }}>Discard workout</Submit>
       </form>
 
       <ConfirmSheet ref={finishSheet} title="Finish now?" text={`${open} ${open === 1 ? "set isn't" : "sets aren't"} done and won't be kept.`}
-        button={<button className="btn-light w-full" onClick={() => finish(true)}>Finish workout</button>} />
+        button={<button className="btn-blue w-full" onClick={() => finish(true)}>Finish workout</button>} />
 
       {menu?.type === "exercise" && menuEntry && (
         <Sheet title={menuEntry.exercise.name} onClose={() => setMenu(null)}>
@@ -357,7 +357,7 @@ export function WorkoutLogger({ id, name, startedAt, unit, initial }: Props) {
             <div className="absolute inset-x-0 top-0 h-1 bg-white/25"><div className="h-1 bg-white transition-[width] duration-500 ease-linear" style={{ width: `${Math.min(1, left / rest.total) * 100}%` }} /></div>
             <div className="flex items-center gap-1 p-2 pt-3">
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-white/15" aria-label="15 seconds less" onClick={() => setRest({ end: rest.end - 15000, total: rest.total })}>-15</button>
-              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-2xl">{clock(left)}</span><span className="block truncate text-sm">{current ? `Next: ${label(current.row)}` : "Last set done"}</span></p>
+              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl">{clock(left)}</span><span className="block truncate text-sm">{current ? `Next: ${label(current.row)}` : "Last set done"}</span></p>
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-white/15" aria-label="15 seconds more" onClick={() => setRest({ end: rest.end + 15000, total: rest.total + 15 })}>+15</button>
               <button className="min-h-12 rounded-xl bg-white px-4 font-semibold text-bg" onClick={() => setRest(null)}>Skip</button>
             </div>

@@ -7,15 +7,15 @@ export function DayTotals({ eaten, target }: { eaten: Macros; target: Macros | n
   const macros = ["protein", "carbs", "fat"] as const;
   if (!target) return (
     <div className="flex flex-col gap-4 text-center">
-      <p><strong className="figure text-4xl">{whole(eaten.kcal)}</strong> <span className="text-muted">kcal eaten</span></p>
+      <p><strong className="figure text-6xl">{whole(eaten.kcal)}</strong> <span className="text-muted">kcal eaten</span></p>
       <dl className="grid grid-cols-3 gap-4">{macros.map((m) => <div key={m}><dt className="text-sm capitalize text-muted">{m}</dt><dd className="font-semibold tabular-nums">{whole(eaten[m])} g</dd></div>)}</dl>
     </div>
   );
   return (
     <div className="flex items-center gap-3 min-[360px]:gap-4 sm:gap-6">
       <div className="flex shrink-0 flex-col items-center gap-2">
-        <Ring value={eaten.kcal / target.kcal} size={116} stroke={9}>
-          <span className="text-center"><strong className="figure block text-2xl">{whole(Math.abs(left))}</strong><span className="text-sm text-muted">{left >= 0 ? "kcal left" : "kcal over"}</span></span>
+        <Ring value={eaten.kcal / target.kcal} size={132} stroke={10}>
+          <span className="text-center"><strong className="figure block text-4xl">{whole(Math.abs(left))}</strong><span className="block text-sm leading-tight text-muted">{left >= 0 ? "kcal left" : "kcal over"}</span></span>
         </Ring>
         <p className="text-sm tabular-nums text-muted"><span className="sr-only">Eaten </span><strong className="font-semibold text-ink">{whole(eaten.kcal)}</strong> / <span className="sr-only">target </span><span>{whole(target.kcal)}</span></p>
       </div>

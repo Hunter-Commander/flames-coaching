@@ -50,16 +50,17 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <h1 className="-mb-3 sm:mb-0">Workout</h1>
+      <h1 className="sr-only">Workout</h1>
 
       {active && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-accent p-5">
-          <div><p className="text-sm">In progress</p><h2>{active.name}</h2></div>
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-accent p-5">
+          <div><p className="text-sm">In progress</p><h2 className="poster !text-4xl">{active.name}</h2></div>
           <Link href={`/workout/${active.id}`} className="btn-light w-full sm:w-auto"><Icon name="play" className="size-5" />Continue workout</Link>
         </section>
       )}
 
-      <section aria-label="Your split" className="flex min-w-0 flex-col gap-3 sm:gap-4 lg:max-w-3xl">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-6">
+      <section aria-label="Your split" className="flex min-w-0 flex-col gap-3 sm:gap-4">
         {split === "week" ? week() : split === "program" ? programWeek() : split === "any" ? (
           <>
             <p className="text-muted">Workouts with no set days. Edit one in the workout builder to put it in your week.</p>
@@ -70,20 +71,21 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
           </>
         ) : (
           <>
-            <div className="panel flex flex-col gap-4 p-5"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-light">Build a workout</Link></div>
+            <div className="panel flex flex-col gap-4 p-5"><div><h2>No split yet</h2><p className="mt-1 text-muted">Build your own workouts and give them days, or follow a program.</p></div><Link href="/plans/new" className="btn-blue">Build a workout</Link></div>
             <ProgramCard program={programs[0]} /><Link href="/programs" className="btn-quiet">See all programs</Link>
           </>
         )}
       </section>
-      <nav aria-label="Your training" className="panel -mt-2 overflow-hidden sm:-mt-4 lg:max-w-3xl">
+      <nav aria-label="Your training" className="panel overflow-hidden">
         <ul className="divide-y divide-line">
           {links.map(([href, icon, title, note]) => (
-            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised sm:px-5">
-              <Icon name={icon} className="size-5 shrink-0 text-link" /><span className="min-w-0 flex-1 truncate font-semibold">{title}</span>
+            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised">
+              <Icon name={icon} className="size-5 shrink-0 text-muted" /><span className="min-w-0 flex-1 truncate font-medium">{title}</span>
               <span className="shrink-0 text-sm text-muted">{note}</span><Icon name="next" className="size-4 shrink-0 text-muted" /></Link></li>
           ))}
         </ul>
       </nav>
+      </div>
     </>
   );
 
@@ -107,7 +109,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         slides={days.map((day) => {
           const list = on(day), ahead = list.length ? undefined : Array.from({ length: 14 }, (_, i) => addDays(day, i + 1)).find((d) => on(d).length);
           if (!list.length) return (
-            <div className="flex min-h-52 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="text-2xl font-semibold">Rest day</h3>
+            <div className="flex min-h-52 flex-col items-center justify-center gap-2 text-center"><p className="text-sm text-muted">{long(day)}{day === today && ", today"}</p><h3 className="poster text-6xl">Rest day</h3>
               {ahead && <p className="text-muted">Next up: {on(ahead)[0].name} on {long(ahead)}</p>}</div>
           );
           const cards = list.map((p) => (
@@ -128,7 +130,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       <>
         {at.finished && (
           <div className="panel flex flex-col gap-3 p-5"><h2>Program complete</h2><p>You trained all {program.weeks * program.days.length} days. Pick what comes next.</p>
-            <form action={endProgram}><Submit className="btn-light w-full">Choose a new program</Submit></form></div>
+            <form action={endProgram}><Submit className="btn-blue w-full">Choose a new program</Submit></form></div>
         )}
         <WeekDeck key={`${n}-${start}`} title={`Week ${n} of ${program.weeks}`} text={phaseOf(program, n).label} back={n > 1 ? link(n - 1) : null} next={n < program.weeks ? link(n + 1) : null} start={start}
           days={program.days.map((d, i) => ({ key: `${i + 1}`, short: `Day ${i + 1}`, label: `Day ${i + 1}`, plan: d.name, state: at.done.has(`${n}-${i + 1}`) ? "done" : "planned" }))}
