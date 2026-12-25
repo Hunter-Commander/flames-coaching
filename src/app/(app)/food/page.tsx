@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Icon } from "@/components/icon";
 import { DayTotals } from "@/components/macro-bars";
 import { Meals } from "@/components/meals";
+import { SideButton } from "@/components/side-button";
 import { requireUser } from "@/lib/auth";
 import { isDay, total, whole } from "@/lib/food";
 import { getMyCoach } from "@/lib/coach-queries";
@@ -27,15 +27,14 @@ export default async function FoodPage({ searchParams }: Props) {
   const top = Math.max(target?.kcal ?? 0, ...week.map((d) => d.kcal), 1) * 1.05;
   const title = day === today ? "Today" : day === addDays(today, -1) ? "Yesterday" : name(day, { weekday: "short", day: "numeric", month: "short" });
   const go = (d: string) => (d === today ? "/food" : `/food?day=${d}`);
-  const arrow = "grid size-11 place-items-center rounded-full bg-raised hover:brightness-125";
   return (
     <>
       <div className="-mb-3 flex items-center justify-between gap-3 sm:mb-0">
         <h1>{title}</h1>
         <div className="flex gap-2">
           {day !== today && <Link href="/food" className="btn-quiet !min-h-11 !px-4">Today</Link>}
-          <Link href={go(addDays(day, -1))} className={arrow} aria-label="Day before"><Icon name="back" className="size-5" /></Link>
-          <Link href={go(addDays(day, 1))} className={arrow} aria-label="Day after"><Icon name="next" className="size-5" /></Link>
+          <SideButton href={go(addDays(day, -1))} label="Day before" side="left" />
+          <SideButton href={go(addDays(day, 1))} label="Day after" side="right" />
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-6">

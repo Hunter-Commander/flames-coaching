@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icon";
+import { SideButton } from "./side-button";
 
 export type DeckDay = { key: string; short: string; label: string; plan: string; state: "done" | "planned" | "rest"; today?: boolean; /** Workouts that day, when it can be more than one. */ count?: number };
 type Props = {
@@ -66,9 +67,7 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
     timer.current = setTimeout(() => { touched.current = false; if (to) router.replace(to, { scroll: false }); }, 180);
   }
 
-  const arrow = (href: string | null, label: string, icon: "back" | "next") => (href
-    ? <Link href={href} scroll={false} aria-label={label} className="grid size-11 place-items-center rounded-full text-muted transition hover:bg-raised hover:text-ink active:scale-95"><Icon name={icon} className="size-5" /></Link>
-    : <span className="size-11" />);
+  const arrow = (href: string | null, label: string, side: "left" | "right") => (href ? <SideButton href={href} scroll={false} label={label} side={side} /> : <span className="size-12" />);
   const edge = (label: string) => <div className="grid w-full shrink-0 snap-center snap-always place-items-center p-5" inert><span className="text-muted">{label}</span></div>;
   const beside = (i: number, side: "left" | "right") => {
     const d = days[i], href = side === "left" ? before : after, look = `flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1.5 py-1 text-sm leading-tight transition hover:bg-raised ${side === "right" ? "justify-end text-right" : "text-left"}`;
@@ -85,7 +84,7 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
 
   return (
     <div className="panel overflow-hidden">
-      <div className="flex items-center justify-between gap-2 p-1.5">{arrow(back, "Week before", "back")}<div className="flex flex-wrap items-baseline justify-center gap-x-2 text-center"><h2 className="!text-lg">{title}</h2><p className="text-sm text-muted">{text}</p></div>{arrow(next, "Week after", "next")}</div>
+      <div className="flex items-center justify-between gap-2 p-1.5">{arrow(back, "Week before", "left")}<div className="flex flex-wrap items-baseline justify-center gap-x-2 text-center"><h2 className="!text-lg">{title}</h2><p className="text-sm text-muted">{text}</p></div>{arrow(next, "Week after", "right")}</div>
       <div role="group" aria-label="Days" className="grid gap-1 border-b border-line px-2 pb-2" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}
