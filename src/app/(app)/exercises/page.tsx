@@ -20,7 +20,7 @@ export default async function Exercises({ searchParams }: { searchParams: Promis
   });
   return (
     <>
-      <div><Link href="/progress" className="text-muted hover:underline">Progress</Link><h1>Exercise library</h1></div>
+      <div><Link href="/today" className="text-muted hover:underline">Workout</Link><h1>Exercise library</h1></div>
       <ExerciseFilters initial={f} muscles={allMuscles} equipment={allEquipment} />
       <div className="flex flex-col gap-3">
         <p className="text-muted" role="status">

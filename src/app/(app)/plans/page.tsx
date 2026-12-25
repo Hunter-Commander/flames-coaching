@@ -18,7 +18,7 @@ export default async function Builder() {
   const times = await getPlanTimes(user.id, plans.filter((p) => scheduleOf(p)).map((p) => p.id)), today = dayKey(new Date(), tz);
   return (
     <>
-      <div><Link href="/progress" className="text-muted hover:underline">Progress</Link><h1>Workout builder</h1></div>
+      <div><Link href="/today" className="text-muted hover:underline">Workout</Link><h1>Workout builder</h1></div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Link href="/plans/new" className="btn-light"><Icon name="plus" className="size-5" />New routine</Link>
         {!active && <form action={startWorkout.bind(null, null)}><Submit className="btn-quiet w-full">Start empty workout</Submit></form>}

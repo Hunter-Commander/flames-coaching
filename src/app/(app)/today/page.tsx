@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { ProgramCard } from "@/components/program-card";
 import { SplitCard } from "@/components/split-card";
 import { Submit } from "@/components/submit";
@@ -8,10 +8,11 @@ import { DayWorkouts } from "@/components/day-workouts";
 import { WeekDeck } from "@/components/week-deck";
 import { requireUser } from "@/lib/auth";
 import { getMyCoach } from "@/lib/coach-queries";
+import { exercises } from "@/lib/exercises";
 import { isDay } from "@/lib/food";
 import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
-import { dayKey, formatDate, getActiveRun, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
-import { dayState, isPlanned, lastDay, progress, scheduleOf, shortDay, WEEKDAYS } from "@/lib/schedule";
+import { dayKey, formatDate, getActiveRun, getActiveWorkout, getLogTotals, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
+import { dayState, isPlanned, lastDay, plural, progress, scheduleOf, shortDay, WEEKDAYS } from "@/lib/schedule";
 import { addDays, weekStart } from "@/lib/stats";
 import { formatVolume } from "@/lib/units";
 
@@ -20,8 +21,8 @@ type Split = "week" | "program" | "any";
 
 export default async function Workout({ searchParams }: { searchParams: Promise<{ split?: string; week?: string; day?: string }> }) {
   const user = await requireUser(), q = await searchParams;
-  const [plans, active, run, dates, tz, coach] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getTimeZone(), getMyCoach(user.id),
+  const [plans, active, run, dates, totals, tz, coach] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getTimeZone(), getMyCoach(user.id),
   ]);
   const today = dayKey(new Date(), tz), from = (p: (typeof plans)[number]) => (coach && p.coachId === coach.id ? `From ${coach.name}` : "");
 
@@ -32,12 +33,20 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
   const trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
   const program = run && getProgram(run.programId), at = program && progressOf(program, run.trained);
 
-  // The address can ask for one of these. The account page links to the program.
+  // The address can ask for one of these. The first link under the week switches between the week and the program.
   const splits: Split[] = [...(dated.length ? ["week" as const] : []), ...(program ? ["program" as const] : []), ...(loose.length ? ["any" as const] : [])];
   /** The day asked for in the address, counted from 0. */
   const asDay = (count: number) => { const n = Number(q.day); return Number.isInteger(n) && n >= 1 && n <= count ? n - 1 : null; };
   const running = dated.some((p) => today >= p.schedule.startsOn && today <= lastDay(p.schedule));
   const split = splits.find((s) => s === q.split) ?? (running ? "week" : splits.find((s) => s !== "week") ?? splits[0]);
+
+  const links: [string, IconName, string, string][] = [
+    ...(split === "program" && dated.length ? [["/today?split=week", "play", "My week", plural(dated.length, "planned routine")] as [string, IconName, string, string]]
+      : split !== "program" && program && at ? [["/today?split=program", "play", program.name, at.finished ? "Complete" : `Week ${at.week} of ${program.weeks}`] as [string, IconName, string, string]] : []),
+    ["/plans", "edit", "Workout builder", plural(plans.length, "routine")],
+    ["/exercises", "exercises", "Exercise library", `${exercises.length} moves`],
+    ["/history", "history", "Workout logs", `${totals.n} logged`],
+  ];
 
   return (
     <>
@@ -66,6 +75,15 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
           </>
         )}
       </section>
+      <nav aria-label="Your training" className="panel -mt-2 overflow-hidden sm:-mt-4 lg:max-w-3xl">
+        <ul className="divide-y divide-line">
+          {links.map(([href, icon, title, note]) => (
+            <li key={href}><Link href={href} className="flex min-h-11 items-center gap-3 px-4 transition hover:bg-raised sm:px-5">
+              <Icon name={icon} className="size-5 shrink-0 text-link" /><span className="min-w-0 flex-1 truncate font-semibold">{title}</span>
+              <span className="shrink-0 text-sm text-muted">{note}</span><Icon name="next" className="size-4 shrink-0 text-muted" /></Link></li>
+          ))}
+        </ul>
+      </nav>
     </>
   );
 
