@@ -5,7 +5,7 @@ import { assignRoutine } from "@/lib/coach-actions";
 import type { Person } from "@/lib/coaching";
 import { scheduleOf } from "@/lib/schedule";
 import { Avatar } from "./avatar";
-import { Icon } from "./icon";
+import { MailCheck } from "./mail-check";
 import { readSchedule, ScheduleFields, scheduleText, WEEKS_ERROR } from "./schedule-fields";
 
 type Copy = { clientId: string; sourceId: string; note: string | null; days: number[] | null; weeks: number | null; startsOn: string | null };
@@ -28,7 +28,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
 
   if (sent) return (
     <section className="panel flex flex-col gap-4 p-edge">
-      <p role="status" className="flex items-start gap-3 text-lg font-semibold"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-done text-on-done"><Icon name="check" className="size-5" weight={3} /></span>{sent}</p>
+      <p role="status" className="flex items-center gap-4 text-lg font-semibold leading-snug"><span className="grid size-14 shrink-0 place-items-center rounded-full bg-done text-on-done"><MailCheck /></span>{sent}</p>
       <Link href={client ? `/coach/clients/${client}` : "/coach/clients"} className="btn-blue">{client ? `Back to ${clients.find((c) => c.id === client)?.name}` : "Back to clients"}</Link>
       <button className="btn-quiet" onClick={() => { setSent(""); setPick(""); setWhen(scheduleText(null, today)); setNote(""); }}>Assign another routine</button>
     </section>
