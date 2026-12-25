@@ -44,6 +44,7 @@ const { css } = await postcss([tailwind({ base: at("..") })]).process(source, { 
 writeFileSync(at("dist/app.css"), `${css}
 :root{--font-body:Figtree;--font-heading:"Barlow Condensed"}`);
 cpSync(at("../public/movekit"), at("dist/movekit"), { recursive: true });
+cpSync(at("../public/zxing"), at("dist/zxing"), { recursive: true });
 cpSync(at("shell.html"), at("dist/index.html"));
 writeFileSync(at("dist/app.html"), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Barload preview</title>

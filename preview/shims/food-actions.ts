@@ -1,5 +1,6 @@
 // Same functions as src/lib/food-actions.ts, writing the sample data.
 import { macrosFor, scale, type Meal, type MealItem } from "@/lib/food";
+import { readCode } from "@/lib/barcode";
 import { addDays } from "@/lib/stats";
 import { findFood } from "./food-queries";
 import { go, refresh } from "./navigation";
@@ -26,5 +27,13 @@ export async function copyYesterday(w: Place) { const list = items({ ...w, day: 
 export async function saveMeal(w: Place, name: string) { state.saved.push({ id: uid(), name: name.trim(), items: items(w).map(plain) }); return done(); }
 export async function logSavedMeal(w: Place, id: string) { return put(w, state.saved.find((m) => m.id === id)!.items); }
 export async function deleteSavedMeal(id: string) { state.saved = state.saved.filter((m) => m.id !== id); return done(); }
-export async function createFood(f: any) { const id = uid(); state.own.push({ id, ...f, name: f.name.trim() }); done(); return { ok: true as const, key: `own:${id}` }; }
+export async function createFood(f: any) { const id = uid(); state.own.push({ id, ...f, name: f.name.trim(), barcode: readCode(f.barcode ?? "") }); done(); return { ok: true as const, key: `own:${id}` }; }
+// The preview can't reach the product list, so it knows one made-up product and anything you add.
+export async function lookUpBarcode(text: string, format?: string) {
+  const code = readCode(text, format);
+  if (!code) return { found: "bad" as const };
+  const own = state.own.findLast((f) => f.barcode === code);
+  const food = own ? await findFood("", `own:${own.id}`) : code === "2000000000015" ? await findFood("", `off:${code}`) : undefined;
+  return food ? { found: "yes" as const, food } : { found: "no" as const, code, name: "" };
+}
 export async function deleteFood(key: string) { state.own = state.own.filter((f) => `own:${f.id}` !== key); return done(); }

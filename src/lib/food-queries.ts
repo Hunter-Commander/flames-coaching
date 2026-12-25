@@ -2,6 +2,8 @@ import "server-only";
 import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "./db";
 import type { Food, Macros } from "./food";
+import { readCode } from "./barcode";
+import { findProduct } from "./products";
 import { getUsdaFood } from "./foods";
 import { foodEntry, foodTarget, ownFood, savedMeal } from "./schema";
 
@@ -26,8 +28,18 @@ export const ownToFood = (r: OwnRow): Food => ({
 export const getOwnFoods = async (userId: string) =>
   (await db.select().from(ownFood).where(eq(ownFood.userId, userId)).orderBy(asc(ownFood.name))).map(ownToFood);
 export async function findFood(userId: string, key: string) {
+  if (key.startsWith("off:")) {
+    const code = readCode(key.slice(4)), hit = code && await findProduct(code).catch(() => null);
+    return hit && hit.found === "yes" ? hit.food : undefined;
+  }
   if (!key.startsWith("own:")) return getUsdaFood(key);
   const [row] = await db.select().from(ownFood).where(and(eq(ownFood.userId, userId), sql`${ownFood.id}::text = ${key.slice(4)}`));
+  return row && ownToFood(row);
+}
+
+/** A food this person saved for a barcode, newest first. */
+export async function getOwnByBarcode(userId: string, barcode: string) {
+  const [row] = await db.select().from(ownFood).where(and(eq(ownFood.userId, userId), eq(ownFood.barcode, barcode))).orderBy(desc(ownFood.createdAt)).limit(1);
   return row && ownToFood(row);
 }
 

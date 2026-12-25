@@ -43,3 +43,9 @@ Only the database, sign-in and routing are replaced, by the files in `preview/sh
 
 `src/data/foods.json` comes from the USDA National Nutrient Database, release 28, which is in the public domain. Rebuild it with
 `node scripts/build-foods.mjs <folder with the USDA text files>`. `scripts/everyday-foods.json` gives common foods plain names and puts them first in search.
+
+## Barcodes
+
+Scanning runs in the browser with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT), and needs https or localhost for the camera. After upgrading that
+package, copy its `dist/reader/zxing_reader.wasm` to `public/zxing/reader-<version>.wasm`. Products are looked up on [Open Food Facts](https://world.openfoodfacts.org)
+(Open Database License, credit required). Set `FOOD_FACTS_AGENT` to your app's name and contact before you launch, as they ask.

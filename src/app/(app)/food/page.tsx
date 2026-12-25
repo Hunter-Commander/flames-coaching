@@ -59,7 +59,7 @@ export default async function FoodPage({ searchParams }: Props) {
         </div>
         {target && <p className="mt-3 text-sm text-muted">The dashed line is your target.</p>}
       </section>
-      <p className="text-sm text-muted">Food values come from the USDA National Nutrient Database, release 28. Brands and recipes vary, so go by the label when you have one.</p>
+      <p className="text-sm text-muted">Food values come from the USDA National Nutrient Database, release 28. Scanned products come from <a className="underline" href="https://world.openfoodfacts.org" rel="noopener">Open Food Facts</a> under the <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener nofollow">Open Database License</a>. Brands and recipes vary, so go by the label when you have one.</p>
     </>
   );
 }

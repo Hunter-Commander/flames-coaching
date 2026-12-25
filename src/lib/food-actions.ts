@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "./auth";
 import { db } from "./db";
-import { isDay, macrosFor, MEALS, scale, type MealItem } from "./food";
-import { findFood } from "./food-queries";
+import { isDay, macrosFor, MEALS, scale, type Food, type MealItem } from "./food";
+import { readCode } from "./barcode";
+import { findFood, getOwnByBarcode } from "./food-queries";
+import { findProduct } from "./products";
 import { foodEntry, foodTarget, ownFood, savedMeal } from "./schema";
 import { addDays } from "./stats";
 
@@ -123,15 +125,31 @@ export async function deleteSavedMeal(mealId: string): Promise<Result> {
   return done();
 }
 
-const ownInput = z.object({ name: z.string().trim().min(1).max(120), serving: z.string().trim().min(1).max(40), grams: z.number().positive().max(5000).nullable(), ...macros });
+const ownInput = z.object({ name: z.string().trim().min(1).max(120), serving: z.string().trim().min(1).max(40), grams: z.number().positive().max(5000).nullable(), barcode: z.string().max(20).nullish(), ...macros });
 export type OwnFoodInput = z.input<typeof ownInput>;
 export async function createFood(input: OwnFoodInput): Promise<{ ok: true; key: string } | { ok: false; error: string }> {
   const user = await requireUser();
   const f = ownInput.safeParse(input);
   if (!f.success) return { ok: false, error: "Give the food a name and a serving, and check the numbers." };
-  const [row] = await db.insert(ownFood).values({ ...f.data, userId: user.id }).returning({ id: ownFood.id });
+  const [row] = await db.insert(ownFood).values({ ...f.data, barcode: readCode(f.data.barcode ?? ""), userId: user.id }).returning({ id: ownFood.id });
   revalidatePath("/food");
   return { ok: true, key: `own:${row.id}` };
+}
+export type Scan = { found: "yes"; food: Food } | { found: "partly" | "no"; code: string; name: string } | { found: "bad" | "offline" };
+/** Your own foods win over the shared product list, so your corrections stick. */
+export async function lookUpBarcode(text: string, format?: string): Promise<Scan> {
+  const user = await requireUser();
+  const code = readCode(String(text).slice(0, 40), String(format ?? ""));
+  if (!code) return { found: "bad" };
+  const own = await getOwnByBarcode(user.id, code);
+  if (own) return { found: "yes", food: own };
+  try {
+    const hit = await findProduct(code);
+    return hit.found === "yes" ? hit : { found: hit.found, code, name: hit.found === "partly" ? hit.name : "" };
+  } catch (e) {
+    console.error("Barcode lookup failed:", e instanceof Error ? e.message : e);
+    return { found: "offline" };
+  }
 }
 export async function deleteFood(key: string): Promise<Result> {
   const user = await requireUser(), foodId = String(key).replace(/^own:/, "");

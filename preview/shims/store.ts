@@ -12,7 +12,7 @@ type State = { signedIn: boolean; user: { id: string; name: string; email: strin
   run: { id: string; programId: string } | null; weights: { id: string; day: string; weight: number }[]; notes: Record<string, string>;
   targets: Macros | null; entries: FoodEntry[]; own: OwnFood[]; saved: { id: string; name: string; items: MealItem[] }[] };
 export type FoodEntry = MealItem & { id: string; day: string; meal: Meal; createdAt: Date };
-export type OwnFood = Macros & { id: string; name: string; serving: string; grams: number | null };
+export type OwnFood = Macros & { id: string; name: string; serving: string; grams: number | null; barcode?: string | null };
 export const uid = () => crypto.randomUUID();
 export const planFrom = (t: (typeof templates)[number]): Plan => ({
   id: uid(), name: t.name, exercises: t.items.map(([slug, sets, reps, restSeconds]) => ({ id: uid(), slug, sets, reps, restSeconds })),

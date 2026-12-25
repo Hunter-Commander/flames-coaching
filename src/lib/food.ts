@@ -4,7 +4,7 @@ export const MEALS = ["breakfast", "lunch", "dinner", "snacks"] as const;
 export type Meal = (typeof MEALS)[number];
 export const mealNames: Record<Meal, string> = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snacks: "Snacks" };
 
-/** `per` holds the values one unit is a multiple of: 100 g for USDA foods, a serving for your own. */
+/** `per` holds the values one unit is a multiple of: 100 g or ml for listed foods, a serving for your own. */
 export type Food = { key: string; name: string; per: Macros; units: { label: string; factor: number }[] };
 export type MealItem = Macros & { foodKey: string | null; name: string; amount: number; unit: string };
 
@@ -19,7 +19,7 @@ export const macrosFor = (food: Food, amount: number, unit: string) => {
 export const whole = (n: number) => Math.round(n).toLocaleString("en");
 export function formatAmount(amount: number, unit: string) {
   const n = Math.round(amount * 100) / 100;
-  if (unit === "g" || unit === "oz") return `${n} ${unit}`;
+  if (unit === "g" || unit === "ml" || unit === "oz") return `${n} ${unit}`;
   if (n === 1) return /^[\d¼½¾⅓⅔]/.test(unit) ? unit : `1 ${unit}`;
   return `${n} × ${unit}`;
 }

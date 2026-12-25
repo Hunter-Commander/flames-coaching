@@ -121,7 +121,9 @@ export const ownFood = pgTable("own_food", {
   serving: text("serving").notNull(),
   /** Grams in one serving, if known. */
   grams: doublePrecision("grams"),
+  barcode: text("barcode"),
   ...macros,
+  createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [index().on(t.userId)]);
 
 /** Something eaten. Keeps its own copy of the values, so later edits to a food don't rewrite the past. */
@@ -130,7 +132,7 @@ export const foodEntry = pgTable("food_entry", {
   userId: userRef(),
   day: date("day", { mode: "string" }).notNull(),
   meal: text("meal").$type<Meal>().notNull(),
-  /** "usda:<id>" or "own:<id>". Null for a quick add. */
+  /** "usda:<id>", "own:<id>" or "off:<barcode>". Null for a quick add. */
   foodKey: text("food_key"),
   name: text("name").notNull(),
   amount: doublePrecision("amount").notNull(),

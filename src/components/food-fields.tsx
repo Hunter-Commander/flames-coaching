@@ -4,7 +4,7 @@ import { Icon } from "./icon";
 
 /** Number box with minus and plus. Steps by 10 for grams and by a half for everything else. */
 export function AmountField({ value, onChange, unit }: { value: string; onChange: (v: string) => void; unit: string }) {
-  const by = unit === "g" ? 10 : 0.5;
+  const by = unit === "g" || unit === "ml" ? 10 : 0.5;
   const step = (d: 1 | -1) => onChange(String(Math.max(0, Math.round(((parseNumber(value) ?? 0) + d * by) * 100) / 100)));
   const button = "grid size-14 shrink-0 place-items-center rounded-xl bg-raised transition hover:brightness-125 active:scale-95";
   return (

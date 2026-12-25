@@ -13,6 +13,11 @@ const config: NextConfig = {
         ],
       },
       {
+        // The barcode reader has its version in the file name.
+        source: "/zxing/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // Clip file names contain a content hash, so they never change.
         source: "/movekit/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

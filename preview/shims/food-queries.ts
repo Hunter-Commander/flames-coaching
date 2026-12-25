@@ -18,7 +18,8 @@ const ownToFood = (r: OwnFood): Food => ({
   units: [{ label: r.serving, factor: 1 }, ...(r.grams ? [{ label: "g", factor: 1 / r.grams }] : [])],
 });
 export const getOwnFoods = async (_: string) => state.own.map(ownToFood);
-export const findFood = async (_: string, key: string) => getUsdaFood(key) ?? state.own.map(ownToFood).find((f) => f.key === key);
+const sample: Food = { key: "off:2000000000015", name: "Sample granola (made up)", per: { kcal: 440, protein: 10, carbs: 62, fat: 16 }, units: [{ label: "serving", factor: 0.45 }, { label: "g", factor: 0.01 }] };
+export const findFood = async (_: string, key: string) => (key === sample.key ? sample : undefined) ?? getUsdaFood(key) ?? state.own.map(ownToFood).find((f) => f.key === key);
 export async function getRecentFoods(_: string) {
   const seen = new Set<string>();
   return newest().filter((e) => !seen.has(e.foodKey ?? e.name) && !!seen.add(e.foodKey ?? e.name)).slice(0, 25).map((e) => ({ ...e, food: e.foodKey ? getUsdaFood(e.foodKey) : undefined }));
