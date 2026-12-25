@@ -31,7 +31,7 @@ export default async function FoodPage({ searchParams }: Props) {
     <>
       <div className="-mb-3 flex items-center justify-between gap-3 sm:mb-0">
         <h1>{title}</h1>
-        <div className="flex gap-2">
+        <div className="-mr-1.5 flex gap-2">
           {day !== today && <Link href="/food" className="btn-quiet !min-h-11 !px-4">Today</Link>}
           <SideButton href={go(addDays(day, -1))} label="Day before" side="left" />
           <SideButton href={go(addDays(day, 1))} label="Day after" side="right" />

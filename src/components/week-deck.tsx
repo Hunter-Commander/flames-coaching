@@ -23,7 +23,7 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
   const before = back && `${back}&day=${days.length}`, after = next && `${next}&day=1`;
 
   const shown = useRef(start), width = useRef(0), last = useRef(0);
-  const touched = useRef(false); // Someone is moving it, until it comes to rest.
+  const touched = useRef(false); // Someone is moving it, until it comes to rest. A pause between scroll events can also be a slow phone.
   // Opens on the right day, and stays on it when the screen turns or changes size.
   useEarly(() => {
     const el = deck.current;
@@ -65,7 +65,7 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
     clearTimeout(timer.current);
     const to = i < 0 ? before : i >= days.length ? after : null;
     // Waits for the swipe to come to rest, so a half swipe back doesn't change week.
-    timer.current = setTimeout(() => { touched.current = false; if (to) router.replace(to, { scroll: false }); }, 180);
+    timer.current = setTimeout(() => { if (!("onscrollend" in window)) touched.current = false; if (to) router.replace(to, { scroll: false }); }, 180);
   }
 
   const arrow = (href: string | null, label: string, side: "left" | "right") => (href ? <SideButton href={href} scroll={false} label={label} side={side} /> : null);
@@ -86,7 +86,7 @@ export function WeekDeck({ title, text, days, start, back, next, slides }: Props
       </div>
       <p className="sr-only" role="status">{days[at].label}, {days[at].plan}</p>
       <div className="stage">
-      <div ref={deck} onScroll={moved} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck" style={{ height, transition: used ? undefined : "none" }}>
+      <div ref={deck} onScroll={moved} onScrollEnd={() => { touched.current = false; }} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck" style={{ height, transition: used ? undefined : "none" }}>
         {before && edge("Week before")}
         {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 min-[360px]:px-5 sm:p-8" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
         {after && edge("Week after")}

@@ -36,7 +36,7 @@ export function BodyWeight({ entries, unit }: { entries: Entry[]; unit: Unit }) 
         <details className="-mb-2 mt-1"><summary className="py-2 text-muted">All entries</summary>
           <ul className="divide-y divide-line">{[...entries].reverse().map((e) => (
             <li key={e.id} className="flex items-center justify-between"><span>{show(e.day)}</span><span className="flex items-center tabular-nums">{fromKg(e.weight, unit)} {unit}
-              <button className="grid size-11 place-items-center text-muted hover:text-danger" aria-label={`Delete ${show(e.day)}`} onClick={() => start(() => deleteBodyWeight(e.id))}><Icon name="trash" className="size-5" /></button></span></li>
+              <button className="-mr-3 grid size-11 place-items-center text-muted hover:text-danger" aria-label={`Delete ${show(e.day)}`} onClick={() => start(() => deleteBodyWeight(e.id))}><Icon name="trash" className="size-5" /></button></span></li>
           ))}</ul>
         </details>
       )}

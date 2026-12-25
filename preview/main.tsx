@@ -1,5 +1,5 @@
 // Renders the app's real pages in the browser. Server pages are async functions, so we can call them directly.
-import { startTransition, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, startTransition, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import AppLayout from "@/app/(app)/layout";
 import AuthLayout from "@/app/(auth)/layout";
@@ -58,9 +58,9 @@ async function render(full: string) {
   if (!route) return <NotFound />;
   const [re, Page, Layout] = route;
   try {
-    const page = <div key={path} style={{ display: "contents" }}>{await Page({
+    const page = <Fragment key={path}>{await Page({
       params: Promise.resolve(path.match(re)!.groups ?? {}), searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(query))),
-    })}</div>;
+    })}</Fragment>;
     return Layout ? await Layout({ children: page }) : page;
   } catch (e) {
     if (e instanceof Redirect) { go(e.to); return null; }

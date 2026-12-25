@@ -49,14 +49,14 @@ export default async function Coach() {
     <>
       <h1>Coach</h1>
       {profile.coaching && <CoachTabs on="coach" />}
-      <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
+      <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="mt-1 text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
       {week.some((d) => d.plans.length) && (
         <section aria-label="Next 7 days" className="flex flex-col gap-3">
           <h2>Next 7 days</h2>
           <ol className="panel divide-y divide-line">
             {week.filter((d, i) => !i || d.plans.length).map(({ day, plans: list }) => { const i = day === today ? 0 : 1; return (
-              <li key={day} className="flex items-baseline gap-4 px-5 py-3.5"><span className={`w-24 shrink-0 ${i ? "text-muted" : "font-semibold"}`}>{i ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "short", day: "numeric", timeZone: "UTC" }) : "Today"}</span>
-                {list.length ? <span className="min-w-0 break-words font-medium">{list.map((p) => p.name).join(", ")}{!i && list.every((p) => trained(p.id).includes(today)) && <span className="ml-2 text-done">Done</span>}</span> : <span className="text-muted">Nothing planned</span>}</li>
+              <li key={day} className="flex items-baseline gap-3 px-edge py-3.5"><span className={`w-24 shrink-0 ${i ? "text-muted" : "font-semibold"}`}>{i ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" }) : "Today"}</span>
+                {list.length ? <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3 font-medium"><span className="min-w-0 break-words">{list.map((p) => p.name).join(", ")}</span>{!i && list.every((p) => trained(p.id).includes(today)) && <span className="shrink-0 text-done">Done</span>}</span> : <span className="text-muted">Nothing planned</span>}</li>
             ); })}
           </ol>
         </section>

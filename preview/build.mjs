@@ -43,7 +43,9 @@ await build({
 const from = at("../src/app/globals.css"), source = readFileSync(from, "utf8");
 const { css } = await postcss([tailwind({ base: at("..") })]).process(source, { from });
 writeFileSync(at("dist/app.css"), `${css}
-:root{--font-body:Figtree;--font-heading:"Barlow Condensed"}`);
+:root{--font-body:Figtree;--font-heading:"Barlow Condensed"}
+/* A computer's scrollbar would take a strip off the phone and push everything to the left. */
+@media (max-width: 499px) { * { scrollbar-width: none; } }`);
 cpSync(at("../public/movekit"), at("dist/movekit"), { recursive: true });
 cpSync(at("../public/zxing"), at("dist/zxing"), { recursive: true });
 cpSync(at("shell.html"), at("dist/index.html"));

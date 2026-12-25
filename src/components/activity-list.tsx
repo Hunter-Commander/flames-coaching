@@ -8,11 +8,11 @@ export function ActivityList({ items, timeZone }: { items: Activity[]; timeZone:
     <ul className="panel divide-y divide-line">
       {items.map((a) => (
         <li key={a.id}>
-          <Link href={`/workout/${a.workoutId}#comments`} className="flex items-center gap-3 px-edge py-4 transition hover:bg-raised">
-            <Avatar name={a.person.name} className="size-9 text-sm" />
+          <Link href={`/workout/${a.workoutId}#comments`} className="flex items-start gap-3 px-edge py-4 transition hover:bg-raised">
+            <Avatar name={a.person.name} />
             <span className="min-w-0 flex-1"><span className="block break-words"><span className="font-semibold">{a.person.name}</span> {a.text === null ? "liked" : "commented on"} {a.workoutName}</span>
               {a.text !== null && <span className="line-clamp-3 break-words text-muted">{a.text}</span>}<span className="block text-sm text-muted">{timeAgo(a.createdAt, timeZone)}</span></span>
-            {a.isNew && <NewDot />}
+            {a.isNew && <span className="flex h-6 items-center"><NewDot /></span>}
           </Link>
         </li>
       ))}

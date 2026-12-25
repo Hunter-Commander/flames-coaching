@@ -16,7 +16,7 @@ export function Nav({ active }: Props) {
   const on = (href: string) => path.startsWith(href) || (href === "/today" && ["/plans", "/programs", "/history", "/exercises"].some((p) => path.startsWith(p)));
   const away = active && path !== "/today";
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 bg-linear-to-t from-bg/95 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:items-center sm:gap-3 sm:bg-none sm:p-0">
+    <div className="fixed inset-x-0 bottom-0 z-20 bg-linear-to-t from-bg/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:items-center sm:gap-3 sm:bg-none sm:p-0">
       {away && <Resume {...active} />}
       <LinkTabs label="Main" className="float" items={tabs.map(([href, label, icon]) => ({ href, label, icon, on: on(href) }))} />
       {away && <Link href={`/workout/${active.id}`} className="btn-blue !hidden !min-h-11 !rounded-full !px-4 sm:!inline-flex"><Icon name="play" className="size-4" />Continue workout</Link>}
