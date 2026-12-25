@@ -34,8 +34,9 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
     </section>
   );
   return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => {
+    <form noValidate className="flex flex-col gap-4" onSubmit={(e) => {
       e.preventDefault();
+      if (!pick) return setError("Pick a routine to send.");
       if (!who.length) return setError("Pick at least one client.");
       if (when.days.length && !schedule) return setError(WEEKS_ERROR);
       setError("");
@@ -48,7 +49,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
     }}>
       <section className="panel p-edge">
         <label className="flex flex-col gap-2"><span className="text-lg font-semibold">Routine</span>
-          <select className="field" required value={pick} onChange={(e) => setPick(e.target.value)}>
+          <select className="field" required value={pick} onChange={(e) => { setPick(e.target.value); setError(""); }}>
             <option value="">Choose one of your routines</option>
             {routines.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.detail}</option>)}
           </select>
@@ -76,7 +77,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine }
         </label>
       </section>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <button className="btn-blue !min-h-14 text-lg" disabled={busy || !pick || !who.length}>{who.length > 1 ? `Send to ${who.length} clients` : "Send routine"}</button>
+      <button className="btn-blue !min-h-14 text-lg" disabled={busy}>{who.length > 1 ? `Send to ${who.length} clients` : "Send routine"}</button>
     </form>
   );
 }

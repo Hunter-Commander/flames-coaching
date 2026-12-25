@@ -110,7 +110,7 @@ function seed(): State {
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw, (k, v) => (k.endsWith("At") && v ? new Date(v) : v));
+    if (raw) return JSON.parse(raw, (k, v) => ((k.endsWith("At") || k === "since") && v ? new Date(v) : v));
   } catch {}
   return seed();
 }

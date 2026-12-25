@@ -65,7 +65,13 @@ async function render(full: string) {
   } catch (e) {
     if (e instanceof Redirect) { go(e.to); return null; }
     if (e instanceof Missing) return <NotFound />;
-    throw e;
+    console.error(e);
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6 text-center">
+        <h1>This screen didn&apos;t load</h1><p className="text-muted">Resetting the sample data usually fixes it.</p>
+        <button className="btn-blue" onClick={() => { reset(); go("/today"); }}>Reset sample data</button>
+      </div>
+    );
   }
 }
 
@@ -84,5 +90,12 @@ function Preview() {
 addEventListener("message", ({ data }) => {
   if (data?.view === "reset") { reset(); go("/today"); }
   else if (data?.view) { state.signedIn = data.view === "app"; persist(); go(state.signedIn ? "/today" : "/"); }
+});
+// A page that embeds this may not allow forms, and then the browser drops the tap without a word. So submit them here.
+document.addEventListener("click", (e) => {
+  const button = (e.target as Element).closest?.("button"), form = button?.form;
+  if (!button || !form || button.type !== "submit" || button.disabled || e.defaultPrevented) return;
+  e.preventDefault();
+  if (form.noValidate || form.reportValidity()) form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter: button }));
 });
 createRoot(document.getElementById("root")!).render(<Preview />);
