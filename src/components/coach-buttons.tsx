@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { joinCoach, leaveCoach, markSeen, removeClient, resetCode, sendRoutine, setHidden, setShare, stopCoaching, takeBackRoutine } from "@/lib/coach-actions";
+import { joinCoach, leaveCoach, markSeen, removeClient, resetCode, sendRoutine, setClientTargets, setHidden, setShare, stopCoaching, takeBackRoutine } from "@/lib/coach-actions";
 import { codeFrom, type Result } from "@/lib/coaching";
+import { whole, type Macros } from "@/lib/food";
+import { MacroInputs, macroText, noMacros, readMacros } from "./food-fields";
 import { Icon } from "./icon";
 import { ConfirmSheet } from "./submit";
 
@@ -93,6 +95,24 @@ export function SendRoutine({ client, routines, sent }: { client: { id: string; 
   );
 }
 
+export function ClientTargets({ client, current }: { client: { id: string; name: string }; current: Macros | null }) {
+  const { busy, run, error } = useRun();
+  const [value, setValue] = useState(current ? macroText(current) : noMacros);
+  const [done, setDone] = useState(false);
+  const m = readMacros(value), sum = m.protein * 4 + m.carbs * 4 + m.fat * 9;
+  return (
+    <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); setDone(false); run(() => setClientTargets(client.id, m), () => setDone(true)); }}>
+      <MacroInputs value={value} onChange={(v) => { setValue(v); setDone(false); }} />
+      {m.kcal > 0 && sum > 0 && Math.abs(sum - m.kcal) > m.kcal * 0.08 && <p className="text-muted">These macros add up to {whole(sum)} kcal, not {whole(m.kcal)}.</p>}
+      {m.kcal >= 800 && m.kcal < 1200 && <p className="rounded-xl bg-raised px-4 py-3">Under 1,200 kcal a day is very low for most adults. {client.name} should check it with a doctor or dietitian first.</p>}
+      {error}
+      {done && <p role="status" className="rounded-xl bg-done-bg px-4 py-2.5">{client.name}&apos;s targets are updated.</p>}
+      <button className="btn-light" disabled={busy}>Save targets</button>
+      <p className="text-sm text-muted">{client.name} sees these right away and can change them.</p>
+    </form>
+  );
+}
+
 export function InviteLink({ code }: { code: string }) {
   const { busy, run, error } = useRun();
   const [url, setUrl] = useState("");
@@ -132,7 +152,7 @@ function Switch({ on, label, detail, job }: { on: boolean; label: string; detail
   );
 }
 export const FoodSwitch = ({ on }: { on: boolean }) =>
-  <Switch on={on} job={(next) => setShare("food", next)} label="Food" detail={on ? "Your coach sees daily calories, protein and targets." : "Your coach can't see what you eat."} />;
+  <Switch on={on} job={(next) => setShare("food", next)} label="Food" detail={on ? "Your coach sees your daily calories and protein, and can set your targets." : "Your coach can't see what you eat or set your targets."} />;
 export const WeightSwitch = ({ on }: { on: boolean }) =>
   <Switch on={on} job={(next) => setShare("weight", next)} label="Body weight" detail={on ? "Your coach sees your body weight chart." : "Your coach can't see your body weight."} />;
 export const WorkoutSwitch = ({ id, on }: { id: string; on: boolean }) =>

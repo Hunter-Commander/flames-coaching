@@ -117,7 +117,12 @@ const macros = {
   kcal: doublePrecision("kcal").notNull(), protein: doublePrecision("protein").notNull(),
   carbs: doublePrecision("carbs").notNull(), fat: doublePrecision("fat").notNull(),
 };
-export const foodTarget = pgTable("food_target", { userId: userRef().primaryKey(), ...macros });
+export const foodTarget = pgTable("food_target", {
+  userId: userRef().primaryKey(), ...macros,
+  /** Set when these came from the current coach. Cleared as soon as the person saves their own. */
+  coachId: text("coach_id").references(() => user.id, { onDelete: "set null" }),
+  setAt: ts("set_at"),
+}, (t) => [index().on(t.coachId)]);
 
 /** Foods people add themselves. Values are for one serving. */
 export const ownFood = pgTable("own_food", {

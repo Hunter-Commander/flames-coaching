@@ -3,7 +3,7 @@ import type { Food } from "@/lib/food";
 import { getUsdaFood } from "@/lib/foods";
 import { state, type OwnFood } from "./store";
 const newest = () => [...state.entries].sort((a, b) => +b.createdAt - +a.createdAt);
-export const getTargets = async (who: string) => (state.social.clients.some((c) => c.id === who) ? { kcal: 2300, protein: 160, carbs: 230, fat: 75 } : state.targets);
+export const getTargets = async (who: string) => { const c = state.social.clients.find((x) => x.id === who); return c ? c.target : state.targets; };
 export const getEntries = async (_: string, day: string) => newest().reverse().filter((e) => e.day === day);
 export async function getFoodDays(who: string, from: string, to: string) {
   const client = state.social.clients.find((c) => c.id === who);

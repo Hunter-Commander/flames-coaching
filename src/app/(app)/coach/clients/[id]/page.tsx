@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
-import { RemoveClient, SendRoutine, TakeBack } from "@/components/coach-buttons";
+import { ClientTargets, RemoveClient, SendRoutine, TakeBack } from "@/components/coach-buttons";
 import { FeedCard } from "@/components/feed-card";
 import { ProgressChart } from "@/components/progress-chart";
 import { requireUser } from "@/lib/auth";
@@ -60,11 +60,18 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             </section>
           )}
           {food && (
+            <section aria-label="Daily targets" className="panel p-5 sm:p-6">
+              <h2>Daily targets</h2>
+              <p className="mt-1 text-muted">{!target ? `${client.name} has no targets yet.` : target.coachId === user.id ? `Set by you${target.setAt ? ` ${timeAgo(target.setAt, tz, true)}` : ""}.` : `Set by ${client.name}${target.setAt ? ` ${timeAgo(target.setAt, tz, true)}` : ""}. Saving replaces them.`}</p>
+              <ClientTargets client={{ id: client.id, name: client.name }} current={target} />
+            </section>
+          )}
+          {food && (
             <section aria-label="Food" className="panel p-5 sm:p-6">
               <h2>Food, last 7 days</h2>
               {days.length ? (
                 <>
-                  <p className="mt-1 text-muted">On {days.length} logged {days.length === 1 ? "day" : "days"}: {whole(mean("kcal"))} kcal and {whole(mean("protein"))} g protein on average.{target && ` Target: ${whole(target.kcal)} kcal and ${whole(target.protein)} g.`}</p>
+                  <p className="mt-1 text-muted">On {days.length} logged {days.length === 1 ? "day" : "days"}: {whole(mean("kcal"))} kcal and {whole(mean("protein"))} g protein on average.</p>
                   <table className="mt-4 w-full text-left tabular-nums"><thead className="text-sm text-muted"><tr><th className="pb-2 font-medium">Day</th><th className="pb-2 text-right font-medium">Calories</th><th className="pb-2 text-right font-medium">Protein</th></tr></thead>
                     <tbody className="divide-y divide-line">{days.map((d) => <tr key={d.day}><td className="py-2.5">{show(d.day, { weekday: "short", day: "numeric", month: "short" })}</td><td className="py-2.5 text-right">{whole(d.kcal)}</td><td className="py-2.5 text-right">{whole(d.protein)} g</td></tr>)}</tbody></table>
                 </>

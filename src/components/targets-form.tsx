@@ -3,12 +3,11 @@ import { useState, useTransition } from "react";
 import { saveTargets } from "@/lib/food-actions";
 import { activities, parseNumber, suggestTargets, whole, type Goal, type Macros } from "@/lib/food";
 import { fromKg, toKg, type Unit } from "@/lib/units";
-import { MacroInputs, noMacros, readMacros, type MacroText } from "./food-fields";
+import { MacroInputs, macroText, noMacros, readMacros, type MacroText } from "./food-fields";
 
 const goals: [Goal, string][] = [["lose", "Lose fat"], ["keep", "Stay the same"], ["gain", "Build muscle"]];
-const text = (m: Macros): MacroText => ({ kcal: String(Math.round(m.kcal)), protein: String(Math.round(m.protein)), carbs: String(Math.round(m.carbs)), fat: String(Math.round(m.fat)) });
 
-export function TargetsForm({ unit, weight, current }: { unit: Unit; weight?: number; current: Macros | null }) {
+export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weight?: number; current: Macros | null; coach?: string }) {
   const [sex, setSex] = useState<"male" | "female" | null>(null);
   const [age, setAge] = useState("");
   const [cm, setCm] = useState("");
@@ -17,7 +16,7 @@ export function TargetsForm({ unit, weight, current }: { unit: Unit; weight?: nu
   const [body, setBody] = useState(weight ? String(fromKg(weight, unit)) : "");
   const [activity, setActivity] = useState<string>("light");
   const [goal, setGoal] = useState<Goal>("keep");
-  const [targets, setTargets] = useState<MacroText>(current ? text(current) : noMacros);
+  const [targets, setTargets] = useState<MacroText>(current ? macroText(current) : noMacros);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, begin] = useTransition();
@@ -31,7 +30,7 @@ export function TargetsForm({ unit, weight, current }: { unit: Unit; weight?: nu
     if (years > 100 || height < 120 || height > 230 || kg < 30 || kg > 300) return setError("Check your age, height and weight.");
     setError("");
     const t = suggestTargets({ sex, age: years, cm: height, kg, goal, activity: activities.find((a) => a.id === activity)!.factor });
-    setTargets(text(t));
+    setTargets(macroText(t));
     setNote(t.held ? "Your weight is already low for your height, so this keeps it steady instead of cutting." : "Filled in below. Change anything you like, then save.");
   }
   const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/[^\d.,]/g, ""));
@@ -65,7 +64,7 @@ export function TargetsForm({ unit, weight, current }: { unit: Unit; weight?: nu
           if (r && !r.ok) setError(r.error);
         });
       }}>
-        <h2>Your targets</h2>
+        <div><h2>Your targets</h2>{coach && <p className="mt-1 text-muted">{coach} set these. If you save your own, {coach} sees the change.</p>}</div>
         <MacroInputs value={targets} onChange={setTargets} />
         {m.kcal > 0 && Math.abs(sum - m.kcal) > m.kcal * 0.08 && sum > 0 && <p className="text-muted">These macros add up to {whole(sum)} kcal, not {whole(m.kcal)}.</p>}
         <button className="btn-light" disabled={busy}>Save targets</button>

@@ -7,8 +7,10 @@ import { requireUser } from "./auth";
 import { getClient, getClientWorkout, getCoachByCode, getMyCoach, getProfile, newCode } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
+import type { Macros } from "./food";
 import { getPlan } from "./queries";
-import { coaching, plan, planExercise, socialProfile, workout, workoutComment, workoutLike } from "./schema";
+import { coaching, foodTarget, plan, planExercise, socialProfile, workout, workoutComment, workoutLike } from "./schema";
+import { TARGETS_ERROR, targetsInput } from "./targets";
 
 const fail = (error: string): Result => ({ ok: false, error });
 const refresh = () => revalidatePath("/", "layout");
@@ -45,10 +47,11 @@ export async function joinCoach(code: string): Promise<Result> {
   return { ok: true };
 }
 
-/** Routines stay with the client as their own. Access ends at once. */
+/** Routines and targets stay with the client as their own. Access ends at once. */
 async function end(clientId: string, coachId: string) {
   await db.transaction(async (tx) => {
     const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
+    if (rows.length) await tx.update(foodTarget).set({ coachId: null }).where(and(eq(foodTarget.userId, clientId), eq(foodTarget.coachId, coachId)));
     if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
   });
   refresh();
@@ -121,6 +124,25 @@ export async function sendRoutine(clientId: string, planId: string, note: string
 export async function takeBackRoutine(planId: string): Promise<Result> {
   const user = await requireUser();
   if (isId(planId)) await db.delete(plan).where(and(eq(plan.id, planId), eq(plan.coachId, user.id)));
+  refresh();
+  return { ok: true };
+}
+
+/** Sets a client's daily calories and macros. Only while they share their food. */
+export async function setClientTargets(clientId: string, input: Macros): Promise<Result> {
+  const user = await requireUser();
+  const t = targetsInput.safeParse(input);
+  if (!t.success) return fail(TARGETS_ERROR);
+  const saved = await db.transaction(async (tx) => {
+    // Holds the switch still, so targets can't land after the client turns sharing off.
+    const [open] = await tx.select({ id: coaching.clientId }).from(coaching)
+      .where(and(eq(coaching.clientId, String(clientId)), eq(coaching.coachId, user.id), eq(coaching.shareFood, true))).for("update");
+    if (!open) return false;
+    const values = { ...t.data, coachId: user.id, setAt: new Date() };
+    await tx.insert(foodTarget).values({ ...values, userId: open.id }).onConflictDoUpdate({ target: foodTarget.userId, set: values });
+    return true;
+  });
+  if (!saved) return fail("This client doesn't share their food with you any more.");
   refresh();
   return { ok: true };
 }

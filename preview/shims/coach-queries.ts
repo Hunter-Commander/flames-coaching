@@ -46,7 +46,7 @@ export async function getSentRoutines(_: string, id: string) {
 export async function getNews(_: string) {
   const s = social();
   return {
-    fromCoach: s.coach ? (await getFeedback("", s.seenAt)).filter((a) => a.isNew).length + state.plans.filter((p) => p.coachId && p.sentAt! > s.seenAt).length : 0,
+    fromCoach: s.coach ? (await getFeedback("", s.seenAt)).filter((a) => a.isNew).length + state.plans.filter((p) => p.coachId && p.sentAt! > s.seenAt).length + Number(!!state.targets?.coachId && state.targets.setAt! > s.seenAt) : 0,
     fromClients: (await getReplies("", s.clientsSeenAt)).filter((a) => a.isNew).length + all().filter((x) => x.w.finishedAt! > s.clientsSeenAt).length,
   };
 }

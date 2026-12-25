@@ -1,13 +1,13 @@
 import "server-only";
 import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "./db";
-import type { Food, Macros } from "./food";
+import type { Food, Target } from "./food";
 import { readCode } from "./barcode";
 import { findProduct } from "./products";
 import { getUsdaFood } from "./foods";
 import { foodEntry, foodTarget, ownFood, savedMeal } from "./schema";
 
-export async function getTargets(userId: string): Promise<Macros | null> {
+export async function getTargets(userId: string): Promise<Target | null> {
   const [row] = await db.select().from(foodTarget).where(eq(foodTarget.userId, userId));
   return row ?? null;
 }

@@ -4,12 +4,14 @@ import { ActivityList, NewDot } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { FoodSwitch, LeaveCoach, MarkSeen, PasteLink, WeightSwitch } from "@/components/coach-buttons";
 import { CoachTabs } from "@/components/coach-tabs";
+import { MacroLine } from "@/components/food-fields";
 import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { startCoaching } from "@/lib/coach-actions";
 import { getFeedback, getMyCoach, getProfile } from "@/lib/coach-queries";
 import { summaryOf } from "@/lib/exercises";
+import { getTargets } from "@/lib/food-queries";
 import { formatDate, getActiveWorkout, getPlanDates, getPlans, getTimeZone } from "@/lib/queries";
 
 export const metadata = { title: "Coach" };
@@ -35,7 +37,7 @@ export default async function Coach() {
       </>
     );
   }
-  const [plans, active, dates, feedback, tz] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTimeZone()]);
+  const [plans, active, dates, feedback, target, tz] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTargets(user.id), getTimeZone()]);
   const routines = plans.filter((p) => p.coachId === coach.id);
   return (
     <>
@@ -57,6 +59,12 @@ export default async function Coach() {
           ))}
         </ul>
       </section>
+      {target?.coachId === coach.id && (
+        <section aria-label="Targets from your coach" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3"><h2>Daily targets from {coach.name}</h2>{target.setAt && target.setAt > profile.seenAt && <NewDot />}</div>
+          <div className="panel flex flex-col gap-4 p-5"><MacroLine macros={target} /><Link href="/food" className="btn-quiet">Open food log</Link></div>
+        </section>
+      )}
       <section aria-label="Feedback" className="flex flex-col gap-3">
         <h2>Feedback</h2>
         {feedback.length ? <ActivityList items={feedback} timeZone={tz} /> : <p className="panel p-5 text-muted">Comments and likes on your workouts from the last two weeks show up here.</p>}

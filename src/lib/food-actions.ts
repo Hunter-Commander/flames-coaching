@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "./auth";
 import { db } from "./db";
+import { TARGETS_ERROR, targetsInput } from "./targets";
 import { isDay, macrosFor, MEALS, scale, type Food, type MealItem } from "./food";
 import { readCode } from "./barcode";
 import { findFood, getOwnByBarcode } from "./food-queries";
@@ -23,13 +24,12 @@ const place = z.object({ day: z.string().refine(isDay), meal: z.enum(MEALS) });
 const id = z.uuid();
 export type Place = z.input<typeof place>;
 
-const targetsInput = z.object({ ...macros, kcal: z.number().min(800).max(10000) });
 export async function saveTargets(input: z.input<typeof targetsInput>): Promise<Result> {
   const user = await requireUser();
-  const t = targetsInput.safeParse(input);
-  if (!t.success) return fail("Check the numbers. Calories need to be between 800 and 10,000.");
-  await db.insert(foodTarget).values({ ...t.data, userId: user.id }).onConflictDoUpdate({ target: foodTarget.userId, set: t.data });
-  revalidatePath("/food");
+  const t = targetsInput.safeParse(input), own = { coachId: null, setAt: new Date() };
+  if (!t.success) return fail(TARGETS_ERROR);
+  await db.insert(foodTarget).values({ ...t.data, ...own, userId: user.id }).onConflictDoUpdate({ target: foodTarget.userId, set: { ...t.data, ...own } });
+  revalidatePath("/", "layout");
   redirect("/food");
 }
 

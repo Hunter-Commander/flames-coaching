@@ -32,6 +32,7 @@ export function MacroLine({ macros }: { macros: Macros }) {
 const fields = [["kcal", "Calories (kcal)"], ["protein", "Protein (g)"], ["carbs", "Carbs (g)"], ["fat", "Fat (g)"]] as const;
 export type MacroText = Record<keyof Macros, string>;
 export const noMacros: MacroText = { kcal: "", protein: "", carbs: "", fat: "" };
+export const macroText = (m: Macros): MacroText => ({ kcal: String(Math.round(m.kcal)), protein: String(Math.round(m.protein)), carbs: String(Math.round(m.carbs)), fat: String(Math.round(m.fat)) });
 /** Empty boxes count as 0. */
 export const readMacros = (t: MacroText): Macros => ({ kcal: parseNumber(t.kcal) ?? 0, protein: parseNumber(t.protein) ?? 0, carbs: parseNumber(t.carbs) ?? 0, fat: parseNumber(t.fat) ?? 0 });
 export function MacroInputs({ value, onChange }: { value: MacroText; onChange: (v: MacroText) => void }) {

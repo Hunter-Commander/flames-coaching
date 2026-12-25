@@ -4,6 +4,7 @@ import { DayTotals } from "@/components/macro-bars";
 import { Meals } from "@/components/meals";
 import { requireUser } from "@/lib/auth";
 import { isDay, MEALS, total, whole } from "@/lib/food";
+import { getMyCoach } from "@/lib/coach-queries";
 import { getEntries, getFoodDays, getOwnFoods, getRecentFoods, getSavedMeals, getTargets } from "@/lib/food-queries";
 import { dayKey, getTimeZone } from "@/lib/queries";
 import { addDays } from "@/lib/stats";
@@ -18,8 +19,8 @@ export default async function FoodPage({ searchParams }: Props) {
   const today = dayKey(new Date(), await getTimeZone());
   const day = query.day && isDay(query.day) ? query.day : today;
   const from = addDays(day, -6);
-  const [entries, target, days, recents, own, saved] = await Promise.all([
-    getEntries(user.id, day), getTargets(user.id), getFoodDays(user.id, from, day), getRecentFoods(user.id), getOwnFoods(user.id), getSavedMeals(user.id),
+  const [entries, target, days, recents, own, saved, coach] = await Promise.all([
+    getEntries(user.id, day), getTargets(user.id), getFoodDays(user.id, from, day), getRecentFoods(user.id), getOwnFoods(user.id), getSavedMeals(user.id), getMyCoach(user.id),
   ]);
   const week = Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => ({ day: d, ...(days.find((x) => x.day === d) ?? { kcal: 0, protein: 0 }) }));
   const logged = week.filter((d) => d.kcal > 0), mean = (k: "kcal" | "protein") => logged.reduce((n, d) => n + d[k], 0) / (logged.length || 1);
@@ -39,6 +40,7 @@ export default async function FoodPage({ searchParams }: Props) {
       </div>
       <section className="panel p-5 sm:p-6" aria-label="Totals">
         <DayTotals eaten={total(entries)} target={target} />
+        {target?.coachId && target.coachId === coach?.id && <p className="mt-4 text-center text-sm text-muted">Targets set by {coach.name}</p>}
         <Link href="/food/targets" className={`mt-5 w-full ${target ? "btn-quiet !min-h-11" : "btn-light"}`}>{target ? "Change targets" : "Set daily targets"}</Link>
       </section>
       <div className="grid gap-4 md:grid-cols-2 md:items-start"><Meals key={`${day}${query.add ?? ""}`} day={day} entries={entries} recents={recents} own={own} saved={saved} start={MEALS.find((m) => m === query.add)} /></div>

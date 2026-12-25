@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, max, ne, or, sql } from "drizzle-orm";
 import { db } from "./db";
 import type { Activity, Client, Coaching, Comment, FeedItem, Person, Standing } from "./coaching";
-import { coaching, plan, planExercise, socialProfile, user, workout, workoutComment, workoutLike, workoutSet } from "./schema";
+import { coaching, foodTarget, plan, planExercise, socialProfile, user, workout, workoutComment, workoutLike, workoutSet } from "./schema";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -164,13 +164,14 @@ export async function getNews(me: string): Promise<{ fromCoach: number; fromClie
   const seen = (column: typeof socialProfile.seenAt | typeof socialProfile.clientsSeenAt) =>
     sql`coalesce((select ${column} from ${socialProfile} where ${socialProfile.userId} = ${me}), now())`;
   const mine = seen(socialProfile.seenAt), theirs = seen(socialProfile.clientsSeenAt);
-  const [[likes], [comments], [plans], [clients], [workouts], [replies]] = await Promise.all([
+  const [[likes], [comments], [plans], [targets], [clients], [workouts], [replies]] = await Promise.all([
     db.select({ n: count() }).from(workoutLike).innerJoin(workout, eq(workout.id, workoutLike.workoutId)).where(and(eq(workout.userId, me), ne(workoutLike.userId, me), gt(workoutLike.createdAt, mine))),
     db.select({ n: count() }).from(workoutComment).innerJoin(workout, eq(workout.id, workoutComment.workoutId)).where(and(eq(workout.userId, me), ne(workoutComment.userId, me), gt(workoutComment.createdAt, mine))),
     db.select({ n: count() }).from(plan).where(and(eq(plan.userId, me), isNotNull(plan.coachId), gt(plan.sentAt, mine))),
+    db.select({ n: count() }).from(foodTarget).where(and(eq(foodTarget.userId, me), isNotNull(foodTarget.coachId), gt(foodTarget.setAt, mine))),
     db.select({ n: count() }).from(coaching).where(and(eq(coaching.coachId, me), gt(coaching.createdAt, theirs))),
     db.select({ n: count() }).from(workout).innerJoin(coaching, eq(coaching.clientId, workout.userId)).where(and(coachedBy(me), gt(workout.finishedAt, theirs), gt(workout.finishedAt, coaching.createdAt))),
     db.select({ n: count() }).from(workoutComment).innerJoin(workout, eq(workout.id, workoutComment.workoutId)).where(and(clientComment(me), gt(workoutComment.createdAt, theirs))),
   ]);
-  return { fromCoach: likes.n + comments.n + plans.n, fromClients: clients.n + workouts.n + replies.n };
+  return { fromCoach: likes.n + comments.n + plans.n + targets.n, fromClients: clients.n + workouts.n + replies.n };
 }

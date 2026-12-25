@@ -31,6 +31,8 @@ export const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number
 
 /* ---------- Targets ---------- */
 
+export type Target = Macros & { coachId: string | null; setAt: Date | null };
+
 export type Goal = "lose" | "keep" | "gain";
 export const activities = [
   { id: "low", name: "Mostly sitting", factor: 1.2 }, { id: "light", name: "Training 1-3 days a week", factor: 1.375 },

@@ -50,6 +50,13 @@
       "when": 1798173211122,
       "tag": "0006_remove_friends",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798173708380,
+      "tag": "0007_coach_targets",
+      "breakpoints": true
     }
   ]
 }

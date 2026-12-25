@@ -7,7 +7,7 @@ const s = () => state.social;
 export async function startCoaching() { s().coaching = true; persist(); go("/coach/clients"); }
 export async function stopCoaching() { s().coaching = false; persist(); go("/coach"); return { ok: true as const }; }
 export async function joinCoach(_: string) { s().coach = { id: "maya", name: "Maya", since: new Date(), shareFood: false, shareWeight: false }; return saved(); }
-export async function leaveCoach() { s().coach = null; for (const p of state.plans) p.coachId = p.sourceId = null; return saved(); }
+export async function leaveCoach() { s().coach = null; for (const p of state.plans) p.coachId = p.sourceId = null; if (state.targets) state.targets.coachId = null; return saved(); }
 export async function removeClient(id: string) { s().clients = s().clients.filter((c) => c.id !== id); persist(); go("/coach/clients"); return { ok: true as const }; }
 export async function setShare(what: "food" | "weight", on: boolean) { s().coach![what === "food" ? "shareFood" : "shareWeight"] = on; return saved(); }
 export async function setHidden(id: string, hidden: boolean) { state.workouts.find((w) => w.id === id)!.hidden = hidden; return saved(); }
@@ -16,6 +16,11 @@ export async function markSeen(list: "coach" | "clients") { s()[list === "coach"
 export async function sendRoutine(clientId: string, planId: string, note: string) {
   const c = s().clients.find((x) => x.id === clientId)!, plan = state.plans.find((p) => p.id === planId)!, old = c.plans.find((p) => p.sourceId === planId);
   c.plans = [{ ...plan, id: old?.id ?? uid(), coachId: state.user.id, sourceId: planId, coachNote: note.trim() || null, sentAt: new Date() }, ...c.plans.filter((p) => p !== old)];
+  return saved();
+}
+export async function setClientTargets(id: string, t: any): Promise<Result> {
+  if (!(t.kcal >= 800 && t.kcal <= 10000)) return { ok: false, error: "Check the numbers. Calories need to be between 800 and 10,000." };
+  s().clients.find((c) => c.id === id)!.target = { ...t, coachId: state.user.id, setAt: new Date() };
   return saved();
 }
 export async function takeBackRoutine(id: string) { for (const c of s().clients) c.plans = c.plans.filter((p) => p.id !== id); return saved(); }

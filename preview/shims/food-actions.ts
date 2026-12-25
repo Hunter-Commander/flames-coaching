@@ -13,7 +13,7 @@ const plain = ({ foodKey, name, amount, unit, kcal, protein, carbs, fat }: MealI
 const put = (w: Place, list: MealItem[]) => { const at = Date.now(); state.entries.push(...list.map((i, n) => ({ ...plain(i), ...w, id: uid(), createdAt: new Date(at + n) }))); return done(); };
 export async function saveTargets(t: any) {
   if (!(t.kcal >= 800 && t.kcal <= 10000)) return fail("Check the numbers. Calories need to be between 800 and 10,000.");
-  state.targets = t; persist(); go("/food"); return { ok: true as const };
+  state.targets = { ...t, coachId: null, setAt: new Date() }; persist(); go("/food"); return { ok: true as const };
 }
 export async function addFood(w: Place, key: string, n: number, unit: string) {
   const food = await findFood("", key), values = food && macrosFor(food, n, unit);
