@@ -12,7 +12,7 @@ export default async function Settings() {
     <>
       <h1>Settings</h1>
       <SettingsTop user={user} />
-      <p className="text-sm text-muted">You can sign in to Barload with this account too. Your clients never see your own training.</p>
+      <p className="panel p-edge text-sm text-muted">You can sign in to Barload with this account too. Your clients never see your own training.</p>
       <AccountForms alsoDeletes="your routines, your link to every client, and anything you logged in Barload" />
       {!clients.length && <StopCoaching />}
       <Credit />

@@ -20,7 +20,7 @@
   color-scheme: dark;
   /* The theme's own values. */
   --background: oklch(0 0 0); --foreground: oklch(1 0 0); --card: oklch(0.14 0 0); --popover: oklch(0.18 0 0);
-  --secondary: oklch(0.25 0 0); --selected: oklch(0.32 0 0); --border: oklch(0.26 0 0); --muted-foreground: oklch(0.72 0 0);
+  --secondary: oklch(0.25 0 0); --selected: oklch(0.32 0 0); --border: oklch(0.26 0 0); --muted-foreground: oklch(0.74 0 0);
   --primary: oklch(1 0 0); --primary-foreground: oklch(0 0 0); --destructive: oklch(0.69 0.2 23.91);
   --chart-1: #6883a4; --chart-2: #7db391; --chart-4: oklch(0.44 0 0); --chart-5: oklch(0.92 0 0);
   /* What the app uses them for. Raised, pill and line are see-through versions, so the glass still shows. */
