@@ -68,8 +68,10 @@ Only the database, sign-in and routing are replaced, by the files in `preview/sh
 
 ## Food data
 
-`src/data/foods.json` comes from the USDA National Nutrient Database, release 28, which is in the public domain. Rebuild it with
-`node scripts/build-foods.mjs <folder with the USDA text files>`. `scripts/everyday-foods.json` gives common foods plain names and puts them first in search.
+`src/data/foods.json` comes from two public domain USDA tables: single foods from the National Nutrient Database, release 28, and cooked dishes from FNDDS 2021-2023 ("Survey foods", CSV, at https://fdc.nal.usda.gov/download-datasets). Rebuild it with
+`node scripts/build-foods.mjs <folder with the release 28 text files> <folder with the FNDDS CSV files>`. `scripts/everyday-foods.json` gives common foods plain names and puts them first in search, and `scripts/everyday-dishes.json` does the same for dishes, with the size to start from and other names people use.
+
+Typing "2 roti, 200 g paneer" is read in `src/lib/food-parse.ts` and matched in `src/lib/foods.ts`.
 
 ## Barcodes
 

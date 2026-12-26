@@ -66,7 +66,7 @@ export default async function FoodPage({ searchParams }: Props) {
           {target && logged.length > 0 && <p className="mt-2 text-sm text-muted">Dashed line: your target. Days with nothing logged don't count in the average.</p>}
         </section>
       </div>
-      <p className="text-sm text-muted">Food values: USDA National Nutrient Database, release 28. Scanned products: <a className="underline" href="https://world.openfoodfacts.org" rel="noopener">Open Food Facts</a>, <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener nofollow">Open Database License</a>. Go by the label when you have one.</p>
+      <p className="text-sm text-muted">Food values: USDA National Nutrient Database, release 28, and USDA FNDDS 2021-2023 for cooked dishes, which are averages. Scanned products: <a className="underline" href="https://world.openfoodfacts.org" rel="noopener">Open Food Facts</a>, <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener nofollow">Open Database License</a>. Go by the label when you have one.</p>
     </>
   );
 }

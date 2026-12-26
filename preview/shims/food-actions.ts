@@ -19,6 +19,10 @@ export async function addFood(w: Place, key: string, n: number, unit: string) {
   const food = await findFood("", key), values = food && macrosFor(food, n, unit);
   return food && values ? put(w, [{ ...values, foodKey: key, name: food.name, amount: n, unit }]) : fail("That food is no longer available.");
 }
+export async function addFoods(w: Place, list: { key: string; n: number; unit: string }[]) {
+  const all = await Promise.all(list.map(async ({ key, n, unit }) => { const food = (await findFood("", key))!; return { ...macrosFor(food, n, unit)!, foodKey: key, name: food.name, amount: n, unit }; }));
+  return put(w, all);
+}
 export const quickAdd = async (w: Place, q: any) => put(w, [{ ...q, name: q.name.trim() || "Quick add", foodKey: null, amount: 1, unit: "serving" }]);
 export const repeatEntry = async (w: Place, id: string) => put(w, state.entries.filter((e) => e.id === id));
 export async function changeAmount(id: string, n: number) { state.entries = state.entries.map((e) => (e.id === id ? { ...e, amount: n, ...scale(e, n / e.amount) } : e)); return done(); }

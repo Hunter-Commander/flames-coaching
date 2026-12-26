@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
-import { addFood, createFood, deleteFood, deleteSavedMeal, logSavedMeal, lookUpBarcode, quickAdd, repeatEntry, type Place } from "@/lib/food-actions";
+import { useState, useTransition } from "react";
+import { addFood, addFoods, createFood, deleteFood, deleteSavedMeal, logSavedMeal, lookUpBarcode, quickAdd, repeatEntry, type Place } from "@/lib/food-actions";
+import { fill, useFoods, type Line, type Pick } from "@/lib/use-foods";
 import { formatAmount, macrosFor, mealNames, parseNumber, total, whole, type Food, type Macros, type MealItem } from "@/lib/food";
 import { BarcodeScanner } from "./barcode-scanner";
-import { AmountField, MacroInputs, MacroLine, noMacros, readMacros } from "./food-fields";
+import { AmountField, MacroInputs, MacroLine, macroText, noMacros, readMacros, type MacroText } from "./food-fields";
 import { Icon } from "./icon";
 import { Sheet } from "./sheet";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs";
@@ -20,25 +21,10 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
   const [view, setView] = useState<{ type: "list" } | { type: "food"; food: Food; amount?: number; unit?: string } | { type: "quick" } | { type: "new"; name?: string; code?: string } | { type: "scan" }>({ type: "list" });
   const [list, setList] = useState<keyof typeof lists>("recent");
   const [q, setQ] = useState("");
-  const [found, setFound] = useState<Food[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, begin] = useTransition();
-  const query = q.trim();
-
-  useEffect(() => {
-    if (!query) return setFound(null);
-    const stop = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/foods?q=${encodeURIComponent(query)}`, { signal: stop.signal });
-        if (!res.ok) throw new Error();
-        setFound(await res.json());
-        setFailed(false);
-      } catch { if (!stop.signal.aborted) setFailed(true); }
-    }, 180);
-    return () => { clearTimeout(timer); stop.abort(); };
-  }, [query]);
+  const query = q.trim(), { lines, failed, ready } = useFoods(q, own);
+  const [picked, setPicked] = useState<Record<string, string>>({}); // Another match chosen for a line, by line.
 
   const run = (job: () => Promise<Result>, ok: string) => begin(async () => {
     const r = await job().catch(() => ({ ok: false as const, error: "Couldn't save. Check your connection and try again." }));
@@ -59,7 +45,6 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
     setScan((n) => n + 1);
   });
   const to = mealNames[where.meal];
-  const mine = query ? own.filter((f) => query.toLowerCase().split(/\s+/).every((w) => f.name.toLowerCase().includes(w))) : own;
   const title = view.type === "food" ? view.food.name : view.type === "quick" ? "Quick add" : view.type === "new" ? "New food" : view.type === "scan" ? "Scan a barcode" : `Add to ${to.toLowerCase()}`;
   const back = view.type !== "list" && <button className="btn-text -ml-2 self-start !min-h-11 !px-2" onClick={() => { setNote(null); setView({ type: "list" }); }}><Icon name="back" className="size-5" />Back to search</button>;
 
@@ -70,15 +55,15 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
       {view.type === "food" && <FoodForm key={view.food.key} food={view.food} amount={view.amount} unit={view.unit} busy={busy} action={`Add to ${to.toLowerCase()}`}
         onAdd={(n, unit) => run(() => addFood(where, view.food.key, n, unit), `Added ${view.food.name}.`)}
         onDelete={view.food.key.startsWith("own:") ? () => run(() => deleteFood(view.food.key), `Deleted ${view.food.name}. Days you logged it stay the same.`) : undefined} />}
-      {view.type === "quick" && <QuickForm busy={busy} onAdd={(name, m) => run(() => quickAdd(where, { name, ...m }), "Added.")} />}
-      {view.type === "new" && <NewFood start={view.name ?? query} code={view.code} onSaved={(food) => { setNote(null); setView({ type: "food", food }); }} />}
+      {view.type === "quick" && <QuickForm own={own} busy={busy} onAdd={(name, m) => run(() => quickAdd(where, { name, ...m }), "Added.")} />}
+      {view.type === "new" && <NewFood start={view.name ?? (lines.length === 1 ? lines[0].name : "")} code={view.code} own={own} onSaved={(food) => { setNote(null); setView({ type: "food", food }); }} />}
       {view.type === "scan" && <BarcodeScanner key={scan} busy={busy} onCode={lookUp} />}
       {view.type === "list" && (
         <>
           <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Icon name="search" className="pointer-events-none absolute left-4 top-3 size-6 text-muted" />
-            <input className="field !pl-12" type="search" autoFocus value={q} onChange={(e) => { setQ(e.target.value); setNote(null); }} placeholder="Search foods" aria-label="Search foods" />
+            <input className="field !pl-12" type="search" autoFocus value={q} onChange={(e) => { setQ(e.target.value); setNote(null); }} placeholder="2 eggs, 200 g rice" aria-label="Search foods" />
           </div>
           <button className="btn-quiet shrink-0 !px-4" onClick={() => { setNote(null); setView({ type: "scan" }); }}><Icon name="barcode" className="size-6" />Scan</button>
           </div>
@@ -92,8 +77,10 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
             {query ? (
               <>
                 {failed && <p role="alert" className="p-4 text-danger">Search isn&apos;t responding. Check your connection and type again.</p>}
-                <ul className="divide-y divide-line">{[...mine, ...(found ?? [])].map((f) => <FoodRow key={f.key} food={f} onClick={() => { setNote(null); setView({ type: "food", food: f }); }} />)}</ul>
-                {found?.length === 0 && !mine.length && <p className="p-4 text-muted">No food matches “{query}”. Try a simpler word, or add it yourself with New food.</p>}
+                {lines.length > 1 ? <MealLines lines={lines} picked={picked} onPick={(id, key) => setPicked((p) => ({ ...p, [id]: key }))} busy={busy} action={(n) => `Add ${n} ${n === 1 ? "food" : "foods"} to ${to.toLowerCase()}`}
+                  onAdd={(list) => run(() => addFoods(where, list.map((p) => ({ key: p.food.key, n: p.n, unit: p.unit }))), `Added ${list.map((p) => p.food.name).join(", ")}.`)} />
+                : lines[0]?.options && <ul className="divide-y divide-line">{lines[0].options.map((f) => <FoodRow key={f.key} food={f} line={lines[0]} onClick={() => { const { n, unit } = fill(lines[0], f); setNote(null); setView({ type: "food", food: f, amount: n, unit }); }} />)}</ul>}
+                {ready && lines.length === 1 && !lines[0].options!.length && <p className="p-4 text-muted">No food matches “{lines[0].name}”. Try a simpler word, or add it yourself with New food.</p>}
               </>
             ) : list === "recent" ? (
               recents.length ? <ul className="divide-y divide-line">{recents.map((r) => {
@@ -124,8 +111,9 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
   );
 }
 
-function FoodRow({ food, onClick }: { food: Food; onClick: () => void }) {
-  const { n, unit } = firstUnit(food), m = macrosFor(food, n, unit)!;
+function FoodRow({ food, line, onClick }: { food: Food; line?: Line; onClick: () => void }) {
+  // With an amount typed, every row shows that amount, so the numbers can be compared at once.
+  const { n, unit } = line ? fill(line, food) : firstUnit(food), m = macrosFor(food, n, unit)!;
   return (
     <li><button className="flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left hover:bg-raised" onClick={onClick}>
       <span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium leading-snug">{food.name}</span><span className="block text-sm text-muted">{formatAmount(n, unit)}, {whole(m.protein)} g protein</span></span>
@@ -133,6 +121,47 @@ function FoodRow({ food, onClick }: { food: Food; onClick: () => void }) {
     </button></li>
   );
 }
+
+/** Several foods typed in one go, each with its best match and a way to pick another. */
+function MealLines({ lines, picked, onPick, busy, action, onAdd }: { lines: Line[]; picked: Record<string, string>; onPick: (id: string, key: string) => void; busy: boolean; action: (n: number) => string; onAdd: (list: Pick[]) => void }) {
+  const rows = lines.map((line) => { const food = line.options?.find((f) => f.key === picked[line.id]) ?? line.options?.[0]; return { line, pick: food ? fill(line, food) : null }; });
+  const list = rows.flatMap((r) => r.pick ?? []), missing = rows.filter((r) => r.line.options && !r.pick);
+  return (
+    <div className="flex flex-col gap-4 px-4 pb-4">
+      <ul className="-mx-4 divide-y divide-line">
+        {rows.map(({ line, pick }) => (
+          <li key={line.id} className="flex min-h-16 items-center gap-4 px-4 py-2.5">
+            {pick ? (
+              <>
+                <span className="relative min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 font-medium leading-snug"><span className="line-clamp-2">{pick.food.name}</span>{line.options!.length > 1 && <Icon name="hide" className="size-4 text-muted" />}</span>
+                  <span className="block text-sm text-muted">{formatAmount(pick.n, pick.unit)}, {whole(pick.macros.protein)} g protein</span>
+                  {line.options!.length > 1 && <select className="absolute inset-0 w-full cursor-pointer opacity-0" aria-label={`Match for ${line.name}`} value={pick.food.key} onChange={(e) => onPick(line.id, e.target.value)}>{line.options!.slice(0, 15).map((f) => <option key={f.key} value={f.key}>{f.name}</option>)}</select>}
+                </span>
+                <span className="font-medium tabular-nums">{whole(pick.macros.kcal)}</span>
+              </>
+            ) : <span className="text-muted">{line.options ? `No match for “${line.name}”. Try a simpler word.` : "Looking it up…"}</span>}
+          </li>
+        ))}
+      </ul>
+      {list.length > 0 && <><MacroLine macros={total(list.map((p) => p.macros))} />
+        <button className="btn-primary !min-h-14 text-lg" disabled={busy || rows.some((r) => !r.line.options)} onClick={() => onAdd(list)}>{action(list.length)}</button></>}
+      {list.length > 0 && missing.length > 0 && <p className="-mt-2 text-center text-sm text-muted">{missing.map((r) => `“${r.line.name}”`).join(", ")} will be left out.</p>}
+    </div>
+  );
+}
+
+/** Works the numbers out from the name and amount, until you change one yourself. */
+function useEstimate(text: string, own: Food[], off = false) {
+  const { lines, ready } = useFoods(off ? "" : text, own);
+  const [typed, setTyped] = useState<MacroText | null>(null);
+  const picks = lines.flatMap((l) => (l.options?.[0] ? [fill(l, l.options[0])] : []));
+  const guess = !typed && ready && picks.length === lines.length ? picks : null;
+  return { guess, macros: guess ? total(guess.map((p) => p.macros)) : null, text: typed ?? (guess ? macroText(total(guess.map((p) => p.macros))) : noMacros), change: setTyped, reset: () => setTyped(null), edited: !!typed };
+}
+const Estimate = ({ from }: { from: Pick[] }) => (
+  <p role="status" className="rounded-xl bg-raised px-4 py-2.5 text-sm">Filled in from {from.map((p) => `${formatAmount(p.n, p.unit)} ${p.food.name}`).join(" + ")}. Change any number that&apos;s different.</p>
+);
 
 function FoodForm({ food, amount, unit: startUnit, busy, action, onAdd, onDelete }: { food: Food; amount?: number; unit?: string; busy: boolean; action: string; onAdd: (n: number, unit: string) => void; onDelete?: () => void }) {
   const known = food.units.some((u) => u.label === startUnit), first = firstUnit(food);
@@ -163,43 +192,47 @@ function FoodForm({ food, amount, unit: startUnit, busy, action, onAdd, onDelete
   );
 }
 
-function QuickForm({ busy, onAdd }: { busy: boolean; onAdd: (name: string, m: Macros) => void }) {
+function QuickForm({ own, busy, onAdd }: { own: Food[]; busy: boolean; onAdd: (name: string, m: Macros) => void }) {
   const [name, setName] = useState("");
-  const [text, setText] = useState(noMacros);
+  const { guess, macros, text, change, edited, reset } = useEstimate(name, own);
   return (
-    <form className="flex flex-col gap-4 overflow-y-auto pt-2" onSubmit={(e) => { e.preventDefault(); onAdd(name, readMacros(text)); }}>
-      <p className="text-muted">Just the numbers, for when you already know them.</p>
-      <MacroInputs value={text} onChange={setText} />
-      <label className="flex flex-col gap-1.5">Name (optional)<input className="field" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Lunch out" /></label>
+    <form className="flex flex-col gap-4 overflow-y-auto pt-2" onSubmit={(e) => { e.preventDefault(); onAdd(name, macros ?? readMacros(text)); }}>
+      <p className="text-muted">Type what you ate and the numbers fill themselves in, or enter your own.</p>
+      <label className="flex flex-col gap-1.5">Name (optional)<input className="field" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="2 roti and 1 cup dal" /></label>
+      {guess ? <Estimate from={guess} /> : edited && name.trim() && <button type="button" className="btn-text self-start !min-h-11 !px-0" onClick={reset}>Work the numbers out for me</button>}
+      <MacroInputs value={text} onChange={change} />
       <button className="btn-primary !min-h-14 text-lg" disabled={busy}>Add</button>
     </form>
   );
 }
 
-function NewFood({ start, code, onSaved }: { start: string; code?: string; onSaved: (food: Food) => void }) {
+function NewFood({ start, code, own, onSaved }: { start: string; code?: string; own: Food[]; onSaved: (food: Food) => void }) {
   const [name, setName] = useState(start);
   const [serving, setServing] = useState("");
   const [grams, setGrams] = useState("");
-  const [text, setText] = useState(noMacros);
   const [error, setError] = useState("");
   const [busy, begin] = useTransition();
+  // A scanned product has its own label, so its numbers are never guessed.
+  const size = grams.trim() ? `${grams.trim()} g` : /^[\d.½¼¾⅓⅔]/.test(serving.trim()) ? serving.trim() : "";
+  const { guess, macros, text, change, edited, reset } = useEstimate(name.trim() && `${size} ${name.replace(/[,;+&\n]/g, " ")}`, own, !!code);
   return (
     <form className="flex flex-col gap-4 overflow-y-auto pt-2" onSubmit={(e) => {
       e.preventDefault();
       begin(async () => {
-        const label = serving.trim() || "serving", g = parseNumber(grams) || null, m = readMacros(text);
-        const r = await createFood({ name, serving: label, grams: g, barcode: code, ...m }).catch(() => ({ ok: false as const, error: "Couldn't save. Check your connection and try again." }));
+        const label = serving.trim() || (guess && !grams.trim() ? formatAmount(guess[0].n, guess[0].unit) : "serving"), g = parseNumber(grams) || null, m = macros ?? readMacros(text);
+        const r = await createFood({ name, serving: label.slice(0, 40), grams: g, barcode: code, ...m }).catch(() => ({ ok: false as const, error: "Couldn't save. Check your connection and try again." }));
         if (!r.ok) return setError(r.error);
-        onSaved({ key: r.key, name: name.trim(), per: m, units: [{ label, factor: 1 }, ...(g && label !== "g" ? [{ label: "g", factor: 1 / g }] : [])] });
+        onSaved({ key: r.key, name: name.trim(), per: m, units: [{ label: label.slice(0, 40), factor: 1 }, ...(g && label !== "g" ? [{ label: "g", factor: 1 / g }] : [])] });
       });
     }}>
-      <p className="text-muted">Copy the numbers for one serving from the label.</p>
+      <p className="text-muted">{code ? "Copy the numbers for one serving from the label." : "Enter the name and serving, and the numbers fill themselves in. If you have a label, use its numbers instead."}</p>
       <label className="flex flex-col gap-1.5">Name<input className="field" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} placeholder="Protein bar" /></label>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5">One serving is<input className="field" maxLength={40} value={serving} onChange={(e) => setServing(e.target.value)} placeholder="1 bar" /></label>
         <label className="flex flex-col gap-1.5">Weight in g<input className="field" inputMode="decimal" maxLength={7} value={grams} onChange={(e) => setGrams(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="Optional" /></label>
       </div>
-      <MacroInputs value={text} onChange={setText} />
+      {guess ? <Estimate from={guess} /> : edited && !code && <button type="button" className="btn-text self-start !min-h-11 !px-0" onClick={reset}>Work the numbers out for me</button>}
+      <MacroInputs value={text} onChange={change} />
       {error && <p role="alert" className="text-danger">{error}</p>}
       <button className="btn-primary !min-h-14 text-lg" disabled={busy}>Save food</button>
     </form>

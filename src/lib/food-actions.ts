@@ -46,6 +46,21 @@ export async function addFood(where: Place, foodKey: string, n: number, unit: st
   return done();
 }
 
+/** Several foods at once, all or none. As above, only the food and amount come from the browser. */
+export async function addFoods(where: Place, list: { key: string; n: number; unit: string }[]): Promise<Result> {
+  const user = await requireUser();
+  const at = place.safeParse(where), picks = z.array(z.object({ key: z.string().max(80), n: amount, unit: z.string().max(80) })).min(1).max(12).safeParse(list);
+  if (!at.success) return fail("Pick a day and a meal.");
+  if (!picks.success) return fail("Check the amounts and try again.");
+  const items = await Promise.all(picks.data.map(async ({ key, n, unit }): Promise<MealItem | null> => {
+    const food = await findFood(user.id, key), values = food && macrosFor(food, n, unit);
+    return food && values ? { ...values, foodKey: food.key, name: food.name, amount: n, unit } : null;
+  }));
+  if (items.some((i) => !i)) return fail("One of these foods is no longer available.");
+  await addItems(user.id, at.data, items as MealItem[]);
+  return done();
+}
+
 const quickInput = z.object({ name: z.string().trim().max(120), ...macros });
 export async function quickAdd(where: Place, input: z.input<typeof quickInput>): Promise<Result> {
   const user = await requireUser();
