@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { deleteWorkout, finishWorkout, lastSetsFor, saveNote, saveSets, setExerciseUnit, type SetInput } from "@/lib/actions";
 import type { ExerciseSummary } from "@/lib/exercises";
-import { countdown, cue } from "@/lib/feedback";
+import { dropDraft, readDraft, writeDraft } from "@/lib/draft";
+import { cue } from "@/lib/feedback";
+import { getRest, nameNext, setRest, watchRest } from "@/lib/rest";
 import { isRecord, suggestWeight, type Best } from "@/lib/stats";
 import type { SetKind } from "@/lib/schema";
 import { BAR, estimateMax, formatVolume, fromKg, toKg, type Unit, type Units } from "@/lib/units";
@@ -32,6 +34,7 @@ const number = (text: string) => {
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const ago = (ms: number) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} s ago` : `${Math.floor(ms / 60000)} min ago`);
 const usesBarbell = (e: ExerciseSummary) => e.equipment.includes("Barbell") && !/\bez\b|landmine/i.test(e.name);
 
 export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: initialUnits, initial }: Props) {
@@ -49,7 +52,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const [status, setStatus] = useState<"saved" | "saving" | "failed">("saved");
   const [error, setError] = useState("");
   const [finishing, setFinishing] = useState(false);
-  const [rest, setRest] = useState<{ end: number; total: number } | null>(null);
+  const running = useSyncExternalStore(watchRest, getRest, () => null), rest = running?.workout === id ? running : null;
   const [now, setNow] = useState<number | null>(null);
 
   // Open sheet: one exercise's menu, its rest time, or one set's type.
@@ -63,6 +66,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const version = useRef(0);
   const closed = useRef(false);
+  const draft = `workout-${id}`;
 
   const payload = useCallback((): SetInput[] => latest.current.flatMap((e, exercisePosition) => e.rows.map((r, position) => ({
     slug: e.exercise.slug, exercisePosition, position, weight: r.kg,
@@ -75,15 +79,17 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     if (closed.current) return;
     const mine = version.current;
     setStatus("saving");
-    const result = await saveSets(id, payload()).catch(() => ({ ok: false as const, error: "You seem to be offline." }));
+    const result = await saveSets(id, payload()).catch(() => ({ ok: false as const, error: "No signal. Your sets are safe on this device and send themselves later." }));
     if (mine !== version.current) return; // Newer changes are already on their way.
+    if (result.ok) dropDraft(draft);
     setStatus(result.ok ? "saved" : "failed");
     setError(result.ok ? "" : result.error);
-  }, [id, payload]);
+  }, [id, payload, draft]);
 
   const change = (update: (all: Entry[]) => Entry[], delay = 600) => {
     latest.current = update(latest.current);
     setEntries(latest.current);
+    writeDraft(draft, latest.current);
     version.current++;
     setStatus("saving");
     clearTimeout(timer.current);
@@ -94,10 +100,19 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const patchRow = (key: string, row: string, patch: Partial<Row>, delay?: number) =>
     patchRows(key, (rows) => rows.map((r) => (r.key === row ? { ...r, ...patch } : r)), delay);
 
+  // The app was closed before the last changes reached the server: bring them back and send them.
+  useEffect(() => {
+    const kept = readDraft<Entry[]>(draft, 12);
+    if (!kept) return;
+    change(() => kept.map((e) => ({ ...e, rows: e.rows.map((r) => ({ ...r, ...weightIn(r.kg, unitOf(e)) })) })), 0);
+    // Only once, when the workout opens.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Save straight away when the app goes to the background, and again when back online.
   useEffect(() => {
     const flush = () => { if (timer.current) save(); };
-    const onHide = () => { if (document.visibilityState === "hidden") flush(); };
+    const onHide = () => { if (document.visibilityState === "hidden") flush(); else setNow(Date.now()); };
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("online", save);
     return () => {
@@ -109,10 +124,11 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
 
   useEffect(() => {
     if (status === "saved") return;
+    const again = status === "failed" ? setInterval(save, 15000) : undefined;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [status]);
+    return () => { clearInterval(again); window.removeEventListener("beforeunload", warn); };
+  }, [status, save]);
 
   useEffect(() => {
     setNow(Date.now());
@@ -133,13 +149,8 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   }, []);
 
   const left = rest && now ? Math.ceil((rest.end - now) / 1000) : 0;
-  useEffect(() => {
-    if (!rest) return;
-    // Beeps and digits change together, so the clock is moved on each beat.
-    return countdown(rest.end, (left) => { if (left) setNow(Date.now()); else setRest(null); });
-  }, [rest]);
-  // For a rest cut short with -15, or a phone that slept through the end.
-  useEffect(() => { if (rest && now && now - rest.end > 1000) setRest(null); }, [rest, now]);
+  // Beeps and digits change together, so the clock is moved on each beat.
+  useEffect(() => watchRest(() => setNow(Date.now())), []);
 
   function complete(entry: Entry, row: Row) {
     const reps = Math.round(number(row.reps));
@@ -155,7 +166,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     if (!row.restSeconds || (after?.kind === "drop" && !after.done)) return setRest(null);
     const at = Date.now();
     setNow(at);
-    setRest({ end: at + row.restSeconds * 1000, total: row.restSeconds });
+    setRest({ workout: id, end: at + row.restSeconds * 1000, total: row.restSeconds, next: "" });
   }
 
   const label = (entry: Entry, row: Row) => (number(row.weight) ? `${number(row.weight)} ${unitOf(entry)} × ${number(row.reps)}` : `${number(row.reps)} reps`);
@@ -213,6 +224,8 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     const result = await finishWorkout(id, sets).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Your sets are still here, so try again." }));
     if (result.ok) {
       cue("finish");
+      dropDraft(draft);
+      setRest(null);
       closed.current = true;
       setStatus("saved");
       router.refresh();
@@ -227,6 +240,9 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const volume = all.reduce((n, { row: r }) => n + (r.done && r.kind !== "warmup" ? r.kg * number(r.reps) : 0), 0);
   const current = all.find((x) => !x.row.done && x.entry.rows.some((r) => r.done)) ?? all.find((x) => !x.row.done);
   const currentEntry = current?.entry.key;
+  // The alert names the next set as it stands now, even if you changed it during the rest.
+  const upNext = current ? `${current.entry.exercise.name}, ${label(current.entry, current.row)}` : "";
+  useEffect(() => { if (rest) nameNext(upNext); }, [rest, upNext]);
   const shownEntry = useRef(currentEntry);
   // When an exercise is finished, bring the next one into view.
   useEffect(() => {
@@ -255,7 +271,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
         </div>
         <dl className="mt-1 flex items-end gap-6 pb-3 tabular-nums">
           {[["Time", time], ["Volume", formatVolume(volume, mainUnit)], ["Sets", `${doneCount}/${all.length}`]].map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-0.5 text-2xl">{v}</dd></div>)}
-          <p role="status" className={`ml-auto text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>{status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Not saved"}</p>
+          <p role="status" className={`ml-auto text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>{status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Not sent yet"}</p>
         </dl>
         <div className="-mx-4 h-0.5 sm:-mx-8" role="img" aria-label={`${doneCount} of ${all.length} sets done`}><div className="h-0.5 bg-ink transition-[width] duration-300" style={{ width: `${all.length ? (doneCount / all.length) * 100 : 0}%` }} /></div>
       </div>
@@ -263,7 +279,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
       {error && (
         <div role="alert" className="panel flex items-center justify-between gap-4 border border-danger p-edge">
           <p>{error}</p>
-          {status === "failed" && <button className="btn-quiet" onClick={save}>Save again</button>}
+          {status === "failed" && <button className="btn-quiet shrink-0 whitespace-nowrap" onClick={save}>Try now</button>}
         </div>
       )}
       {entries.length === 0 && <p className="panel p-6 text-muted">Add your first exercise to begin.</p>}
@@ -328,7 +344,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
       })}
       <ExercisePicker onPick={add} label={<><Icon name="plus" className="size-5" />Add exercise</>} className="btn-quiet w-full" />
       {all.length > 0 && !open && <button className="btn-primary !min-h-14 text-lg" onClick={() => finish()} disabled={finishing}>Finish workout</button>}
-      <form action={deleteWorkout.bind(null, id)} onSubmit={() => { closed.current = true; clearTimeout(timer.current); timer.current = undefined; setStatus("saved"); }} className="pb-24 text-center">
+      <form action={deleteWorkout.bind(null, id)} onSubmit={() => { closed.current = true; dropDraft(draft); setRest(null); clearTimeout(timer.current); timer.current = undefined; setStatus("saved"); }} className="pb-24 text-center">
         <Submit className="btn-text !text-danger" confirm={{ title: "Discard this workout?", text: "Everything you logged in it is deleted.", action: "Discard workout" }}>Discard workout</Submit>
       </form>
 
@@ -371,13 +387,19 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
             <button aria-label="Dismiss" className="-mr-2 grid size-11 place-items-center" onClick={() => setRecord(null)}><Icon name="close" className="size-5" /></button>
           </div>
         )}
-        {rest && left > 0 && (
+        {rest?.over && now && (
+          <div role="status" className="pop flex items-center gap-3 lead rounded-2xl p-2 pl-4">
+            <p className="min-w-0 flex-1 leading-snug"><strong className="block font-semibold">Rest ended {ago(now - rest.end)}</strong><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
+            <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>OK</button>
+          </div>
+        )}
+        {rest && !rest.over && left > 0 && (
           <div className="pop relative overflow-hidden lead rounded-2xl">
             <div className="absolute inset-x-0 top-0 h-1 bg-black/15"><div className="h-1 bg-black transition-[width] duration-500 ease-linear" style={{ width: `${Math.min(1, left / rest.total) * 100}%` }} /></div>
             <div className="flex items-center gap-1 p-2 pt-3">
-              <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds less" onClick={() => setRest({ end: rest.end - 15000, total: rest.total })}>-15</button>
+              <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds less" onClick={() => setRest({ ...rest, end: rest.end - 15000 })}>-15</button>
               <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl"><span key={left <= 3 ? left : "run"} className={left <= 3 ? "pop inline-block" : undefined}>{clock(left)}</span></span><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
-              <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds more" onClick={() => setRest({ end: rest.end + 15000, total: rest.total + 15 })}>+15</button>
+              <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds more" onClick={() => setRest({ ...rest, end: rest.end + 15000, total: rest.total + 15 })}>+15</button>
               <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>Skip</button>
             </div>
           </div>

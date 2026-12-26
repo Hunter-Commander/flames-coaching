@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { clearDrafts } from "@/lib/draft";
 import { useReady } from "@/lib/use-ready";
 import { GoogleButton, googleProblem } from "./google";
 import { ConfirmSheet } from "./submit";
@@ -11,7 +12,7 @@ export function SignOut() {
     <>
       <button className="btn-quiet" onClick={async () => {
         const res = await authClient.signOut().catch(() => null);
-        if (res && !res.error) window.location.assign("/"); else setFailed(true);
+        if (res && !res.error) { clearDrafts(); window.location.assign("/"); } else setFailed(true);
       }}>Sign out</button>
       {failed && <p role="alert" className="text-danger">You&apos;re still signed in. Check your connection and try again.</p>}
     </>

@@ -1,5 +1,5 @@
 /** Sounds and vibration. The sounds are made on the spot, so there is nothing to download and they work offline. */
-export type Sense = "sound" | "haptics";
+export type Sense = "sound" | "haptics" | "alert";
 type Tone = [hz: number, at: number, seconds: number, volume: number];
 
 const cues = {
@@ -16,10 +16,12 @@ export type Cue = keyof typeof cues;
 
 // Kept on the device: a phone at the gym and a laptop at work rarely want the same.
 const key = (sense: Sense) => `barload-${sense}`;
+// Alerts need permission first, so they start off.
+const standard = (sense: Sense) => (sense === "alert" ? "off" : "on");
 const listeners = new Set<() => void>();
 const memory: Partial<Record<Sense, boolean>> = {};
 export function isOn(sense: Sense) {
-  if (memory[sense] === undefined) try { memory[sense] = localStorage.getItem(key(sense)) !== "off"; } catch { memory[sense] = true; }
+  if (memory[sense] === undefined) try { memory[sense] = (localStorage.getItem(key(sense)) ?? standard(sense)) === "on"; } catch { memory[sense] = standard(sense) === "on"; }
   return memory[sense]!;
 }
 export function turn(sense: Sense, on: boolean) {
@@ -37,6 +39,8 @@ export const wake = () => { if (audio && audio.state !== "running") audio.resume
 
 function play(tones: Tone[]) {
   try {
+    // Before the first tap the browser would hold the sound back and play it at the wrong moment.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     if (!audio) {
       // Play over someone's music instead of stopping it.
       const session = (navigator as { audioSession?: { type: string } }).audioSession;
@@ -64,17 +68,4 @@ export function cue(name: Cue, only?: Sense) {
   const { buzz, tones } = cues[name] as { buzz: number | number[]; tones?: Tone[] };
   if (only !== "sound" && isOn("haptics") && canVibrate()) navigator.vibrate(buzz);
   if (only !== "haptics" && tones && isOn("sound")) play(tones);
-}
-
-/** Counts out the last three seconds before `end`, then calls time. Returns a way to cancel. */
-export function countdown(end: number, onBeat: (left: number) => void) {
-  const timers = [3, 2, 1, 0].flatMap((left) => {
-    const due = end - left * 1000, wait = due - Date.now();
-    return wait < 0 ? [] : [setTimeout(() => {
-      // A phone that was asleep runs these late. An old beep would only confuse.
-      if (Date.now() - due < 900) cue(left ? "count" : "go");
-      onBeat(left);
-    }, wait)];
-  });
-  return () => timers.forEach(clearTimeout);
 }

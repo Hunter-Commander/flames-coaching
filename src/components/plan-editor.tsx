@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { savePlan, setExerciseUnit } from "@/lib/actions";
+import { dropDraft, readDraft, writeDraft } from "@/lib/draft";
 import type { ExerciseSummary } from "@/lib/exercises";
 import type { PlanSet } from "@/lib/plan-sets";
 import type { Schedule } from "@/lib/schedule";
@@ -28,8 +30,8 @@ const slim = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm
 const cell = "h-11 w-full min-w-0 rounded-lg bg-raised text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
 
 /** With `forClients`, a coach's routine: sets, reps and rest only. Clients pick their own weights, and the coach plans days when sending it. */
-export function PlanEditor({ id, name: initialName, items: initial, unit: mainUnit, units: initialUnits = {}, schedule = null, today, coach, forClients = false }: {
-  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; units?: Units; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean;
+export function PlanEditor({ id, name: initialName, items: initial, unit: mainUnit, units: initialUnits = {}, schedule = null, today, coach, forClients = false, owner }: {
+  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; units?: Units; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean; owner: string;
 }) {
   const [name, setName] = useState(initialName);
   const [units, setUnits] = useState(initialUnits);
@@ -42,6 +44,28 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
   const [busy, start] = useTransition();
   // Open sheet: an exercise's menu, or with `row`, that set's type.
   const [menu, setMenu] = useState<{ item: string; row?: string } | null>(null);
+
+  // Kept on the device until it's saved or cancelled. Dropped if the routine itself has changed in the meantime.
+  const draft = `plan-${forClients ? "coach-" : ""}${id ?? `new-${owner}`}`;
+  const [first] = useState({ name, items, when, from: JSON.stringify([initialName, initial, schedule]) });
+  const [restored, setRestored] = useState(false);
+  const ready = useRef(false), sent = useRef(false);
+  const fill = (d: Pick<typeof first, "name" | "items" | "when">) => { setName(d.name); setItems(d.items); setWhen(d.when); };
+  useEffect(() => {
+    const kept = readDraft<typeof first>(draft, 24 * 7);
+    if (kept?.from === first.from) {
+      fill({ ...kept, items: kept.items.map((i) => ({ ...i, rows: i.rows.map((r) => (r.kg === null ? r : { ...r, weight: String(fromKg(r.kg, unitOf(i))) })) })) });
+      setRestored(true);
+    }
+    // Leaving the page after saving is what tells us the save worked.
+    return () => { if (sent.current) dropDraft(draft); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!ready.current) { ready.current = true; return; }
+    if (JSON.stringify([name, items, when]) === JSON.stringify([first.name, first.items, first.when])) dropDraft(draft);
+    else writeDraft(draft, { name, items, when, from: first.from });
+  }, [name, items, when, first, draft]);
 
   const { pad, bind, close: closePad } = usePad();
   const typing = pad ? items.flatMap((item) => item.rows.map((row, i) => ({ item, row, n: i + 1 }))).find((x) => pad.startsWith(`${x.row.key}:`)) : undefined;
@@ -80,18 +104,25 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
     if (when.days.length && !planned) return setError(WEEKS_ERROR);
     setError("");
     start(async () => {
+      sent.current = true;
       const result = await savePlan(id, {
         name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, sets: i.rows.map((r) => ({
           kind: r.kind, weight: r.kg, reps: +r.reps, restSeconds: +r.rest,
         })) })),
-      });
-      if (result && !result.ok) setError(result.error);
+      }).catch((e) => { unstable_rethrow(e); return { ok: false as const, error: "Couldn't save. Check your connection. Your routine is kept on this device." }; });
+      if (result && !result.ok) { sent.current = false; setError(result.error); }
     });
   }
 
   return (
     <>
     <form onSubmit={submit} className="flex flex-col gap-5">
+      {restored && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-2xl bg-raised py-1.5 pl-4 pr-1.5">
+          <p className="text-sm">Your unsaved changes are back.</p>
+          <button type="button" className="btn-text !min-h-11 shrink-0 !px-3" onClick={() => { fill(first); setRestored(false); }}>Start over</button>
+        </div>
+      )}
       <label className="flex flex-col gap-1.5">Name
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="Push day" />
       </label>
@@ -141,7 +172,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
         <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save routine"}</button>
-        <Link href="/plans" className="btn-text">Cancel</Link>
+        <Link href="/plans" className="btn-text" onClick={() => { sent.current = true; }}>Cancel</Link>
       </div>
     </form>
     {/* Outside the form, so its buttons can't submit it. */}

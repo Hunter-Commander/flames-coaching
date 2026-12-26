@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <div><Back href="/plans">Workout builder</Back><h1>Edit routine</h1></div>
-      <PlanEditor unit={user.unit} units={units} id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), tz)} coach={coach && plan.coachId === coach.id ? coach.name : undefined} items={plan.exercises.map((e) => ({
+      <PlanEditor owner={user.id} unit={user.unit} units={units} id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), tz)} coach={coach && plan.coachId === coach.id ? coach.name : undefined} items={plan.exercises.map((e) => ({
         exercise: summaryOf(e.slug), sets: setsOf(e),
       }))} />
       <form action={deletePlan.bind(null, plan.id)}>

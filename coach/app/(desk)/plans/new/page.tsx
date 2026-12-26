@@ -7,5 +7,5 @@ export const metadata = { title: "New routine" };
 
 export default async function Page() {
   const { user } = await requireCoach();
-  return <><div><Back href="/plans">Routines</Back><h1>New routine</h1></div><PlanEditor unit={user.unit} forClients id={null} name="" items={[]} today={dayKey(new Date(), await getTimeZone())} /></>;
+  return <><div><Back href="/plans">Routines</Back><h1>New routine</h1></div><PlanEditor owner={user.id} unit={user.unit} forClients id={null} name="" items={[]} today={dayKey(new Date(), await getTimeZone())} /></>;
 }

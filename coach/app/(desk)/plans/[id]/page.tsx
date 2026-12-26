@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <div><Back href="/plans">Routines</Back><h1>Edit routine</h1><p className="mt-1 text-muted">Clients keep the version you sent. Assign it again to update theirs.</p></div>
-      <PlanEditor unit={user.unit} forClients id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), await getTimeZone())} items={plan.exercises.map((e) => ({
+      <PlanEditor owner={user.id} unit={user.unit} forClients id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), await getTimeZone())} items={plan.exercises.map((e) => ({
         exercise: summaryOf(e.slug), sets: setsOf(e),
       }))} />
       <form action={deletePlan.bind(null, plan.id)}>

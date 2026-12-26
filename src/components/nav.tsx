@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { getRest, watchRest } from "@/lib/rest";
 import { Icon, type IconName } from "./icon";
 import { LinkTabs } from "./tabs";
 
@@ -26,15 +27,17 @@ export function Nav({ active }: Props) {
 
 function Resume({ id, name, startedAt }: { id: string; name: string; startedAt: number }) {
   const [now, setNow] = useState<number | null>(null);
+  const running = useSyncExternalStore(watchRest, getRest, () => null), rest = running?.workout === id ? running : null;
   useEffect(() => {
     setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 20000);
+    const t = setInterval(() => setNow(Date.now()), rest && !rest.over ? 500 : 20000);
     return () => clearInterval(t);
-  }, []);
+  }, [rest]);
+  const left = rest && now ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0;
   return (
     <Link href={`/workout/${id}`} className="mb-2 flex items-center justify-between gap-3 lead rounded-2xl px-4 py-3 sm:hidden">
       <span className="truncate font-semibold">{name}</span>
-      <span className="flex shrink-0 items-center gap-1 tabular-nums">{now ? `${Math.max(0, Math.floor((now - startedAt) / 60000))} min` : ""}<Icon name="next" className="size-5" /></span>
+      <span className="flex shrink-0 items-center gap-1 tabular-nums">{rest?.over ? "Rest over" : left ? `Rest ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : now ? `${Math.max(0, Math.floor((now - startedAt) / 60000))} min` : ""}<Icon name="next" className="size-5" /></span>
     </Link>
   );
 }

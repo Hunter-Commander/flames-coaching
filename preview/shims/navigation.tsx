@@ -26,3 +26,5 @@ export const notFound = (): never => { throw new Missing(); };
 const router = { refresh, push: go, replace: (to: string) => go(to, false) };
 export const useRouter = () => router;
 export const usePathname = () => useSyncExternalStore(subscribe, () => path.split(/[?#]/)[0]);
+
+export const unstable_rethrow = (e: unknown) => { if (e instanceof Redirect || e instanceof Missing) throw e; };
