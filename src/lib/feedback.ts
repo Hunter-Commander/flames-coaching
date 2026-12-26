@@ -15,7 +15,7 @@ const cues = {
 export type Cue = keyof typeof cues;
 
 // Kept on the device: a phone at the gym and a laptop at work rarely want the same.
-const key = (sense: Sense) => `barload-${sense}`;
+const key = (sense: Sense) => `flames-${sense}`;
 // Alerts need permission first, so they start off.
 const standard = (sense: Sense) => (sense === "alert" ? "off" : "on");
 const listeners = new Set<() => void>();

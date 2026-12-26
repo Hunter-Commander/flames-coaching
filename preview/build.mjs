@@ -16,7 +16,7 @@ const swaps = {
   "@/lib/coach-actions": shim("coach-actions.ts"), "@/lib/coach-queries": shim("coach-queries.ts"),
 };
 const apps = [
-  { app: "barload", name: "Flames Coaching app", title: "Flames Coaching preview", entry: "main.tsx", dist: "dist", tsconfig: "../tsconfig.json", styles: "../src/app/globals.css",
+  { app: "client", name: "Flames Coaching app", title: "Flames Coaching preview", entry: "main.tsx", dist: "dist", tsconfig: "../tsconfig.json", styles: "../src/app/globals.css",
     about: "Clickable phone preview of Flames Coaching, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with ember and sage accents. Also: fitness tracker, gym log." },
   { app: "coach", name: "Flames Coach app", title: "Flames Coach preview", entry: "coach.tsx", dist: "dist-coach", tsconfig: "../coach/tsconfig.json", styles: "../coach/app/globals.css",
     about: "Clickable phone preview of Flames Coach, the web app for fitness coaches that sits beside Flames Coaching, running on made-up sample clients in a phone frame. Invite clients, see who needs a check-in, follow their workouts, comment, build routines and assign them for certain days and weeks, and set daily calorie and macro targets. Black and white design with ember and sage accents. Also: personal trainer, client management." },
@@ -56,7 +56,7 @@ writeFileSync(at(`${dist}/app.css`), `${css}
 /* A computer's scrollbar would take a strip off the phone and push everything to the left. */
 @media (max-width: 499px) { * { scrollbar-width: none; } }`);
 cpSync(at("../public/movekit"), at(`${dist}/movekit`), { recursive: true });
-if (app === "barload") cpSync(at("../public/zxing"), at(`${dist}/zxing`), { recursive: true });
+if (app === "client") cpSync(at("../public/zxing"), at(`${dist}/zxing`), { recursive: true });
 writeFileSync(at(`${dist}/index.html`), readFileSync(at("shell.html"), "utf8").replaceAll("%TITLE%", title).replace("%ABOUT%", about).replace("%APP%", name));
 writeFileSync(at(`${dist}/app.html`), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${title}</title>

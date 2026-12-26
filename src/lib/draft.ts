@@ -1,5 +1,5 @@
 /** Unfinished input, kept on the device until it's safely saved, so a closed app or a lost signal costs nothing. */
-const PREFIX = "barload-draft-";
+const PREFIX = "flames-draft-";
 export type Draft<T> = { at: number; value: T };
 
 export function readDraft<T>(key: string, maxHours: number): T | null {

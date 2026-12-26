@@ -12,7 +12,7 @@ import { exercises } from "@/lib/exercises";
 import { isDay } from "@/lib/food";
 import { getProgram, itemsFor, phaseOf, programs, progressOf } from "@/lib/programs";
 import { dayKey, formatDate, getActiveRun, getActiveWorkout, getLogTotals, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
-import { dayState, isPlanned, lastDay, plural, progress, scheduleOf, WEEKDAYS } from "@/lib/schedule";
+import { dayState, isPlanned, lastDay, plural, scheduleOf, WEEKDAYS } from "@/lib/schedule";
 import { addDays, weekStart } from "@/lib/stats";
 import { formatVolume } from "@/lib/units";
 

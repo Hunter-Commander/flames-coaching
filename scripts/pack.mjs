@@ -15,11 +15,17 @@ const swap = (file, pairs) => {
 const lock = (dir, edit) => {
   const file = `${dir}/package.json`, pkg = JSON.parse(readFileSync(file, "utf8"));
   delete pkg.workspaces;
+  // Only for working on the code, so Vercel has less to install.
+  for (const d of ["drizzle-kit", "esbuild"]) delete pkg.devDependencies[d];
   edit(pkg);
   writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
   // Starts from the current lock file, so the versions stay the ones that were tested.
   cpSync(`${root}/package-lock.json`, `${dir}/package-lock.json`);
   execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: dir, stdio: "inherit" });
+  // An optional extra of the sign-in library would still bring drizzle-kit along.
+  const at = `${dir}/package-lock.json`, tree = JSON.parse(readFileSync(at, "utf8"));
+  for (const name of Object.keys(tree.packages)) if (/^node_modules\/(drizzle-kit|esbuild|tsx|@esbuild|@esbuild-kit|@drizzle-team)(\/|$)/.test(name)) delete tree.packages[name];
+  writeFileSync(at, JSON.stringify(tree, null, 2) + "\n");
 };
 const put = (dir, from, to = from) => cpSync(`${root}/${from}`, `${dir}/${to}`, { recursive: true });
 
@@ -27,8 +33,8 @@ const app = `${out}/flamescoaching`, coach = `${out}/flamescoach`;
 mkdirSync(app, { recursive: true });
 mkdirSync(coach, { recursive: true });
 
-for (const f of files) if (!/^(coach|preview)\/|^scripts\/(?!migrate\.mjs$)/.test(f)) put(app, f);
-lock(app, (pkg) => { for (const s of ["dev:coach", "preview"]) delete pkg.scripts[s]; pkg.scripts.typecheck = "tsc --noEmit"; });
+for (const f of files) if (!/^drizzle\.config\.ts$|^(coach|preview)\/|^scripts\/(?!migrate\.mjs$)/.test(f)) put(app, f);
+lock(app, (pkg) => { for (const s of ["dev:coach", "preview", "db:generate"]) delete pkg.scripts[s]; pkg.scripts.typecheck = "tsc --noEmit"; });
 
 for (const f of files) {
   if (f.startsWith("coach/")) put(coach, f, f.slice(6));

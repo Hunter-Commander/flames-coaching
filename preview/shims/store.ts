@@ -28,7 +28,7 @@ const FOODS = {
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
 const COACH = process.env.PREVIEW_APP === "coach";
-const KEY = `barload-preview-${process.env.PREVIEW_APP}-13`;
+const KEY = `flames-preview-${process.env.PREVIEW_APP}-13`;
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
