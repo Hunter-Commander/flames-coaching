@@ -103,6 +103,8 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
       </div>
       {saved ? <Plan saved={saved} goal={goal!} unit={unit} heading={heading} changed={!!old} /> : (
         <form noValidate onSubmit={next} className="flex flex-1 flex-col gap-6">
+          {/* Anything typed before the page is ready would be lost, so the fields wait for it. */}
+          <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-6">
           {step === 0 && (
             <>
               {heading(old ? "About you" : "Let's build your nutrition plan", old ? undefined : "Five quick questions, then you'll see how much to eat each day.")}
@@ -135,6 +137,7 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
               <p className="text-sm">You can change this at any time under Coach.{replaces && years >= ADULT && " Saving replaces the daily targets you have now."}</p>
             </>
           )}
+          </fieldset>
           <div className="mt-auto flex flex-col gap-3 pt-2">
             {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="flex gap-3">
