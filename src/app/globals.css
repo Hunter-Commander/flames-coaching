@@ -136,6 +136,8 @@
   .side-button-elem svg { display: block; width: 100%; height: 100%; }
   .side-button:hover .side-button-box, .side-button:focus .side-button-box { transition: 0.4s; transform: translateX(calc(-56 * var(--u))); }
 }
+/* Only seen when a page takes a moment, so quick ones just appear. */
+.on-the-way { animation: on-the-way 8s cubic-bezier(0.2, 0.7, 0.3, 1) 0.2s both; }
 dialog::backdrop { background: rgb(0 0 0 / 0.65); }
 dialog { --float: rgb(18 18 18 / 0.86); }
 /* Solid panes for anyone who asks for less see-through, or whose browser can't blur. */
@@ -149,7 +151,7 @@ dialog { --float: rgb(18 18 18 / 0.86); }
   .plate { animation: load 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
   .pop { animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .on-the-way { animation: show-late 0.01s linear 0.2s backwards !important; } }
 @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } }
 /* Icons: each part moves once while its control is being touched or hovered (icon-motion.tsx sets data-moving). */
 [data-icon] :is(.i-beat, .i-wag, .i-half, .i-play) { transform-box: fill-box; transform-origin: center; }
@@ -179,6 +181,8 @@ dialog { --float: rgb(18 18 18 / 0.86); }
 @keyframes i-play { 20% { transform: translateX(-1px) rotate(-10deg); } 50% { transform: translateX(2px); } }
 @keyframes i-look { 33% { transform: translateY(-3px); } 66% { transform: translateX(-3px); } }
 @keyframes i-shift { 40% { transform: translate(var(--x, 0), var(--y, 0)); } }
+@keyframes on-the-way { from { transform: scaleX(0.05); opacity: 0; } 2% { opacity: 1; } 25% { transform: scaleX(0.6); } to { transform: scaleX(0.95); } }
+@keyframes show-late { from { opacity: 0; } }
 @keyframes light { from { opacity: 0.1; } }
 @keyframes sheet { from { opacity: 0; transform: translateY(40px); } }
 @keyframes load { from { opacity: 0; transform: translateX(36px); } }

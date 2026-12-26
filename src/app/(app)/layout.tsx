@@ -5,6 +5,7 @@ import { TapFeedback } from "@/components/feedback";
 import { IconMotion } from "@/components/icon-motion";
 import { Logo } from "@/components/logo";
 import { Nav } from "@/components/nav";
+import { OnTheWay } from "@/components/on-the-way";
 import { TimeZone } from "@/components/time-zone";
 import { requireUser } from "@/lib/auth";
 import { getNews } from "@/lib/coach-queries";
@@ -26,6 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-6">{children}</main>
+      <OnTheWay />
       <IconMotion />
       <TapFeedback />
       <TimeZone current={tz} />

@@ -3,6 +3,7 @@ import { initialOf } from "@/components/avatar";
 import { CoachNav } from "~/components/coach-nav";
 import { IconMotion } from "@/components/icon-motion";
 import { Logo } from "@/components/logo";
+import { OnTheWay } from "@/components/on-the-way";
 import { TimeZone } from "@/components/time-zone";
 import { requireCoach } from "~/lib/queries";
 import { getTimeZone } from "@/lib/queries";
@@ -19,6 +20,7 @@ export default async function CoachLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-6">{children}</main>
+      <OnTheWay />
       <IconMotion />
       <TimeZone current={tz} />
     </div>

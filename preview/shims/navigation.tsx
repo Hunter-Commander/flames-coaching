@@ -28,3 +28,4 @@ export const useRouter = () => router;
 export const usePathname = () => useSyncExternalStore(subscribe, () => path.split(/[?#]/)[0]);
 
 export const unstable_rethrow = (e: unknown) => { if (e instanceof Redirect || e instanceof Missing) throw e; };
+export const useSearchParams = () => useSyncExternalStore(subscribe, () => path.split("?")[1] ?? "");

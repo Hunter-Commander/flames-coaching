@@ -10,6 +10,8 @@ A workout app: follow a multi-week program or your own routines, log sets and me
 4. In **Settings > Environment Variables**, add `BETTER_AUTH_SECRET`. Generate a value with `openssl rand -base64 32`.
 5. **Redeploy.** Each deploy applies database migrations before building.
 
+For speed, keep the database and the app in the same region, since each page asks the database several things. Vercel runs new projects in Washington, D.C. (`iad1`) unless you change **Settings > Functions > Function Region**, so create the Neon database there, or pick the region nearest your users for both. Set the coach app to the same one.
+
 If you serve the app from more than one domain, list the extra ones in `APP_HOSTS` (comma separated).
 Preview deployments use the same database as production unless you turn on Neon's preview branching.
 
