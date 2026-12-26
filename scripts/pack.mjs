@@ -1,5 +1,5 @@
 // Makes one folder per app that Vercel can build by itself, for uploading without GitHub: node scripts/pack.mjs <folder>
-// The coach app shares code with Barload, so its folder gets a copy of what it needs.
+// The coach app shares code with Flames Coaching, so its folder gets a copy of what it needs.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -23,7 +23,7 @@ const lock = (dir, edit) => {
 };
 const put = (dir, from, to = from) => cpSync(`${root}/${from}`, `${dir}/${to}`, { recursive: true });
 
-const app = `${out}/barload`, coach = `${out}/barload-coach`;
+const app = `${out}/flamescoaching`, coach = `${out}/flamescoach`;
 mkdirSync(app, { recursive: true });
 mkdirSync(coach, { recursive: true });
 
@@ -40,7 +40,7 @@ swap(`${coach}/app/globals.css`, [["../../src/app/globals.css", "../src/globals.
 swap(`${coach}/tsconfig.json`, [["../src/*", "./src/*"], ['    "../preview/coach.tsx",\n', ""]]);
 swap(`${coach}/next.config.ts`, [['"../.env.local"), root = resolve(import.meta.dirname, "..")', '".env.local"), root = import.meta.dirname'], ["  // Shared code lives in ../src.\n", ""]]);
 lock(coach, (pkg) => {
-  pkg.name = "barload-coach";
+  pkg.name = "flamescoach";
   pkg.scripts = { dev: "next dev -p 3001", build: "next build", start: "next start -p 3001", typecheck: "tsc --noEmit" };
 });
 console.log(`Ready in ${out}`);

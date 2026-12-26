@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * Colours: "Slate Minimal" by ferraz, dark version. https://21st.dev/@ferraz/themes/slate-minimal-1796251713743
- * Black, white and greys, with one job for each: white is the thing to do next and a choice that's on, slate shows
- * your training (muscles, charts, progress), sage is done, light grey is a record.
+ * Colours: "Slate Minimal" by ferraz, dark version, with its slate swapped for the ember of the logo.
+ * https://21st.dev/@ferraz/themes/slate-minimal-1796251713743
+ * Black, white and greys, with one job for each: white is the thing to do next and a choice that's on, ember shows
+ * your training (muscles, charts, progress; the more a muscle works, the hotter it glows), sage is done, light grey is a record.
  * Poster lettering is kept for the name or number that leads a screen.
  *
  * Sizes, large to small. Nothing in a list may be bigger than the heading above it.
@@ -22,11 +23,11 @@
   --background: oklch(0 0 0); --foreground: oklch(1 0 0); --card: oklch(0.14 0 0); --popover: oklch(0.18 0 0);
   --secondary: oklch(0.25 0 0); --selected: oklch(0.32 0 0); --border: oklch(0.26 0 0); --muted-foreground: oklch(0.74 0 0);
   --primary: oklch(1 0 0); --primary-foreground: oklch(0 0 0); --destructive: oklch(0.69 0.2 23.91);
-  --chart-1: #6883a4; --chart-2: #7db391; --chart-4: oklch(0.44 0 0); --chart-5: oklch(0.92 0 0);
+  --chart-1: #f27a32; --chart-2: #7db391; --chart-4: oklch(0.44 0 0); --chart-5: oklch(0.92 0 0);
   /* What the app uses them for. Raised, pill and line are see-through versions, so the glass still shows. */
   --bg: var(--background); --surface: var(--card); --sunken: rgb(0 0 0 / 0.35); --raised: rgb(255 255 255 / 0.09); --pill: rgb(255 255 255 / 0.17);
   --ink: var(--foreground); --muted: var(--muted-foreground); --line: rgb(255 255 255 / 0.1);
-  --accent: var(--primary); --on-accent: var(--primary-foreground); --link: var(--foreground); --mark: var(--chart-1);
+  --accent: var(--primary); --on-accent: var(--primary-foreground); --link: var(--foreground); --mark: var(--chart-1); --heat: #ff8f3f; --coal: #8a3216;
   --done: var(--chart-2); --on-done: var(--primary-foreground); --done-bg: color-mix(in oklab, var(--chart-2) 24%, var(--background));
   --danger: var(--destructive); --gold: var(--chart-5); --body: var(--selected);
   --character: 0.3; --edge-space: 1rem;
@@ -91,8 +92,9 @@
   .well { background: rgb(0 0 0 / 0.32); box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.1); }
   .pill { @apply bg-pill; box-shadow: var(--edge), 0 4px 12px -3px rgb(0 0 0 / 0.6); }
   /* The one lit panel that leads a screen. */
-  .stage { @apply relative overflow-hidden rounded-3xl; background: radial-gradient(85% 75% at 80% 0%, rgb(255 255 255 / 0.13), transparent 72%), var(--pane); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 28px 56px -22px rgb(0 0 0 / 0.9); }
+  .stage { @apply relative overflow-hidden rounded-3xl; background: radial-gradient(85% 75% at 80% 0%, rgb(242 122 50 / 0.2), transparent 72%), var(--pane); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 28px 56px -22px rgb(0 0 0 / 0.9); }
   .stage svg[role="img"] { filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.6)); }
+  .embers { background: linear-gradient(to top, #000, transparent 9rem), radial-gradient(120% 50% at 50% 100%, rgb(242 122 50 / 0.42), rgb(138 50 22 / 0.2) 55%, transparent); }
   /* A figure behind a title fades out before it reaches the words. */
   .fade-down { mask-image: linear-gradient(to top, transparent 12%, rgb(0 0 0 / 0.3) 45%, #000 85%); }
   .back { @apply -my-1 -ml-1.5 inline-flex min-h-11 items-center gap-1 text-muted transition hover:text-ink; }

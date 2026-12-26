@@ -14,8 +14,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     <>
       <h1>Settings</h1>
       <SettingsTop user={user} />
-      <p className="panel p-edge text-sm text-muted">You can sign in to Barload with this account too. Your clients never see your own training.</p>
-      <AccountForms methods={methods} problem={error} alsoDeletes="your routines, your link to every client, and anything you logged in Barload" />
+      <p className="panel p-edge text-sm text-muted">You can sign in to Flames Coaching with this account too. Your clients never see your own training.</p>
+      <AccountForms methods={methods} problem={error} alsoDeletes="your routines, your link to every client, and anything you logged in Flames Coaching" />
       {!clients.length && <StopCoaching />}
       <Credit />
     </>

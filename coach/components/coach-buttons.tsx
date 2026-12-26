@@ -46,7 +46,7 @@ export function ClientTargets({ client, current }: { client: { id: string; name:
   );
 }
 
-/** The link opens Barload, where clients join. */
+/** The link opens Flames Coaching, where clients join. */
 export function InviteLink({ url }: { url: string }) {
   const { busy, run, error } = useRun();
   const [note, setNote] = useState("");

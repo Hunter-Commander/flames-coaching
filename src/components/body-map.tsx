@@ -27,12 +27,12 @@ export function closeUp(muscle: string | undefined) {
   return `${x} ${y} 70 70`;
 }
 
-/** Front and back figures. Each muscle's level (0-1) sets how strongly it is lit. */
+/** Front and back figures. Each muscle's level (0-1) sets how hot it glows. */
 export function BodyMap({ levels, className, view = "8 0 174 208" }: { levels: Record<string, number>; className?: string; view?: string }) {
   const lit = Object.entries(levels).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([m]) => m);
   const fill = (m: string) => {
     const v = levels[m] ?? 0;
-    return v > 0 ? `color-mix(in oklab, var(--mark) ${Math.round(30 + v * 70)}%, var(--body))` : "var(--body)";
+    return v > 0 ? `color-mix(in oklab, var(--heat) ${Math.round(v * 100)}%, var(--coal))` : "var(--body)";
   };
   const half = (shapes: [string, string][]) => (
     <>

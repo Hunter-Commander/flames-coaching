@@ -133,7 +133,7 @@ export async function setLike(workoutId: string, on: boolean): Promise<Result> {
   return { ok: true };
 }
 
-/** Clients answer in Barload. */
+/** Clients answer in Flames Coaching. */
 export async function commentOnClient(workoutId: string, input: string): Promise<Result> {
   const user = await requireUser();
   const text = z.string().trim().min(1).max(500).safeParse(input);

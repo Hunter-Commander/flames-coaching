@@ -6,7 +6,7 @@ import { FeedCard } from "~/components/feed-card";
 import { Icon } from "@/components/icon";
 import { getClients, getFeed, getReplies, requireCoach } from "~/lib/queries";
 import { timeAgo } from "@/lib/coaching";
-import { inviteUrl } from "~/lib/barload";
+import { inviteUrl } from "~/lib/client-app";
 import { needsCheckIn } from "~/lib/clients";
 import { getTimeZone, getWorkoutLines } from "@/lib/queries";
 

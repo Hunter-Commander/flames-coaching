@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 // On your own computer both apps read the same .env.local.
 const env = resolve(import.meta.dirname, "../.env.local"), root = resolve(import.meta.dirname, "..");
 if (existsSync(env)) process.loadEnvFile(env);
-if (!/^https?:\/\/[^/]+/.test(process.env.BARLOAD_URL ?? "")) throw new Error("Set BARLOAD_URL to the address of Barload, such as https://barload.vercel.app. Invite links open there.");
+if (!/^https?:\/\/[^/]+/.test(process.env.BARLOAD_URL ?? "")) throw new Error("Set BARLOAD_URL to the address of Flames Coaching, such as https://flamescoaching.vercel.app. Invite links open there.");
 
 const config: NextConfig = {
   poweredByHeader: false,

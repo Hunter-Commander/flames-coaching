@@ -7,7 +7,7 @@ const sans = Geist({ subsets: ["latin"], variable: "--font-body" });
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["800"], variable: "--font-heading" });
 
 export const metadata: Metadata = {
-  title: { default: `${APP_NAME}: workout log`, template: `%s · ${APP_NAME}` },
+  title: { default: `${APP_NAME}: workouts with your coach`, template: `%s · ${APP_NAME}` },
   description: "Plan your workouts, log every set, and see what you lifted last time.",
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
 };

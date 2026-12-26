@@ -89,7 +89,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               ) : <p className="mt-1 text-muted">Nothing logged in these days.</p>}
             </section>
           )}
-          {off && <p className="text-sm text-muted">{client.name} doesn&apos;t share {off} with you. They can turn that on in Barload, under Coach.</p>}
+          {off && <p className="text-sm text-muted">{client.name} doesn&apos;t share {off} with you. They can turn that on in Flames Coaching, under Coach.</p>}
         </>
       )}
       <section aria-label="Workouts" className="flex flex-col gap-3">

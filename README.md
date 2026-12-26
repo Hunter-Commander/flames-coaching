@@ -1,4 +1,4 @@
-# Barload
+# Flames Coaching
 
 A workout app: follow a multi-week program or your own routines, log sets and meals, see progress. Next.js, Postgres (Drizzle) and Better Auth.
 
@@ -19,12 +19,12 @@ Preview deployments use the same database as production unless you turn on Neon'
 
 ### The coach app
 
-It is a second Vercel project made from the same repository. Deploy Barload first, since that one sets up the database.
+It is a second Vercel project made from the same repository. Deploy Flames Coaching first, since that one sets up the database.
 
-1. Choose **Add New > Project** and import the same repository again. Name it something like `barload-coach`.
+1. Choose **Add New > Project** and import the same repository again. Name it something like `flamescoach`.
 2. Set **Root Directory** to `coach`. Leave "Include files outside the root directory" on.
-3. Add three environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET` with the same values as Barload, and `BARLOAD_URL` with Barload's address, such as `https://barload.vercel.app`.
-4. Deploy. Invite links made here open at `BARLOAD_URL`, so change it if Barload moves to another domain.
+3. Add three environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET` with the same values as Flames Coaching, and `BARLOAD_URL` with Flames Coaching's address, such as `https://flamescoaching.vercel.app`.
+4. Deploy. Invite links made here open at `BARLOAD_URL`, so change it if Flames Coaching moves to another domain.
 
 ### Google sign-in
 
@@ -33,7 +33,7 @@ Optional. The Google button appears once both keys are set, and both apps can sh
 1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and open **Google Auth Platform**. Fill in the app name and contact email, and choose **External** as the audience.
 2. Under **Clients**, create an OAuth client of type **Web application**.
 3. Add one **Authorized redirect URI** per app address, exactly as people open it:
-   - `https://<barload address>/api/auth/callback/google`
+   - `https://<client app address>/api/auth/callback/google`
    - `https://<coach app address>/api/auth/callback/google`
    - For your own computer: `http://localhost:3000/api/auth/callback/google` and `http://localhost:3001/api/auth/callback/google`
 4. Add the client's ID and secret to **both** Vercel projects as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy each.
@@ -48,8 +48,8 @@ Copy `.env.example` to `.env.local`, fill it in, then:
 
     npm install
     npm run db:migrate
-    npm run dev          # Barload, on port 3000
-    npm run dev:coach    # Barload Coach, on port 3001
+    npm run dev          # Flames Coaching, on port 3000
+    npm run dev:coach    # Flames Coach, on port 3001
 
 After editing `src/lib/schema.ts`, run `npm run db:generate` and commit the new file in `drizzle/`.
 
@@ -85,13 +85,13 @@ package, copy its `dist/reader/zxing_reader.wasm` to `public/zxing/reader-<versi
 
 ## Coaching
 
-Coaching is two apps on one database. Clients use Barload: they join with a coach's private link (`/join/<code>`) and get routines, targets and comments on `/coach`.
-Coaches use Barload Coach, in `coach/`, with its own address and sign-in. Barload has no screens or code for coaches.
+Coaching is two apps on one database. Clients use Flames Coaching: they join with a coach's private link (`/join/<code>`) and get routines, targets and comments on `/coach`.
+Coaches use Flames Coach, in `coach/`, with its own address and sign-in. Flames Coaching has no screens or code for coaches.
 
 - `src/` holds what both apps share. `@/` points there from either app; `~/` is the coach app's own folder.
 - `coachedBy` in `coach/lib/queries.ts` is the single rule for a coach's access to workouts, so any new screen that shows them should go through it. Hidden workouts are left out.
 - Food and body weight need the client's switch, and the food switch also lets the coach set daily targets. Clients never see the coach's training.
-- Coaching is only turned on by choice: with a new account made in the coach app, or on its set-up page for someone who already uses Barload.
+- Coaching is only turned on by choice: with a new account made in the coach app, or on its set-up page for someone who already uses Flames Coaching.
 
 A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed. The same goes for a person's own routines, which get their days in the workout builder (`/plans`).
 

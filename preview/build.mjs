@@ -1,4 +1,4 @@
-// Builds database-free previews: Barload into preview/dist and the coach app into preview/dist-coach. Run with: npm run preview
+// Builds database-free previews: Flames Coaching into preview/dist and the coach app into preview/dist-coach. Run with: npm run preview
 import tailwind from "@tailwindcss/postcss";
 import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,10 +16,10 @@ const swaps = {
   "@/lib/coach-actions": shim("coach-actions.ts"), "@/lib/coach-queries": shim("coach-queries.ts"),
 };
 const apps = [
-  { app: "barload", name: "Barload app", title: "Barload preview", entry: "main.tsx", dist: "dist", tsconfig: "../tsconfig.json", styles: "../src/app/globals.css",
-    about: "Clickable phone preview of Barload, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with slate and sage accents. Also: fitness tracker, gym log." },
-  { app: "coach", name: "Barload Coach app", title: "Barload Coach preview", entry: "coach.tsx", dist: "dist-coach", tsconfig: "../coach/tsconfig.json", styles: "../coach/app/globals.css",
-    about: "Clickable phone preview of Barload Coach, the web app for fitness coaches that sits beside Barload, running on made-up sample clients in a phone frame. Invite clients, see who needs a check-in, follow their workouts, comment, build routines and assign them for certain days and weeks, and set daily calorie and macro targets. Black and white design with slate and sage accents. Also: personal trainer, client management." },
+  { app: "barload", name: "Flames Coaching app", title: "Flames Coaching preview", entry: "main.tsx", dist: "dist", tsconfig: "../tsconfig.json", styles: "../src/app/globals.css",
+    about: "Clickable phone preview of Flames Coaching, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with ember and sage accents. Also: fitness tracker, gym log." },
+  { app: "coach", name: "Flames Coach app", title: "Flames Coach preview", entry: "coach.tsx", dist: "dist-coach", tsconfig: "../coach/tsconfig.json", styles: "../coach/app/globals.css",
+    about: "Clickable phone preview of Flames Coach, the web app for fitness coaches that sits beside Flames Coaching, running on made-up sample clients in a phone frame. Invite clients, see who needs a check-in, follow their workouts, comment, build routines and assign them for certain days and weeks, and set daily calorie and macro targets. Black and white design with ember and sage accents. Also: personal trainer, client management." },
 ];
 for (const { app, name, title, entry, dist, tsconfig, styles, about } of apps) {
 rmSync(at(dist), { recursive: true, force: true });
@@ -28,7 +28,7 @@ mkdirSync(at(dist));
 await build({
   entryPoints: [at(entry)], outfile: at(`${dist}/app.js`), bundle: true, minify: true, format: "iife", target: "es2022",
   jsx: "automatic", tsconfig: at(tsconfig),
-  define: { "process.env.NODE_ENV": '"production"', "process.env.PREVIEW_APP": JSON.stringify(app), "process.env.BARLOAD_URL": '"https://barload.example"' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.PREVIEW_APP": JSON.stringify(app), "process.env.BARLOAD_URL": '"https://flamescoaching.vercel.app"' },
   plugins: [{
     name: "preview",
     setup(b) {

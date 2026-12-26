@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { JoinButton } from "@/components/coach-buttons";
 import { getUser } from "@/lib/auth";
+import { Logo } from "@/components/logo";
 import { APP_NAME } from "@/lib/brand";
 import { getCoachByCode, getMyCoach, getStanding } from "@/lib/coach-queries";
 
@@ -15,7 +16,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
   const next = encodeURIComponent(`/join/${code}`);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-10 px-4 pb-10 pt-[calc(1rem+env(safe-area-inset-top))]">
-      <Link href={user ? "/today" : "/"} className="poster text-2xl">{APP_NAME}</Link>
+      <Link href={user ? "/today" : "/"} className="flex min-h-11 items-center self-start"><Logo /></Link>
       {!coach ? (
         <div className="flex flex-col items-start gap-4"><h1>This link doesn&apos;t work</h1><p className="text-muted">It may have been replaced. Ask your coach to send their current link.</p><Link href={user ? "/coach" : "/"} className="btn-quiet">{user ? "Go to Coach" : `Go to ${APP_NAME}`}</Link></div>
       ) : (

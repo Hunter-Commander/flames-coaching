@@ -1,4 +1,4 @@
-// The pages of Barload.
+// The pages of Flames Coaching.
 import AppLayout from "@/app/(app)/layout";
 import AuthLayout from "@/app/(auth)/layout";
 import Home from "@/app/page";
