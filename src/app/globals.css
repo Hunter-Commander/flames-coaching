@@ -29,7 +29,7 @@
   --accent: var(--primary); --on-accent: var(--primary-foreground); --link: var(--foreground); --mark: var(--chart-1);
   --done: var(--chart-2); --on-done: var(--primary-foreground); --done-bg: color-mix(in oklab, var(--chart-2) 24%, var(--background));
   --danger: var(--destructive); --gold: var(--chart-5); --body: var(--selected);
-  --character: 0.3; --edge-space: 1rem;
+  --flame: 0.22; --edge-space: 1rem;
   --edge: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.05);
   --pane: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.045)) rgb(0 0 0 / 0.45);
   --float: rgb(24 24 24 / 0.66); --blur: blur(22px) saturate(1.7);
@@ -49,10 +49,10 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; background: var(--bg); }
   body { @apply text-ink font-sans antialiased; }
-  /* The character behind the glass. --pane is tinted dark so small grey text over it still reads: check both together. */
+  /* The flame behind the glass. --pane is tinted dark so small grey text over it still reads: check both together. */
   body::after {
-    content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; pointer-events: none; opacity: var(--character);
-    background: url("data:image/png;base64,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") center / min(70vw, 45vh) auto no-repeat; image-rendering: pixelated;
+    content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; pointer-events: none; opacity: var(--flame);
+    background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="5 1 22 30"%3E%3Cpath fill="%23f27a32" fill-rule="evenodd" d="M18 1.5C19 8 27 11.5 27 20.5C27 26.5 22.3 30.5 16 30.5C9.7 30.5 5 26.5 5 20.5C5 15.5 8 13 9 8.5C11.3 9.8 12.5 11.8 12.7 14.2C16 11.5 18.2 7 18 1.5ZM16.7 16C17 19.5 21 20.8 21 25C21 28.3 18.7 30.5 16 30.5C13.3 30.5 11 28.3 11 25.2C11 22.8 12.3 21.5 12.9 19.8C13.9 20.3 14.4 21 14.6 21.9C16 20.5 16.9 18.5 16.7 16Z"/%3E%3C/svg%3E') center / min(60vw, 38vh) auto no-repeat;
   }
   body:has(.welcome)::after { content: none; } /* That page has its own figure. */
   h1, h2, h3 { @apply font-semibold tracking-tight text-balance; }
