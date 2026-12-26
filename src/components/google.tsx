@@ -43,3 +43,14 @@ export function GoogleButton({ connect, to, back, onError, className = "" }: { c
     </button>
   );
 }
+
+/** The button on the front page, for new and returning people alike. Problems on Google's side are explained on the sign-in page. */
+export function GoogleStart() {
+  const [error, setError] = useState("");
+  return (
+    <>
+      <GoogleButton to="/today" back="/sign-in" onError={setError} className="!min-h-14 text-lg sm:!px-8" />
+      {error && <p role="alert" className="text-danger sm:basis-full">{error}</p>}
+    </>
+  );
+}

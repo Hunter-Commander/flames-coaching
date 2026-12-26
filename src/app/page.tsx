@@ -4,7 +4,8 @@ import { BarLoader } from "@/components/bar-loader";
 import { BodyMap } from "@/components/body-map";
 import { Cover, LevelChip } from "@/components/program-card";
 import { Credit } from "@/components/credit";
-import { getUser } from "@/lib/auth";
+import { GoogleStart } from "@/components/google";
+import { getUser, googleOn } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
 import { programs } from "@/lib/programs";
 import { exercises } from "@/lib/exercises";
@@ -31,7 +32,10 @@ export default async function Home() {
           <div className="mt-auto">
             <h1 className="poster max-w-3xl !text-7xl sm:!text-9xl">Know what to lift today</h1>
             <p className="mt-5 max-w-md text-lg text-muted">Training programs and a fast workout log in one app. It remembers every set, so you know what to beat.</p>
-            <Link href="/sign-up" className="btn-primary mt-7 !min-h-14 w-full text-lg sm:w-auto sm:!px-10">Create an account</Link>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link href="/sign-up" className="btn-primary !min-h-14 text-lg sm:!px-10">Create an account</Link>
+              {googleOn && <GoogleStart />}
+            </div>
           </div>
         </div>
       </div>
