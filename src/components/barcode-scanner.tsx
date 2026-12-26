@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { readCode } from "@/lib/barcode";
+import { cue } from "@/lib/feedback";
 
 type Props = { busy: boolean; onCode: (code: string, format?: string) => void };
 type Reader = (image: Blob | ImageData) => Promise<{ text: string; format: string } | null>;
@@ -58,7 +59,7 @@ export function BarcodeScanner({ busy, onCode }: Props) {
             // Two matching reads in a row, so a blurry frame can't pick the wrong product.
             if (hit && hit.text === seen && readCode(hit.text, hit.format)) {
               over = true;
-              navigator.vibrate?.(60);
+              cue("done");
               stream?.getTracks().forEach((t) => t.stop());
               return send.current(hit.text, hit.format);
             }

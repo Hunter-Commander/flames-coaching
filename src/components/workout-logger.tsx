@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deleteWorkout, finishWorkout, lastSetsFor, saveNote, saveSets, setExerciseUnit, type SetInput } from "@/lib/actions";
 import type { ExerciseSummary } from "@/lib/exercises";
+import { countdown, cue } from "@/lib/feedback";
 import { isRecord, suggestWeight, type Best } from "@/lib/stats";
 import type { SetKind } from "@/lib/schema";
 import { BAR, estimateMax, formatVolume, fromKg, toKg, type Unit, type Units } from "@/lib/units";
 import { Barbell, describePlates } from "./barbell";
 import { ExercisePicker } from "./exercise-picker";
+import { FeedbackSwitches } from "./feedback";
 import { Icon } from "./icon";
 import { NumberPad, PadSpace, usePad } from "./number-pad";
 import { kinds, SetKinds } from "./set-tag";
@@ -132,11 +134,12 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
 
   const left = rest && now ? Math.ceil((rest.end - now) / 1000) : 0;
   useEffect(() => {
-    if (rest && left <= 0 && now) {
-      setRest(null);
-      navigator.vibrate?.([200, 100, 200]);
-    }
-  }, [rest, left, now]);
+    if (!rest) return;
+    // Beeps and digits change together, so the clock is moved on each beat.
+    return countdown(rest.end, (left) => { if (left) setNow(Date.now()); else setRest(null); });
+  }, [rest]);
+  // For a rest cut short with -15, or a phone that slept through the end.
+  useEffect(() => { if (rest && now && now - rest.end > 1000) setRest(null); }, [rest, now]);
 
   function complete(entry: Entry, row: Row) {
     const reps = Math.round(number(row.reps));
@@ -146,7 +149,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     const set = { weight: row.kg, reps };
     const earlier = entry.rows.filter((r) => r.done && r.kind !== "warmup" && r.key !== row.key).map((r) => ({ weight: r.kg, reps: number(r.reps) }));
     const beatsToday = earlier.every((e) => isRecord(set, { max: estimateMax(e.weight, e.reps), reps: e.reps }));
-    if (row.kind !== "warmup" && isRecord(set, entry.best) && beatsToday) { setRecord(`${entry.exercise.name}: ${label(entry, row)}`); navigator.vibrate?.([60, 40, 60]); } else setRecord(null);
+    if (row.kind !== "warmup" && isRecord(set, entry.best) && beatsToday) { setRecord(`${entry.exercise.name}: ${label(entry, row)}`); cue("record"); } else { setRecord(null); cue("done"); }
     // A drop set follows straight away, so there is no rest before it.
     const after = entry.rows[entry.rows.findIndex((r) => r.key === row.key) + 1];
     if (!row.restSeconds || (after?.kind === "drop" && !after.done)) return setRest(null);
@@ -209,6 +212,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     setFinishing(true);
     const result = await finishWorkout(id, sets).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Your sets are still here, so try again." }));
     if (result.ok) {
+      cue("finish");
       closed.current = true;
       setStatus("saved");
       router.refresh();
@@ -349,6 +353,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
                 onClick={() => { patchRows(menuEntry.key, (rows) => rows.map((r) => ({ ...r, restSeconds: s })), 0); setMenu(null); }}>{s ? clock(s) : "Off"}</button>
             ))}
           </div>
+          <div className="mt-5 border-t border-line px-1 pb-2 pt-5"><FeedbackSwitches /></div>
         </Sheet>
       )}
       {menu?.type === "set" && menuEntry && menuRow && (
@@ -371,7 +376,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
             <div className="absolute inset-x-0 top-0 h-1 bg-black/15"><div className="h-1 bg-black transition-[width] duration-500 ease-linear" style={{ width: `${Math.min(1, left / rest.total) * 100}%` }} /></div>
             <div className="flex items-center gap-1 p-2 pt-3">
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds less" onClick={() => setRest({ end: rest.end - 15000, total: rest.total })}>-15</button>
-              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl">{clock(left)}</span><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
+              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl"><span key={left <= 3 ? left : "run"} className={left <= 3 ? "pop inline-block" : undefined}>{clock(left)}</span></span><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds more" onClick={() => setRest({ end: rest.end + 15000, total: rest.total + 15 })}>+15</button>
               <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>Skip</button>
             </div>
