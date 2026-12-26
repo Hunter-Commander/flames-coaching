@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, ".."), out = resolve(process.argv[2] ?? "");
 if (!process.argv[2] || (existsSync(out) && readdirSync(out).length)) throw new Error("Give an empty or new folder.");
-const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
 const swap = (file, pairs) => {
   let text = readFileSync(file, "utf8");
   for (const [from, to] of pairs) { if (!text.includes(from)) throw new Error(`${file} no longer has: ${from}`); text = text.replaceAll(from, to); }
