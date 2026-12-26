@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ActivityList, NewDot } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
-import { FoodSwitch, LeaveCoach, MarkSeen, PasteLink, WeightSwitch } from "@/components/coach-buttons";
+import { DetailsSwitch, FoodSwitch, LeaveCoach, MarkSeen, PasteLink, WeightSwitch } from "@/components/coach-buttons";
 import { Icon } from "@/components/icon";
 import { MacroLine } from "@/components/food-fields";
 import { ScheduleLine } from "@/components/schedule-line";
@@ -11,6 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { getFeedback, getMyCoach, getProfile } from "@/lib/coach-queries";
 import { exerciseNames } from "@/lib/exercises";
 import { getTargets } from "@/lib/food-queries";
+import { getIntake } from "@/lib/intake-queries";
 import { dayKey, formatDate, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
 import { isPlanned, scheduleOf } from "@/lib/schedule";
 import { addDays } from "@/lib/stats";
@@ -31,7 +32,7 @@ export default async function Coach() {
       </>
     );
   }
-  const [plans, active, dates, feedback, target, tz] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTargets(user.id), getTimeZone()]);
+  const [plans, active, dates, feedback, target, tz, { details }] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTargets(user.id), getTimeZone(), getIntake(user.id)]);
   const routines = plans.filter((p) => p.coachId === coach.id), times = await getPlanTimes(user.id, routines.map((p) => p.id));
   const today = dayKey(new Date(), tz), trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, plans: routines.filter((p) => { const s = scheduleOf(p); return s && isPlanned(s, day); }) }));
@@ -78,6 +79,7 @@ export default async function Coach() {
       </section>
       <section aria-label="What your coach sees" className="panel flex flex-col gap-5 p-edge">
         <div><h2>What {coach.name} sees</h2><p className="mt-1 text-muted">Your finished workouts, including past ones. To keep one private, open it and turn off “Show to my coach”. Exercise notes are never shared.</p></div>
+        {details && <DetailsSwitch on={details.share} />}
         <FoodSwitch on={coach.shareFood} />
         <WeightSwitch on={coach.shareWeight} />
       </section>

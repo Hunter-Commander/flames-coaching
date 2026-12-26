@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { and, asc, count, desc, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "./db";
 import type { Activity, Coaching, Comment, Person, Standing } from "./coaching";
-import { coaching, foodTarget, plan, socialProfile, user, workout, workoutComment, workoutLike } from "./schema";
+import { coaching, foodTarget, intake, plan, socialProfile, user, workout, workoutComment, workoutLike } from "./schema";
 
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
 export const newCode = () => Array.from({ length: 14 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
@@ -75,6 +75,7 @@ export async function getNews(me: string): Promise<number> {
 export async function endCoaching(clientId: string, coachId: string) {
   await db.transaction(async (tx) => {
     const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
+    if (rows.length) await tx.update(intake).set({ share: false }).where(eq(intake.userId, clientId));
     if (rows.length) await tx.update(foodTarget).set({ coachId: null }).where(and(eq(foodTarget.userId, clientId), eq(foodTarget.coachId, coachId)));
     if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null, days: null, weeks: null, startsOn: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
   });

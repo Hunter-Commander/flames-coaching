@@ -42,9 +42,9 @@ export type Body = { sex: "male" | "female"; age: number; cm: number; kg: number
 
 /**
  * Daily targets from the Mifflin-St Jeor equation times an activity factor.
- * Never goes below resting needs, and never suggests a deficit to someone already underweight.
+ * `steady` is what keeps their weight the same. Never goes below resting needs, and never suggests a deficit to someone already underweight.
  */
-export function suggestTargets(b: Body): Macros & { held: boolean } {
+export function suggestTargets(b: Body): Macros & { held: boolean; steady: number } {
   const resting = 10 * b.kg + 6.25 * b.cm - 5 * b.age + (b.sex === "male" ? 5 : -161);
   const daily = resting * b.activity, held = b.goal === "lose" && b.kg / (b.cm / 100) ** 2 < 18.5;
   const goal = held ? "keep" : b.goal;
@@ -52,5 +52,5 @@ export function suggestTargets(b: Body): Macros & { held: boolean } {
   // Protein goes by body weight, capped at 30% of calories so it stays sensible at higher weights.
   const protein = Math.round(Math.min(b.kg * (goal === "lose" ? 2 : 1.8), (kcal * 0.3) / 4));
   const fat = Math.round((kcal * 0.27) / 9);
-  return { kcal, protein, fat, carbs: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)), held };
+  return { kcal, protein, fat, carbs: Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4)), held, steady: Math.round(daily / 10) * 10 };
 }

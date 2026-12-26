@@ -4,6 +4,7 @@ import { JoinButton } from "@/components/coach-buttons";
 import { getUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
 import { APP_NAME } from "@/lib/brand";
+import { getIntake } from "@/lib/intake-queries";
 import { getCoachByCode, getMyCoach, getStanding } from "@/lib/coach-queries";
 
 export const metadata = { title: "Coach invite", robots: { index: false } };
@@ -13,6 +14,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
   const [user, coach] = await Promise.all([getUser(), getCoachByCode(code)]);
   const standing = user && coach ? await getStanding(user.id, coach.id) : null;
   const current = user && standing === "taken" ? await getMyCoach(user.id) : null;
+  const asked = standing !== "client" || (await getIntake(user!.id)).asked;
   const next = encodeURIComponent(`/join/${code}`);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-10 px-4 pb-10 pt-[calc(1rem+env(safe-area-inset-top))]">
@@ -32,7 +34,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
           ) : standing === "self" ? (
             <><h1>This is your own link</h1><p className="text-muted">You can&apos;t be your own coach.</p><Link href="/coach" className="btn-primary">Go to Coach</Link></>
           ) : standing === "client" ? (
-            <><h1 className="break-words">{coach.name} is your coach</h1><p className="text-muted">Routines and feedback show up in your Coach section. You choose there whether to share food and body weight too.</p><Link href="/coach" className="btn-primary">Go to Coach</Link></>
+            <><h1 className="break-words">{coach.name} is your coach</h1><p className="text-muted">Routines and feedback show up in your Coach section. You choose there whether to share food and body weight too.</p>{asked ? <Link href="/coach" className="btn-primary">Go to Coach</Link> : <Link href="/welcome" className="btn-primary">Build my nutrition plan</Link>}</>
           ) : standing === "taken" ? (
             <><h1 className="break-words">You already train with {current?.name}</h1><p className="text-muted">You can have one coach at a time. To switch to {coach.name}, leave {current?.name} first, then open this link again.</p><Link href="/coach" className="btn-primary">Go to Coach</Link></>
           ) : (

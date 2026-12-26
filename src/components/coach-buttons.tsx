@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { joinCoach, leaveCoach, markSeen, setHidden, setShare } from "@/lib/coach-actions";
 import { codeFrom, type Result } from "@/lib/coaching";
+import { setShareDetails } from "@/lib/intake-actions";
 import { useRun } from "@/lib/use-run";
 import { ConfirmSheet } from "./submit";
 
@@ -55,6 +56,8 @@ export const FoodSwitch = ({ on }: { on: boolean }) =>
   <Switch on={on} job={(next) => setShare("food", next)} label="Food" detail={on ? "Your coach sees your daily calories and protein, and can set your targets." : "Your coach can't see what you eat or set your targets."} />;
 export const WeightSwitch = ({ on }: { on: boolean }) =>
   <Switch on={on} job={(next) => setShare("weight", next)} label="Body weight" detail={on ? "Your coach sees your body weight chart." : "Your coach can't see your body weight."} />;
+export const DetailsSwitch = ({ on }: { on: boolean }) =>
+  <Switch on={on} job={setShareDetails} label="About you" detail={on ? "Your coach sees your age, sex, height, starting weight, activity and goal." : "Your coach can't see your age, height or goal."} />;
 export const WorkoutSwitch = ({ id, on }: { id: string; on: boolean }) =>
   <Switch on={on} job={(next) => setHidden(id, !next)} label="Show to my coach" detail={on ? "Your coach can see this workout." : "Only you can see this workout."} />;
 

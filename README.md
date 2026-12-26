@@ -95,6 +95,10 @@ Coaches use Flames Coach, in `coach/`, with its own address and sign-in. Flames 
 - Food and body weight need the client's switch, and the food switch also lets the coach set daily targets. Clients never see the coach's training.
 - Coaching is only turned on by choice: with a new account made in the coach app, or on its set-up page for someone who already uses Flames Coaching.
 
+New people meet `/welcome` before their Workout tab: name, age, sex, height, weight, activity and goal, or **Skip for now**. The answers live in `intake`, today's weight in
+`body_weight`, and the targets worked out by `suggestTargets` (Mifflin-St Jeor) in `food_target`, unless a coach set those. Nobody under 18 gets calorie numbers. A coach sees the answers
+only while the client shares them, through `getClientDetails` in `coach/lib/queries.ts`.
+
 A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed. The same goes for a person's own routines, which get their days in the workout builder (`/plans`).
 
 The Workout tab (`/today`) shows one split at a time: planned routines by calendar week, the followed program by program week, and routines with no days.

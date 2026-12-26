@@ -22,12 +22,13 @@ import Targets from "@/app/(app)/food/targets/page";
 import History from "@/app/(app)/history/page";
 import Coach from "@/app/(app)/coach/page";
 import Join from "@/app/join/[code]/page";
+import Welcome from "@/app/welcome/page";
 import Settings from "@/app/(app)/settings/page";
 import { run } from "./run";
 
 run([
   [/^\/$/, Home, null], [/^\/sign-in$/, SignIn, AuthLayout], [/^\/sign-up$/, SignUp, AuthLayout],
-  [/^\/today$/, Today, AppLayout], [/^\/plans$/, Plans, AppLayout], [/^\/plans\/new$/, NewPlan, AppLayout],
+  [/^\/welcome$/, Welcome, null], [/^\/today$/, Today, AppLayout], [/^\/plans$/, Plans, AppLayout], [/^\/plans\/new$/, NewPlan, AppLayout],
   [/^\/plans\/(?<id>[^/]+)$/, EditPlan, AppLayout], [/^\/exercises$/, Exercises, AppLayout],
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],
   [/^\/plans\/(?<id>[^/]+)\/view$/, ViewPlan, AppLayout], [/^\/programs\/(?<id>[^/]+)\/day$/, ProgramDay, AppLayout], [/^\/programs$/, Programs, AppLayout], [/^\/programs\/(?<id>[^/]+)$/, ProgramPage, AppLayout], [/^\/progress$/, Progress, AppLayout],

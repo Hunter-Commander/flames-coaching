@@ -121,6 +121,20 @@ export const bodyWeight = pgTable("body_weight", {
   weight: doublePrecision("weight").notNull(),
 }, (t) => [uniqueIndex("one_weight_per_day").on(t.userId, t.day)]);
 
+/** What the welcome page asked. A row without answers means it was skipped. */
+export const intake = pgTable("intake", {
+  userId: userRef().primaryKey(),
+  sex: text("sex").$type<"male" | "female">(),
+  age: integer("age"),
+  cm: doublePrecision("height_cm"),
+  kg: doublePrecision("weight_kg"),
+  activity: text("activity").$type<"low" | "light" | "medium" | "high">(),
+  goal: text("goal").$type<"lose" | "keep" | "gain">(),
+  /** Whether their coach may see these answers. Off again when they leave a coach. */
+  share: boolean("share").notNull().default(false),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 /* ---------- Food ---------- */
 
 const macros = {

@@ -8,13 +8,14 @@ import { Icon } from "@/components/icon";
 import { ProgressChart } from "@/components/progress-chart";
 import { ScheduleLine } from "@/components/schedule-line";
 import { Stat } from "@/components/stat";
-import { getClient, getClients, getFeed, getSentRoutines, requireCoach } from "~/lib/queries";
+import { getClient, getClientDetails, getClients, getFeed, getSentRoutines, requireCoach } from "~/lib/queries";
 import { timeAgo } from "@/lib/coaching";
-import { whole } from "@/lib/food";
+import { activities, whole } from "@/lib/food";
 import { getFoodDays, getTargets } from "@/lib/food-queries";
 import { dayKey, formatDate, getBodyWeights, getTimeZone, getWorkoutLines } from "@/lib/queries";
 import { plural, scheduleOf } from "@/lib/schedule";
 import { addDays } from "@/lib/stats";
+import { goals, heightText, planFor } from "@/lib/intake";
 import { fromKg } from "@/lib/units";
 
 export const metadata = { title: "Client" };
@@ -26,16 +27,17 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   if (!client) notFound();
   const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
   const tz = await getTimeZone(), today = dayKey(new Date(), tz);
-  const [clients, sent, feed, weights, food, target] = await Promise.all([
+  const [clients, sent, feed, weights, food, target, about] = await Promise.all([
     getClients(user.id), getSentRoutines(user.id, client.id), getFeed(user.id, { who: client.id, before }),
     // Read only when the client has turned these on.
-    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null,
+    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id),
   ]);
+  const plan = about.details && planFor(about.details);
   const lines = await getWorkoutLines(feed.items.map((i) => i.id));
   const now = clients.find((c) => c.id === client.id);
   const days = (food ?? []).filter((d) => d.kcal).sort((a, b) => (a.day < b.day ? 1 : -1));
   const mean = (k: "kcal" | "protein") => days.reduce((n, d) => n + d[k], 0) / days.length;
-  const off = [!client.shareFood && "food", !client.shareWeight && "body weight"].filter(Boolean).join(" or ");
+  const off = new Intl.ListFormat("en", { type: "disjunction" }).format([!client.shareFood && "food", !client.shareWeight && "body weight", about.hidden && "their details"].filter((x) => x !== false));
   return (
     <>
       <div className="flex items-center gap-4"><Avatar name={client.name} className="size-14 text-xl" /><div className="min-w-0"><Back href="/clients">Clients</Back><h1 className="break-words">{client.name}</h1></div></div>
@@ -45,6 +47,16 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <div><dd className="figure text-3xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
             <div><dd className="figure text-3xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
           </dl>
+          {about.details && (
+            <section aria-label="About" className="panel flex flex-col gap-4 p-edge">
+              <div><h2>About {client.name}</h2><p className="text-sm text-muted">Answered {timeAgo(about.details.updatedAt, tz, true)}</p></div>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+                {([["Goal", goals.find((g) => g.id === about.details!.goal)!.name], ["Activity", activities.find((a) => a.id === about.details!.activity)!.name], ["Age", `${about.details.age}`], ["Sex", about.details.sex === "male" ? "Male" : "Female"],
+                  ["Height", heightText(about.details.cm, user.unit)], ["Weight then", `${fromKg(about.details.kg, user.unit)} ${user.unit}`]]).map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+              </dl>
+              {plan && <p className="text-muted">Suggested for this: {whole(plan.kcal)} kcal, {whole(plan.protein)} g protein, {whole(plan.carbs)} g carbs, {whole(plan.fat)} g fat.</p>}
+            </section>
+          )}
           <section aria-label="Routines" className="panel flex flex-col gap-4 p-edge">
             <h2>Routines you sent</h2>
             {sent.length ? (

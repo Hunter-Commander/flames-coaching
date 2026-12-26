@@ -2,20 +2,22 @@
 import { useState, useTransition } from "react";
 import { saveTargets } from "@/lib/food-actions";
 import { activities, parseNumber, suggestTargets, whole, type Goal, type Macros } from "@/lib/food";
+import type { Details } from "@/lib/intake";
 import { fromKg, toKg, type Unit } from "@/lib/units";
 import { MacroInputs, macroText, noMacros, readMacros, type MacroText } from "./food-fields";
 
 const goals: [Goal, string][] = [["lose", "Lose fat"], ["keep", "Stay the same"], ["gain", "Build muscle"]];
 
-export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weight?: number; current: Macros | null; coach?: string }) {
-  const [sex, setSex] = useState<"male" | "female" | null>(null);
-  const [age, setAge] = useState("");
-  const [cm, setCm] = useState("");
-  const [ft, setFt] = useState("");
-  const [inch, setInch] = useState("");
+export function TargetsForm({ unit, details, weight, current, coach }: { unit: Unit; details: Details | null; weight?: number; current: Macros | null; coach?: string }) {
+  const [sex, setSex] = useState<"male" | "female" | null>(details?.sex ?? null);
+  const [age, setAge] = useState(details ? String(details.age) : "");
+  const inches = details && Math.round(details.cm / 2.54);
+  const [cm, setCm] = useState(details ? String(Math.round(details.cm)) : "");
+  const [ft, setFt] = useState(inches ? String(Math.floor(inches / 12)) : "");
+  const [inch, setInch] = useState(inches ? String(inches % 12) : "");
   const [body, setBody] = useState(weight ? String(fromKg(weight, unit)) : "");
-  const [activity, setActivity] = useState<string>("light");
-  const [goal, setGoal] = useState<Goal>("keep");
+  const [activity, setActivity] = useState<string>(details?.activity ?? "light");
+  const [goal, setGoal] = useState<Goal>(details?.goal ?? "keep");
   const [targets, setTargets] = useState<MacroText>(current ? macroText(current) : noMacros);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -39,7 +41,7 @@ export function TargetsForm({ unit, weight, current, coach }: { unit: Unit; weig
   return (
     <div className="grid gap-4 md:grid-cols-2 md:items-start">
       <section className="panel flex flex-col gap-5 p-edge">
-        <div><h2>Work it out for me</h2><p className="mt-1 text-muted">These details are only used for the sum. They aren&apos;t saved.</p></div>
+        <div><h2>Work it out for me</h2><p className="mt-1 text-muted">Changes here are only used for the sum. To save them, open About you in Settings.</p></div>
         <div role="group" aria-label="Goal" className="grid grid-cols-3 gap-2">{goals.map(([g, label]) => <button key={g} type="button" className={`${chip} !h-auto min-h-11 !whitespace-normal !px-2 leading-tight`} aria-pressed={goal === g} onClick={() => setGoal(g)}>{label}</button>)}</div>
         <div role="group" aria-label="Sex" className="grid grid-cols-2 gap-2">{(["male", "female"] as const).map((s) => <button key={s} type="button" className={`${chip} capitalize`} aria-pressed={sex === s} onClick={() => setSex(s)}>{s}</button>)}</div>
         <div className="grid grid-cols-2 gap-3">

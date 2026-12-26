@@ -5,7 +5,7 @@ import { persist, state, uid } from "./store";
 const saved = (): Result => { persist(); refresh(); return { ok: true }; };
 const s = () => state.social;
 export async function joinCoach(_: string) { s().coach = { id: "maya", name: "Maya", since: new Date(), shareFood: false, shareWeight: false }; return saved(); }
-export async function leaveCoach() { s().coach = null; for (const p of state.plans) { p.coachId = p.sourceId = p.startsOn = null; } if (state.targets) state.targets.coachId = null; return saved(); }
+export async function leaveCoach() { s().coach = null; for (const p of state.plans) { p.coachId = p.sourceId = p.startsOn = null; } if (state.targets) state.targets.coachId = null; if (state.intake?.details) state.intake.details.share = false; return saved(); }
 export async function setShare(what: "food" | "weight", on: boolean) { s().coach![what === "food" ? "shareFood" : "shareWeight"] = on; return saved(); }
 export async function setHidden(id: string, hidden: boolean) { state.workouts.find((w) => w.id === id)!.hidden = hidden; return saved(); }
 export async function markSeen() { s().seenAt = new Date(); persist(); }

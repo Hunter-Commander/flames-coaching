@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getIntake } from "@/lib/intake-queries";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/icon";
 import { ProgramCard } from "@/components/program-card";
@@ -21,9 +23,11 @@ type Split = "week" | "program" | "any";
 
 export default async function Workout({ searchParams }: { searchParams: Promise<{ split?: string; week?: string; day?: string }> }) {
   const user = await requireUser(), q = await searchParams;
-  const [plans, active, run, dates, totals, tz, coach] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getTimeZone(), getMyCoach(user.id),
+  const [plans, active, run, dates, totals, tz, coach, intake] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getTimeZone(), getMyCoach(user.id), getIntake(user.id),
   ]);
+  // New people answer a few questions first, or skip them. It never gets in the way of a workout.
+  if (!intake.asked && !active) redirect("/welcome");
   const today = dayKey(new Date(), tz), from = (p: (typeof plans)[number]) => (coach && p.coachId === coach.id ? `From ${coach.name}` : "");
 
   // Routines with planned days make a calendar week. The others can be done on any day.
