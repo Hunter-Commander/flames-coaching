@@ -1,4 +1,4 @@
-// Sample data, kept in this browser only.
+// What someone adds in the preview, kept in this browser only. It starts blank, with made-up data one button away.
 import type { PlanSet } from "@/lib/plan-sets";
 import { getProgram, itemsFor } from "@/lib/programs";
 import { macrosFor, type Macros, type Target, type Meal, type MealItem } from "@/lib/food";
@@ -28,9 +28,15 @@ const FOODS = {
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
 const COACH = process.env.PREVIEW_APP === "coach";
-const KEY = `flames-preview-${process.env.PREVIEW_APP}-13`;
+const KEY = `flames-preview-${process.env.PREVIEW_APP}-14`;
 
-function seed(): State {
+/** The same as a new account in the real app: nothing in it. */
+const blank = (): State => ({
+  signedIn: false, methods: { password: true, google: null }, user: { id: "me", name: "You", email: "you@example.com", unit: "kg" },
+  plans: [], workouts: [], run: null, weights: [], notes: {}, targets: null, entries: [], own: [], saved: [],
+  social: { code: "sample", coaching: false, seenAt: new Date(0), clientsSeenAt: new Date(0), coach: null, clients: [], likes: [], comments: [] },
+});
+function samples(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
   const start = [[80, 60, 50, 35, 70], [20, 20, 22.5, 15, 10]];
   const workouts = Array.from({ length: 27 }, (_, n): Workout => {
@@ -111,13 +117,17 @@ function seed(): State {
     comments: [{ id: uid(), workoutId: latest, userId: "maya", text: "Great depth on the squats. Add 2.5 kg next week.", createdAt: hours(5) }, { id: uid(), workoutId: jonas.workouts[0].id, userId: "jonas", text: "Last set of squats was a grind. Keep the weight?", createdAt: hours(2) }] };
   return { social, targets: { kcal: 2600, protein: 160, carbs: 310, fat: 80, coachId: "maya", setAt: hours(6) }, entries, own, saved, run, weights, notes: { "barbell-overhead-press": "Rack at hole 9. Squeeze glutes." }, signedIn: true, methods: { password: true, google: null }, user: { id: "sample", name: COACH ? "Sample Coach" : "Sample Lifter", email: "sample@example.com", unit: "kg" }, plans, workouts };
 }
+/** The tests build the preview with its samples in place. */
+const first = () => (process.env.PREVIEW_SAMPLES ? samples() : blank());
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return JSON.parse(raw, (k, v) => ((k.endsWith("At") || k === "since") && v ? new Date(v) : v));
   } catch {}
-  return seed();
+  return first();
 }
 export const state = load();
 export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
-export const reset = () => { Object.assign(state, seed()); persist(); };
+const fill = (next: State) => { for (const k of Object.keys(state)) delete (state as any)[k]; Object.assign(state, next); persist(); };
+export const reset = () => fill(first());
+export const showSamples = () => fill(samples());

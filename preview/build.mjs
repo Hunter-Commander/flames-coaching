@@ -17,9 +17,9 @@ const swaps = {
 };
 const apps = [
   { app: "client", name: "Flames Coaching app", title: "Flames Coaching preview", entry: "main.tsx", dist: "dist", tsconfig: "../tsconfig.json", styles: "../src/app/globals.css",
-    about: "Clickable phone preview of Flames Coaching, a workout log web app, running on made-up sample data in a phone frame, with a wide-screen option. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with slate and sage accents. Also: fitness tracker, gym log." },
+    about: "Clickable phone preview of Flames Coaching, a workout log web app in a phone frame, with a wide-screen option. Starts blank, like a new account, and can be filled with made-up sample data. Follow a multi-week program, tick off sets in a table beside last time's numbers, log meals and macros against daily targets, follow a coach, browse 711 exercises, and see weekly volume, body weight and strength charts. Black and white design with slate and sage accents. Also: fitness tracker, gym log." },
   { app: "coach", name: "Flames Coach app", title: "Flames Coach preview", entry: "coach.tsx", dist: "dist-coach", tsconfig: "../coach/tsconfig.json", styles: "../coach/app/globals.css",
-    about: "Clickable phone preview of Flames Coach, the web app for fitness coaches that sits beside Flames Coaching, running on made-up sample clients in a phone frame. Invite clients, see who needs a check-in, follow their workouts, comment, build routines and assign them for certain days and weeks, and set daily calorie and macro targets. Black and white design with slate and sage accents. Also: personal trainer, client management." },
+    about: "Clickable phone preview of Flames Coach, the web app for fitness coaches that sits beside Flames Coaching in a phone frame. Starts blank, like a new account, and can be filled with made-up sample clients. Invite clients, see who needs a check-in, follow their workouts, comment, build routines and assign them for certain days and weeks, and set daily calorie and macro targets. Black and white design with slate and sage accents. Also: personal trainer, client management." },
 ];
 for (const { app, name, title, entry, dist, tsconfig, styles, about } of apps) {
 rmSync(at(dist), { recursive: true, force: true });
@@ -28,7 +28,7 @@ mkdirSync(at(dist));
 await build({
   entryPoints: [at(entry)], outfile: at(`${dist}/app.js`), bundle: true, minify: true, format: "iife", target: "es2022",
   jsx: "automatic", tsconfig: at(tsconfig),
-  define: { "process.env.NODE_ENV": '"production"', "process.env.PREVIEW_APP": JSON.stringify(app), "process.env.BARLOAD_URL": '"https://flamescoaching.vercel.app"' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.PREVIEW_APP": JSON.stringify(app), "process.env.PREVIEW_SAMPLES": JSON.stringify(process.env.PREVIEW_SAMPLES ?? ""), "process.env.BARLOAD_URL": '"https://flamescoaching.vercel.app"' },
   plugins: [{
     name: "preview",
     setup(b) {

@@ -67,7 +67,7 @@ The app name is set in `src/lib/brand.ts`.
 
 ## Preview without a database
 
-`npm run preview` builds `preview/dist` and `preview/dist-coach`, browser-only copies of the real pages of each app, running on sample data.
+`npm run preview` builds `preview/dist` and `preview/dist-coach`, browser-only copies of the real pages of each app, kept in the browser. They start blank, like a new account; **Fill with samples** adds made-up data. Set `PREVIEW_SAMPLES=1` to build them already filled, for tests.
 Only the database, sign-in and routing are replaced, by the files in `preview/shims`.
 
 ## Food data

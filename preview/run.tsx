@@ -2,7 +2,7 @@
 import { Fragment, startTransition, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Missing, Redirect, current, currentTick, go, home, subscribe } from "./shims/navigation";
-import { persist, reset, state } from "./shims/store";
+import { persist, reset, state, showSamples } from "./shims/store";
 import { searchExercises, summarize } from "@/lib/exercises";
 import { searchFoods } from "@/lib/foods";
 
@@ -32,8 +32,8 @@ export function run(routes: Routes, NotFound: Page) {
       console.error(e);
       return (
         <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6 text-center">
-          <h1>This screen didn&apos;t load</h1><p className="text-muted">Resetting the sample data usually fixes it.</p>
-          <button className="btn-primary" onClick={() => { reset(); go(home); }}>Reset sample data</button>
+          <h1>This screen didn&apos;t load</h1><p className="text-muted">Starting again usually fixes it. It clears what you added in this preview.</p>
+          <button className="btn-primary" onClick={() => { reset(); go("/"); }}>Start again</button>
         </div>
       );
     }
@@ -52,7 +52,8 @@ export function run(routes: Routes, NotFound: Page) {
 
   // The frame around the preview (shell.html) sends these.
   addEventListener("message", ({ data }) => {
-    if (data?.view === "reset") { reset(); go(home); }
+    if (data?.view === "reset") { reset(); go(state.signedIn ? home : "/"); }
+    else if (data?.view === "samples") { showSamples(); go(home); }
     else if (data?.view) { state.signedIn = data.view === "app"; persist(); go(state.signedIn ? home : "/"); }
   });
   // A page that embeds this may not allow forms, and then the browser drops the tap without a word. So submit them here.
@@ -62,5 +63,6 @@ export function run(routes: Routes, NotFound: Page) {
     e.preventDefault();
     if (form.noValidate || form.reportValidity()) form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter: button }));
   });
+  if (!state.signedIn && current() === home) go("/");
   createRoot(document.getElementById("root")!).render(<Preview />);
 }
