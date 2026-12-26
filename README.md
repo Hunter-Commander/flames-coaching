@@ -13,6 +13,10 @@ A workout app: follow a multi-week program or your own routines, log sets and me
 If you serve the app from more than one domain, list the extra ones in `APP_HOSTS` (comma separated).
 Preview deployments use the same database as production unless you turn on Neon's preview branching.
 
+### Without GitHub
+
+`node scripts/pack.mjs <empty folder>` makes one self-contained folder per app. Zip each one and drop it on [vercel.com/drop](https://vercel.com/drop). Add the storage and environment variables as described here, then deploy again. The coach folder needs no Root Directory setting.
+
 ### The coach app
 
 It is a second Vercel project made from the same repository. Deploy Barload first, since that one sets up the database.
