@@ -1,3 +1,4 @@
+import { groupsOf } from "./groups";
 import type { Item } from "./programs";
 import "server-only";
 import licensed from "../../movekit/catalog.json";
@@ -30,6 +31,9 @@ export const getExercise = (slug: string) => bySlug.get(slug);
 export const summarize = ({ slug, name, muscles, equipment, poster }: Exercise): ExerciseSummary =>
   ({ slug, name, muscles, equipment, poster });
 /** Never fails, so old logs still render if an exercise is ever removed from the data. */
+/** Names in a line, with the ones done back to back joined by a plus. */
+export const exerciseNames = (items: { slug: string; linked?: boolean }[]) => groupsOf(items).map((g) => g.map((e) => summaryOf(e.slug).name).join(" + ")).join(", ");
+
 export const summaryOf = (slug: string): ExerciseSummary => {
   const e = getExercise(slug);
   return e ? summarize(e) : { slug, name: slug.replaceAll("-", " "), muscles: [], equipment: [] };

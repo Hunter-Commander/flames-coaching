@@ -5,11 +5,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { savePlan, setExerciseUnit } from "@/lib/actions";
 import { dropDraft, readDraft, writeDraft } from "@/lib/draft";
 import type { ExerciseSummary } from "@/lib/exercises";
+import { groupName, groupsOf, moveGroup, moveOne, release, ungroup, without } from "@/lib/groups";
 import type { PlanSet } from "@/lib/plan-sets";
-import type { Schedule } from "@/lib/schedule";
+import { plural, type Schedule } from "@/lib/schedule";
 import type { SetKind } from "@/lib/schema";
 import { fromKg, toKg, type Unit, type Units } from "@/lib/units";
 import { ExercisePicker } from "./exercise-picker";
+import { GroupSheet } from "./group-sheet";
 import { Icon } from "./icon";
 import { readSchedule, ScheduleFields, scheduleText, WEEKS_ERROR } from "./schedule-fields";
 import { NumberPad, PadSpace, usePad } from "./number-pad";
@@ -23,7 +25,21 @@ type Row = { key: string; kind: SetKind; weight: string; kg: number | null; reps
 const limits = { weight: [0, 1500], reps: [1, 100], rest: [0, 900] } as const;
 const number = (text: string) => Number(text.replace(",", "."));
 const typed = (weight: string, unit: Unit) => ({ weight, kg: weight === "" ? null : toKg(number(weight), unit) });
-type Item = { key: string; exercise: ExerciseSummary; rows: Row[] };
+type Item = { key: string; exercise: ExerciseSummary; rows: Row[]; linked: boolean };
+const newRows = (): Row[] => [0, 1, 2].map(() => ({ key: crypto.randomUUID(), kind: "work", weight: "", kg: null, reps: "10", rest: "90" }));
+/** The rest after each round of a group, set by set. */
+const roundRest = (group: Item[], i: number) => String(Math.max(...group.map((e) => number((e.rows[i] ?? e.rows[e.rows.length - 1]).rest) || 0)));
+/** Gives every exercise in a group the same rounds, and moves the rest to the last one. */
+const even = (group: Item[], restFrom = group): Item[] => {
+  if (group.length < 2) return group;
+  const n = Math.max(...group.map((e) => e.rows.length));
+  return group.map((e, at) => ({ ...e, rows: Array.from({ length: n }, (_, i) => ({ ...(e.rows[i] ?? { ...e.rows[e.rows.length - 1], key: crypto.randomUUID() }), rest: at < group.length - 1 ? "0" : roundRest(restFrom, i) })) }));
+};
+/** After exercises move in or out of groups: tidies each group, and gives back their rest to the ones now on their own. */
+const settle = (before: Item[], after: Item[]) => ungroup(groupsOf(after).map((g) => {
+  const was = groupsOf(before).find((x) => x.length > 1 && x.some((e) => g.some((now) => now.key === e.key)));
+  return !was || g.length > 1 ? even(g, was) : [{ ...g[0], rows: g[0].rows.map((r, i) => ({ ...r, rest: roundRest(was, i) })) }];
+}));
 const grid = "grid items-center gap-1.5 sm:gap-3";
 const wide = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm:grid-cols-[3rem_7rem_7rem_7rem_2.75rem]`;
 const slim = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm:grid-cols-[3rem_7rem_7rem_2.75rem]`;
@@ -31,19 +47,21 @@ const cell = "h-11 w-full min-w-0 rounded-lg bg-raised text-center font-semibold
 
 /** With `forClients`, a coach's routine: sets, reps and rest only. Clients pick their own weights, and the coach plans days when sending it. */
 export function PlanEditor({ id, name: initialName, items: initial, unit: mainUnit, units: initialUnits = {}, schedule = null, today, coach, forClients = false, owner }: {
-  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[] }[]; unit: Unit; units?: Units; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean; owner: string;
+  id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[]; linked?: boolean }[]; unit: Unit; units?: Units; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean; owner: string;
 }) {
   const [name, setName] = useState(initialName);
   const [units, setUnits] = useState(initialUnits);
   const unitOf = (i: { exercise: ExerciseSummary }) => units[i.exercise.slug] ?? mainUnit;
-  const [items, setItems] = useState<Item[]>(() => initial.map((item, i) => ({ key: String(i), exercise: item.exercise, rows: item.sets.map((s, j) => ({
+  const [items, setItems] = useState<Item[]>(() => initial.map((item, i) => ({ key: String(i), exercise: item.exercise, linked: !!item.linked, rows: item.sets.map((s, j) => ({
     key: `${i}-${j}`, kind: s.kind, kg: s.weight, weight: s.weight === null ? "" : String(fromKg(s.weight, unitOf(item))), reps: String(s.reps), rest: String(s.restSeconds),
   })) })));
   const [when, setWhen] = useState(() => scheduleText(schedule, today));
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   // Open sheet: an exercise's menu, or with `row`, that set's type.
-  const [menu, setMenu] = useState<{ item: string; row?: string } | null>(null);
+  const [menu, setMenu] = useState<{ item: string; row?: string; group?: boolean } | null>(null);
+  // Picking exercises for a group: the ones ticked to begin with.
+  const [grouping, setGrouping] = useState<{ start: string[]; editing: boolean } | null>(null);
 
   // Kept on the device until it's saved or cancelled. Dropped if the routine itself has changed in the meantime.
   const draft = `plan-${forClients ? "coach-" : ""}${id ?? `new-${owner}`}`;
@@ -83,15 +101,27 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
     setItems((all) => all.map((i) => (i.exercise.slug !== slug ? i : { ...i, rows: i.rows.map((r) => (r.kg === null || Number.isNaN(r.kg) ? r : { ...r, weight: String(fromKg(r.kg, unit)) })) })));
     setExerciseUnit(slug, unit).catch(() => setError("The unit wasn't saved for next time. Your weights are fine."));
   };
-  const move = (from: number, by: number) => {
-    setItems((all) => {
-      const next = [...all];
-      next.splice(from + by, 0, ...next.splice(from, 1));
-      return next;
-    });
-    setMenu(null);
+  const blocks = groupsOf(items);
+  const arrange = (next: Item[] | null) => { if (next) setItems(settle(items, next)); setMenu(null); };
+  /** A round is one set of every exercise in the group. */
+  const addRound = (group: Item[]) => setItems((all) => all.map((i) => (group.some((e) => e.key === i.key) ? { ...i, rows: [...i.rows, { ...i.rows[i.rows.length - 1], key: crypto.randomUUID() }] } : i)));
+  const removeRow = (item: Item, n: number) => {
+    const group = blocks.find((g) => g.includes(item))!;
+    setItems((all) => all.map((i) => (group.some((e) => e.key === i.key) ? { ...i, rows: i.rows.filter((_, x) => x !== n || i.rows.length === 1) } : i)));
   };
-  const at = items.findIndex((i) => i.key === menu?.item), picked = items[at], pickedRow = picked?.rows.find((r) => r.key === menu?.row);
+  /** Pulls the picked exercises together where the first of them stands. */
+  const makeGroup = (chosen: { key: string; exercise: ExerciseSummary }[]) => {
+    const members = chosen.map((c) => items.find((i) => i.key === c.key) ?? { ...c, rows: newRows(), linked: false });
+    const rest = blocks.flatMap((g) => {
+      const left = g.filter((i) => !members.includes(i)), here = g.includes(members[0]);
+      // Someone taken out of a group stands on their own after it.
+      const alone = left.length < g.length ? left.map((i) => [i]) : [left];
+      return (here ? [members, ...alone] : alone).filter((x) => x.length);
+    });
+    setItems(settle(items, ungroup(rest.includes(members) ? rest : [...rest, members])));
+    setGrouping(null);
+  };
+  const picked = items.find((i) => i.key === menu?.item), pickedGroup = blocks.find((g) => picked && g.includes(picked)) ?? [], pickedRow = picked?.rows.find((r) => r.key === menu?.row);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -106,13 +136,46 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
     start(async () => {
       sent.current = true;
       const result = await savePlan(id, {
-        name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, sets: i.rows.map((r) => ({
+        name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, linked: i.linked, sets: i.rows.map((r) => ({
           kind: r.kind, weight: r.kg, reps: +r.reps, restSeconds: +r.rest,
         })) })),
       }).catch((e) => { unstable_rethrow(e); return { ok: false as const, error: "Couldn't save. Check your connection. Your routine is kept on this device." }; });
       if (result && !result.ok) { sent.current = false; setError(result.error); }
     });
   }
+
+  const card = (item: Item, group: Item[]) => {
+    const unit = unitOf(item), grouped = group.length > 1, resting = !grouped || item === group[group.length - 1];
+    let work = 0;
+    return (
+      <li key={item.key} aria-label={item.exercise.name} className={`flex flex-col gap-3 p-edge ${grouped ? "" : "panel"}`}>
+        <div className="-mr-2 flex items-center gap-3"><Thumb exercise={item.exercise} /><p className="min-w-0 flex-1 font-medium">{item.exercise.name}</p>
+          <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${item.exercise.name}`} onClick={() => setMenu({ item: item.key })}><Icon name="more" weight={2.6} /></button></div>
+        <div className={`${cols} text-center text-sm text-muted`}><span aria-hidden>Set</span>{!forClients && <UnitToggle type="button" unit={unit} exercise={item.exercise.name} onClick={() => switchUnit(item, otherUnit(unit))} />}<span aria-hidden>Reps</span><span aria-hidden className="whitespace-nowrap">Rest (s)</span><span /></div>
+        <ol className="-mt-1 flex flex-col gap-1.5">
+          {item.rows.map((r, i) => {
+            const n = r.kind === "warmup" && !forClients ? 0 : ++work, set = `Set ${i + 1}`;
+            const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
+              <input className={cell} {...bind(`${r.key}:${field}`)} aria-label={`${set} ${label}`} value={r[field]} onChange={(e) => patchRow(item.key, r.key, field === "weight" ? typed(e.target.value.replace(/[^\d.,]/g, ""), unit) : { [field]: e.target.value.replace(/\D/g, "") })} {...more} />
+            );
+            return (
+              <li key={r.key} className={cols}>
+                {forClients ? <span className="text-center font-semibold text-muted">{n}</span> : <button type="button" className={`grid h-11 place-items-center rounded-lg bg-raised font-semibold hover:brightness-125 ${kinds[r.kind].className}`} aria-label={`${set}, ${kinds[r.kind].name}. Change type`} onClick={() => setMenu({ item: item.key, row: r.key })}>{kinds[r.kind].letter || n}</button>}
+                {!forClients && input("weight", `weight in ${unit}`, { maxLength: 7, placeholder: "-" })}
+                {input("reps", "reps", { maxLength: 3, required: true })}
+                {resting ? input("rest", "rest in seconds", { maxLength: 3, required: true }) : <span className="text-center text-sm text-muted">No rest</span>}
+                <button type="button" className="grid h-11 place-items-center rounded-lg text-muted hover:text-ink disabled:opacity-30" disabled={item.rows.length === 1} aria-label={grouped ? `Remove round ${i + 1}` : `Remove set ${i + 1}`} onClick={() => removeRow(item, i)}><Icon name="close" className="size-5" /></button>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {!grouped && <button type="button" className="btn-quiet !min-h-11 flex-1 whitespace-nowrap !px-3 sm:flex-none" disabled={item.rows.length >= 20} onClick={() => patchRows(item.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID() }])}><Icon name="plus" className="size-5" />Add set</button>}
+          {item.rows.some((r) => !alike(r, item.rows[0])) && <button type="button" className="btn-text !min-h-11 whitespace-nowrap !px-3" onClick={() => patchRows(item.key, (rows) => rows.map((r) => copy(rows[0], r)))}>Make all like set 1</button>}
+        </div>
+      </li>
+    );
+  };
 
   return (
     <>
@@ -130,44 +193,26 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
         <>
           <p className="text-sm text-muted">{forClients ? "Clients fill in their own weights when they train." : "Leave the weight empty to start from what you lifted last time. Tap a set's number to make it a warm-up, drop set or set to failure."}</p>
           <ol className="flex flex-col gap-3">
-            {items.map((item) => {
-              const unit = unitOf(item);
-              let work = 0;
-              return (
-                <li key={item.key} aria-label={item.exercise.name} className="panel flex flex-col gap-3 p-edge">
-                  <div className="-mr-2 flex items-center gap-3"><Thumb exercise={item.exercise} /><p className="min-w-0 flex-1 font-medium">{item.exercise.name}</p>
-                    <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${item.exercise.name}`} onClick={() => setMenu({ item: item.key })}><Icon name="more" weight={2.6} /></button></div>
-                  <div className={`${cols} text-center text-sm text-muted`}><span aria-hidden>Set</span>{!forClients && <UnitToggle type="button" unit={unit} exercise={item.exercise.name} onClick={() => switchUnit(item, otherUnit(unit))} />}<span aria-hidden>Reps</span><span aria-hidden className="whitespace-nowrap">Rest (s)</span><span /></div>
-                  <ol className="-mt-1 flex flex-col gap-1.5">
-                    {item.rows.map((r, i) => {
-                      const n = r.kind === "warmup" && !forClients ? 0 : ++work, set = `Set ${i + 1}`;
-                      const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
-                        <input className={cell} {...bind(`${r.key}:${field}`)} aria-label={`${set} ${label}`} value={r[field]} onChange={(e) => patchRow(item.key, r.key, field === "weight" ? typed(e.target.value.replace(/[^\d.,]/g, ""), unit) : { [field]: e.target.value.replace(/\D/g, "") })} {...more} />
-                      );
-                      return (
-                        <li key={r.key} className={cols}>
-                          {forClients ? <span className="text-center font-semibold text-muted">{n}</span> : <button type="button" className={`grid h-11 place-items-center rounded-lg bg-raised font-semibold hover:brightness-125 ${kinds[r.kind].className}`} aria-label={`${set}, ${kinds[r.kind].name}. Change type`} onClick={() => setMenu({ item: item.key, row: r.key })}>{kinds[r.kind].letter || n}</button>}
-                          {!forClients && input("weight", `weight in ${unit}`, { maxLength: 7, placeholder: "-" })}
-                          {input("reps", "reps", { maxLength: 3, required: true })}
-                          {input("rest", "rest in seconds", { maxLength: 3, required: true })}
-                          <button type="button" className="grid h-11 place-items-center rounded-lg text-muted hover:text-ink disabled:opacity-30" disabled={item.rows.length === 1} aria-label={`Remove set ${i + 1}`} onClick={() => patchRows(item.key, (rows) => rows.filter((x) => x.key !== r.key))}><Icon name="close" className="size-5" /></button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn-quiet !min-h-11 flex-1 whitespace-nowrap !px-3 sm:flex-none" disabled={item.rows.length >= 20} onClick={() => patchRows(item.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID() }])}><Icon name="plus" className="size-5" />Add set</button>
-                    {item.rows.some((r) => !alike(r, item.rows[0])) && <button type="button" className="btn-text !min-h-11 whitespace-nowrap !px-3" onClick={() => patchRows(item.key, (rows) => rows.map((r) => copy(rows[0], r)))}>Make all like set 1</button>}
-                  </div>
-                </li>
-              );
-            })}
+            {blocks.map((group) => (group.length === 1 ? card(group[0], group) : (
+              <li key={group[0].key} aria-label={groupName(group.length)} className="panel overflow-hidden">
+                <div className="flex items-center gap-3 bg-raised py-2 pl-edge pr-2">
+                  <Icon name="link" className="size-5 shrink-0" />
+                  <div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{groupName(group.length)}</p><p className="text-sm text-muted">{plural(group[0].rows.length, "round")}, rest after each one</p></div>
+                  <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink" aria-label={`Options for ${groupName(group.length).toLowerCase()} with ${group[0].exercise.name}`} onClick={() => setMenu({ item: group[0].key, group: true })}><Icon name="more" weight={2.6} /></button>
+                </div>
+                <ol className="divide-y divide-line">{group.map((item) => card(item, group))}</ol>
+                <div className="border-t border-line p-edge pt-3"><button type="button" className="btn-quiet !min-h-11 w-full sm:w-auto" disabled={group.some((i) => i.rows.length >= 20)} onClick={() => addRound(group)}><Icon name="plus" className="size-5" />Add round</button></div>
+              </li>
+            )))}
           </ol>
         </>
       )}
+      <div className="flex flex-col gap-2 sm:flex-row">
       <ExercisePicker onPick={(exercise) => setItems((all) => [...all, {
-        key: crypto.randomUUID(), exercise, rows: [0, 1, 2].map(() => ({ key: crypto.randomUUID(), kind: "work", weight: "", kg: null, reps: "10", rest: "90" })),
+        key: crypto.randomUUID(), exercise, rows: newRows(), linked: false,
       }])} />
+        {forClients && <button type="button" className="btn-quiet w-full sm:w-auto" onClick={() => setGrouping({ start: [], editing: false })}><Icon name="link" className="size-5" />Superset or giant set</button>}
+      </div>
       {forClients ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
@@ -185,13 +230,26 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
         </div>
       </>
     )}
-    {picked && !menu?.row && (
-      <Sheet title={picked.exercise.name} onClose={() => setMenu(null)}>
-        {at > 0 && <button className="sheet-item" onClick={() => move(at, -1)}><Icon name="up" />Move up</button>}
-        {at < items.length - 1 && <button className="sheet-item" onClick={() => move(at, 1)}><Icon name="down" />Move down</button>}
-        <button className="sheet-item text-danger" onClick={() => { setItems((all) => all.filter((x) => x.key !== picked.key)); setMenu(null); }}><Icon name="trash" />Remove exercise</button>
+    {picked && menu?.group && (
+      <Sheet title={groupName(pickedGroup.length)} onClose={() => setMenu(null)}>
+        {forClients && <button className="sheet-item" onClick={() => { setGrouping({ start: pickedGroup.map((e) => e.key), editing: true }); setMenu(null); }}><Icon name="edit" />Add or change exercises</button>}
+        {moveGroup(items, picked, -1) && <button className="sheet-item" onClick={() => arrange(moveGroup(items, picked, -1))}><Icon name="up" />Move up</button>}
+        {moveGroup(items, picked, 1) && <button className="sheet-item" onClick={() => arrange(moveGroup(items, picked, 1))}><Icon name="down" />Move down</button>}
+        <button className="sheet-item" onClick={() => arrange(items.map((i) => (pickedGroup.includes(i) ? { ...i, linked: false } : i)))}><Icon name="close" />Split into single exercises</button>
+        <button className="sheet-item text-danger" onClick={() => arrange(without(items, (i) => pickedGroup.includes(i)))}><Icon name="trash" />Remove all {pickedGroup.length} exercises</button>
       </Sheet>
     )}
+    {picked && !menu?.row && !menu?.group && (
+      <Sheet title={picked.exercise.name} onClose={() => setMenu(null)}>
+        {forClients && pickedGroup.length === 1 && <button className="sheet-item" onClick={() => { setGrouping({ start: [picked.key], editing: false }); setMenu(null); }}><Icon name="link" />Superset with another exercise</button>}
+        {moveOne(items, picked, -1) && <button className="sheet-item" onClick={() => arrange(moveOne(items, picked, -1))}><Icon name="up" />Move up</button>}
+        {moveOne(items, picked, 1) && <button className="sheet-item" onClick={() => arrange(moveOne(items, picked, 1))}><Icon name="down" />Move down</button>}
+        {pickedGroup.length > 1 && <button className="sheet-item" onClick={() => arrange(release(items, picked))}><Icon name="close" />Take out of the {groupName(pickedGroup.length).toLowerCase()}</button>}
+        <button className="sheet-item text-danger" onClick={() => arrange(without(items, (i) => i === picked))}><Icon name="trash" />Remove exercise</button>
+      </Sheet>
+    )}
+    {grouping && <GroupSheet editing={grouping.editing} start={grouping.start} onClose={() => setGrouping(null)} onDone={makeGroup}
+      choices={blocks.filter((g) => g.length === 1 || (grouping.editing && g.some((i) => grouping.start.includes(i.key)))).flat()} />}
     {picked && pickedRow && <Sheet title="Set type" onClose={() => setMenu(null)}><SetKinds value={pickedRow.kind} onPick={(kind) => { patchRow(picked.key, pickedRow.key, { kind }); setMenu(null); }} /></Sheet>}
     </>
   );

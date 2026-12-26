@@ -3,7 +3,7 @@ import { Icon } from "@/components/icon";
 import { Submit } from "@/components/submit";
 import { addTemplate } from "@/lib/actions";
 import { getCopies, requireCoach } from "~/lib/queries";
-import { summaryOf } from "@/lib/exercises";
+import { exerciseNames, summaryOf } from "@/lib/exercises";
 import { getPlans } from "@/lib/queries";
 import { plural } from "@/lib/schedule";
 import { planMinutes } from "@/lib/stats";
@@ -27,7 +27,7 @@ export default async function CoachRoutines() {
                   <div className="min-w-0"><h2 className="break-words text-lg">{p.name}</h2><p className="mt-0.5 text-sm text-muted">{plural(p.exercises.length, "exercise")}, {planMinutes(p.exercises)} min. {n ? `Sent to ${plural(n, "client")}` : "Not sent yet"}</p></div>
                   <Link href={`/plans/${p.id}`} aria-label={`Edit ${p.name}`} className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"><Icon name="edit" className="size-5" /></Link>
                 </div>
-                <p className="line-clamp-2 flex-1 text-sm text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
+                <p className="line-clamp-2 flex-1 text-sm text-muted">{exerciseNames(p.exercises)}</p>
                 <Link href={`/assign?routine=${p.id}`} className="btn-quiet !min-h-11">Assign to clients</Link>
               </li>
             );

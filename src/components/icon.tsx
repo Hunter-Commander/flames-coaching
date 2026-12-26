@@ -65,6 +65,7 @@ const icons = {
   ),
   swap: <><path className="i-left" d="M8 3 4 7l4 4M4 7h16" /><path className="i-right" d="m16 21 4-4-4-4M20 17H4" /></>,
   minus: draw("M5 12h14"),
+  link: <path className="i-half" d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8" />,
   hide: draw("m6 9 6 6 6-6"),
   erase: <><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z" />{draw("m12 9 6 6")}{draw("m18 9-6 6", 2)}</>,
   more: <>{[5, 12, 19].map((y, i) => <circle key={y} className={`i-blink i-n${i}`} cx="12" cy={y} r="1" fill="currentColor" />)}</>,

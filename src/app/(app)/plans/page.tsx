@@ -6,7 +6,7 @@ import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getMyCoach } from "@/lib/coach-queries";
-import { summaryOf } from "@/lib/exercises";
+import { exerciseNames } from "@/lib/exercises";
 import { dayKey, formatDate, getActiveWorkout, getPlans, getPlanDates, getPlanTimes, getTimeZone } from "@/lib/queries";
 import { plural, scheduleOf } from "@/lib/schedule";
 import { planMinutes } from "@/lib/stats";
@@ -39,7 +39,7 @@ export default async function Builder() {
                 </div>
                 {mine && p.coachNote && <p className="whitespace-pre-line break-words border-l-2 border-muted pl-3 text-muted">{p.coachNote}</p>}
                 <div className="flex-1">{schedule ? <ScheduleLine schedule={schedule} trained={(times[p.id] ?? []).map((t) => dayKey(t, tz))} today={today} />
-                  : <p className="line-clamp-2 text-sm text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>}
+                  : <p className="line-clamp-2 text-sm text-muted">{exerciseNames(p.exercises)}</p>}
                   <p className="mt-1 text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p></div>
                 {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-quiet !min-h-11 w-full whitespace-nowrap !px-4"><Icon name="play" className="size-4 text-link" />Start routine</Submit></form>}
               </li>

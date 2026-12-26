@@ -6,9 +6,9 @@ import { getUsdaFood } from "@/lib/foods";
 import { weekdayOf } from "@/lib/schedule";
 import { addDays, weekStart } from "@/lib/stats";
 import { templates } from "@/lib/templates";
-export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number; setList?: PlanSet[] | null };
+export type Item = { id: string; slug: string; sets: number; reps: number; restSeconds: number; setList?: PlanSet[] | null; linked?: boolean };
 export type Plan = { id: string; name: string; exercises: Item[]; coachId?: string | null; coachNote?: string | null; sourceId?: string | null; sentAt?: Date | null; days?: number[] | null; weeks?: number | null; startsOn?: string | null };
-export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; kind: "work" | "warmup" | "drop" | "failure" };
+export type WSet = { id: string; slug: string; exercisePosition: number; position: number; weight: number; reps: number; restSeconds: number; done: boolean; linked?: boolean; kind: "work" | "warmup" | "drop" | "failure" };
 export type Workout = { id: string; planId?: string; runId?: string; programWeek?: number; programDay?: number; name: string; startedAt: Date; finishedAt: Date | null; hidden?: boolean; sets: WSet[] };
 export type SampleClient = { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean; workouts: Workout[]; plans: Plan[]; weights: { id: string; day: string; weight: number }[]; food: { day: string; kcal: number; protein: number }[]; target: Target | null };
 export type Social = { code: string; coaching: boolean; seenAt: Date; clientsSeenAt: Date; coach: { id: string; name: string; since: Date; shareFood: boolean; shareWeight: boolean } | null; clients: SampleClient[]; likes: { workoutId: string; userId: string; createdAt: Date }[]; comments: { id: string; workoutId: string; userId: string; text: string; createdAt: Date }[] };
@@ -28,7 +28,7 @@ const FOODS = {
   salmon: named("Salmon, cooked"), potato: named("Potato, boiled"), broccoli: named("Broccoli, cooked"), yogurt: named("Greek yogurt, plain, nonfat"), almonds: named("Almonds"),
 };
 const COACH = process.env.PREVIEW_APP === "coach";
-const KEY = `barload-preview-${process.env.PREVIEW_APP}-12`;
+const KEY = `barload-preview-${process.env.PREVIEW_APP}-13`;
 
 function seed(): State {
   const plans = [planFrom(templates[0]), planFrom(templates[1])];
@@ -88,6 +88,8 @@ function seed(): State {
     sets: items.flatMap(([slug, sets, reps, weight], exercisePosition) => Array.from({ length: sets }, (_, position) => ({ id: uid(), slug, exercisePosition, position, reps, weight, restSeconds: 120, done: true, kind: "work" as const }))),
   });
   const base = planFrom(templates[2]);
+  // The last two as a superset: the rest comes after the second one.
+  base.exercises.at(-1)!.linked = true; base.exercises.at(-2)!.restSeconds = 0;
   plans.unshift({ ...base, name: "Pull-up builder", coachId: "maya", coachNote: "Slow on the way down, about three seconds. Stop two reps before failure.", sourceId: "maya-1", sentAt: hours(4), days: [weekdayOf(day0), weekdayOf(addDays(day0, 3))].sort(), weeks: 6, startsOn: day0 });
   const monday = weekStart(day0);
   // On days the coach left free, so no day has two workouts.

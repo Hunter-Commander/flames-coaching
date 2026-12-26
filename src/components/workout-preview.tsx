@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { mainMuscles, setsByMuscle, summaryOf } from "@/lib/exercises";
+import { groupName, groupsOf } from "@/lib/groups";
 import { setsOf } from "@/lib/plan-sets";
 import type { Item } from "@/lib/programs";
+import { plural } from "@/lib/schedule";
 import { toLevels } from "@/lib/stats";
 import { formatWeight, type Unit, type Units } from "@/lib/units";
 import { BodyMap } from "./body-map";
 import { SetTag } from "./set-tag";
+import { Icon } from "./icon";
 import { Facts } from "./split-card";
 import { Thumb } from "./thumb";
 
@@ -42,6 +45,12 @@ function Sets({ item, unit }: { item: Item; unit: Unit }) {
   );
 }
 
+/** What a superset or giant set says above its exercises. */
+function GroupHead({ group }: { group: Items }) {
+  const rounds = Math.max(...group.map((e) => e.sets)), pause = Math.max(...group.flatMap((e) => setsOf(e).map((s) => s.restSeconds)));
+  return <div className="flex items-center gap-3 bg-raised px-edge py-2.5"><Icon name="link" className="size-5 shrink-0" /><p className="leading-snug"><span className="block font-semibold">{groupName(group.length)}</span><span className="text-sm text-muted">{plural(rounds, "round")}, back to back. {pause ? `Rest ${rest(pause)} after each round` : "No rest"}</span></p></div>;
+}
+
 /** Everything in a workout before you start it. */
 export function WorkoutPreview({ items, unit, units }: { items: Items; unit: Unit; units: Units }) {
   const sets = setsByMuscle(items), muscles = mainMuscles(items), most = Math.max(...muscles.map((m) => sets[m]));
@@ -50,11 +59,11 @@ export function WorkoutPreview({ items, unit, units }: { items: Items; unit: Uni
       <section className="flex flex-col gap-3">
         <h2>Exercises</h2>
         <ol className="panel divide-y divide-line overflow-hidden">
-          {items.map((e, i) => (
+          {groupsOf(items).map((group, g) => <li key={g}>{group.length > 1 && <GroupHead group={group} />}<ol className="divide-y divide-line">{group.map((e, i) => (
             <li key={i}><Link href={`/exercises/${e.slug}`} className="flex items-center gap-3 px-edge py-4 transition hover:bg-raised">
-              <Thumb exercise={summaryOf(e.slug)} /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="text-sm text-muted">{e.setList ? `${e.sets} ${e.sets === 1 ? "set" : "sets"}` : e.restSeconds ? `Rest ${rest(e.restSeconds)}` : "No rest"}</span></span>
+              <Thumb exercise={summaryOf(e.slug)} /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{summaryOf(e.slug).name}</span><span className="text-sm text-muted">{e.setList ? plural(e.sets, "set") : group.length > 1 ? (i < group.length - 1 ? "Then straight on" : "Then rest") : e.restSeconds ? `Rest ${rest(e.restSeconds)}` : "No rest"}</span></span>
               {!e.setList && <span className="figure text-2xl">{e.sets} × {e.reps}</span>}</Link>{e.setList && <Sets item={e} unit={units[e.slug] ?? unit} />}</li>
-          ))}
+          ))}</ol></li>)}
         </ol>
       </section>
       <section className="flex flex-col gap-3">

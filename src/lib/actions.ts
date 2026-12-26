@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "./auth";
 import { db } from "./db";
 import { getExercise } from "./exercises";
+import { keepSets } from "./groups";
 import { getProgram, itemsFor, progressOf, type Item } from "./programs";
 import { startingSets, toColumns } from "./plan-sets";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
@@ -22,14 +23,14 @@ const kind = z.enum(["work", "warmup", "drop", "failure"]);
 const planInput = z.object({
   name: z.string().trim().min(1).max(80),
   items: z.array(z.object({
-    slug, sets: z.array(z.object({ kind, weight: z.number().min(0).max(1500).nullable(), reps: int(1, 100), restSeconds: int(0, 900) })).min(1).max(20),
-  }).transform((i) => ({ slug: i.slug, ...toColumns(i.sets) }))).min(1).max(30),
+    slug, linked: z.boolean().default(false), sets: z.array(z.object({ kind, weight: z.number().min(0).max(1500).nullable(), reps: int(1, 100), restSeconds: int(0, 900) })).min(1).max(20),
+  }).transform((i) => ({ slug: i.slug, linked: i.linked, ...toColumns(i.sets) }))).min(1).max(30).transform((all) => all.map((i, n) => ({ ...i, linked: n > 0 && i.linked }))),
   schedule: scheduleInput,
 });
 const setsInput = z.array(z.object({
   slug, exercisePosition: int(0, 100), position: int(0, 100), weight: z.number().min(0).max(1500),
   reps: int(0, 1000), restSeconds: int(0, 900), done: z.boolean(),
-  kind,
+  kind, linked: z.boolean().default(false),
 })).max(500);
 
 export type PlanInput = z.input<typeof planInput>;
@@ -72,7 +73,7 @@ export async function addTemplate(templateId: string) {
   const t = templates.find((x) => x.id === templateId);
   if (!t) return;
   await insertPlan(user.id, {
-    name: t.name, schedule: null, items: t.items.map(([slug, sets, reps, restSeconds]) => ({ slug, sets, reps, restSeconds, setList: null })),
+    name: t.name, schedule: null, items: t.items.map(([slug, sets, reps, restSeconds]) => ({ slug, sets, reps, restSeconds, setList: null, linked: false })),
   });
   revalidatePath("/", "layout");
 }
@@ -93,7 +94,7 @@ async function createWorkout(userId: string, items: Item[], values: Omit<typeof 
   const id = await db.transaction(async (tx) => {
     const [row] = await tx.insert(workout).values({ ...values, userId }).onConflictDoNothing().returning({ id: workout.id });
     if (!row) return null; // A second tap got here first.
-    const sets = items.flatMap((e, exercisePosition) => startingSets(e, last[e.slug]).map((s, position) => ({ ...s, workoutId: row.id, slug: e.slug, exercisePosition, position })));
+    const sets = items.flatMap((e, exercisePosition) => startingSets(e, last[e.slug]).map((s, position) => ({ ...s, workoutId: row.id, slug: e.slug, linked: e.linked, exercisePosition, position })));
     if (sets.length) await tx.insert(workoutSet).values(sets);
     return row.id;
   }) ?? (await getActiveWorkout(userId))?.id;
@@ -155,7 +156,7 @@ async function writeSets(id: string, input: SetInput[], finish: boolean): Promis
   const user = await requireUser();
   const parsed = setsInput.safeParse(input);
   if (!parsed.success || !z.uuid().safeParse(id).success) return fail("One of the numbers is out of range.");
-  const sets = finish ? parsed.data.filter((s) => s.done && s.reps > 0) : parsed.data;
+  const sets = finish ? keepSets(parsed.data, (s) => s.done && s.reps > 0) : parsed.data;
   if (finish && !sets.length) return fail("Tick off at least one set first, or discard the workout.");
   return db.transaction(async (tx) => {
     const [row] = await tx.select({ id: workout.id }).from(workout)

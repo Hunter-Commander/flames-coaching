@@ -21,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <>
       <div><Back href="/plans">Workout builder</Back><h1>Edit routine</h1></div>
       <PlanEditor owner={user.id} unit={user.unit} units={units} id={plan.id} name={plan.name} schedule={scheduleOf(plan)} today={dayKey(new Date(), tz)} coach={coach && plan.coachId === coach.id ? coach.name : undefined} items={plan.exercises.map((e) => ({
-        exercise: summaryOf(e.slug), sets: setsOf(e),
+        exercise: summaryOf(e.slug), sets: setsOf(e), linked: e.linked,
       }))} />
       <form action={deletePlan.bind(null, plan.id)}>
         <Submit className="btn-text !px-0 !text-danger" confirm={{ title: `Delete ${plan.name}?`, text: "Your past workouts stay in your history.", action: "Delete routine" }}>Delete routine</Submit>

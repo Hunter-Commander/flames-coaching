@@ -100,6 +100,8 @@ export const planExercise = pgTable("plan_exercise", {
   restSeconds: integer("rest_seconds").notNull(),
   /** Every set on its own, when they aren't all the same. The three columns above then describe the main ones. */
   setList: jsonb("set_list").$type<PlanSet[]>(),
+  /** Done back to back with the exercise before it, as in a superset. See groups.ts. */
+  linked: boolean("linked").notNull().default(false),
 }, (t) => [index().on(t.planId)]);
 
 /** A person following one of the programs in programs.ts. */
@@ -210,6 +212,8 @@ export const workoutSet = pgTable("workout_set", {
   restSeconds: integer("rest_seconds").notNull().default(90),
   kind: text("kind").$type<SetKind>().notNull().default("work"),
   done: boolean("done").notNull().default(false),
+  /** The whole exercise is done back to back with the one before it. The same on each of its sets. */
+  linked: boolean("linked").notNull().default(false),
 }, (t) => [index().on(t.workoutId), index().on(t.slug)]);
 
 /* ---------- Coaching ---------- */

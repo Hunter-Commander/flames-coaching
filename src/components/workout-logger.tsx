@@ -6,7 +6,9 @@ import { deleteWorkout, finishWorkout, lastSetsFor, saveNote, saveSets, setExerc
 import type { ExerciseSummary } from "@/lib/exercises";
 import { dropDraft, readDraft, writeDraft } from "@/lib/draft";
 import { cue } from "@/lib/feedback";
+import { groupName, groupsOf, inOrder, moveGroup, moveOne, release, roundsOf, ungroup, without } from "@/lib/groups";
 import { getRest, nameNext, setRest, watchRest } from "@/lib/rest";
+import { plural } from "@/lib/schedule";
 import { isRecord, suggestWeight, type Best } from "@/lib/stats";
 import type { SetKind } from "@/lib/schema";
 import { BAR, estimateMax, formatVolume, fromKg, toKg, type Unit, type Units } from "@/lib/units";
@@ -26,8 +28,8 @@ type LastSet = { weight: number; reps: number };
 // Weight and reps are kept as typed text, so half-finished input like "62." isn't mangled.
 // `kg` is the exact weight behind that text, so switching units back and forth never shifts it.
 type Row = { key: string; weight: string; kg: number; reps: string; restSeconds: number; done: boolean; kind: SetKind };
-type Entry = { key: string; exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; rows: Row[] };
-type Props = { id: string; name: string; startedAt: number; unit: Unit; units: Units; initial: { exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; sets: StoredSet[] }[] };
+type Entry = { key: string; exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; rows: Row[]; /** Back to back with the exercise before it. */ linked?: boolean };
+type Props = { id: string; name: string; startedAt: number; unit: Unit; units: Units; initial: { exercise: ExerciseSummary; last: LastSet[]; best?: Best; target?: number; note: string; sets: StoredSet[]; linked?: boolean }[] };
 
 const number = (text: string) => {
   const n = Number(text.replace(",", "."));
@@ -35,6 +37,14 @@ const number = (text: string) => {
 };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const ago = (ms: number) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))} s ago` : `${Math.floor(ms / 60000)} min ago`);
+/** The rest after one round of a superset, wherever in it the plan put it. */
+const restAfter = (group: Entry[], round: number) => Math.max(0, ...group.flatMap((e) => (roundsOf(e.rows)[round] ?? []).map((r) => r.restSeconds)));
+const restOf = (group: Entry[]) => Math.max(...group.flatMap((e) => e.rows.map((r) => r.restSeconds)));
+/** An exercise that leaves a superset takes the rest along, as it had none of its own. */
+const settle = (before: Entry[], after: Entry[]) => ungroup(groupsOf(after).map((g) => {
+  const was = g.length === 1 && g[0].rows.every((r) => !r.restSeconds) && groupsOf(before).find((x) => x.length > 1 && x.some((e) => e.key === g[0].key));
+  return was ? [{ ...g[0], rows: g[0].rows.map((r) => ({ ...r, restSeconds: restOf(was) })) }] : g;
+}));
 const usesBarbell = (e: ExerciseSummary) => e.equipment.includes("Barbell") && !/\bez\b|landmine/i.test(e.name);
 
 export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: initialUnits, initial }: Props) {
@@ -44,7 +54,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const weightIn = (kg: number, unit: Unit) => ({ kg, weight: kg ? String(fromKg(kg, unit)) : "" });
   const typed = (weight: string, unit: Unit) => ({ weight, kg: toKg(number(weight), unit) });
   const [entries, setEntries] = useState<Entry[]>(() => initial.map((g, i) => ({
-    key: String(i), exercise: g.exercise, last: g.last, best: g.best, target: g.target, note: g.note,
+    key: String(i), exercise: g.exercise, last: g.last, best: g.best, target: g.target, note: g.note, linked: g.linked,
     rows: g.sets.map((s, j) => ({
       key: `${i}-${j}`, ...weightIn(s.weight, unitOf(g)), reps: s.reps ? String(s.reps) : "", restSeconds: s.restSeconds, done: s.done, kind: s.kind,
     })),
@@ -56,7 +66,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const [now, setNow] = useState<number | null>(null);
 
   // Open sheet: one exercise's menu, its rest time, or one set's type.
-  const [menu, setMenu] = useState<{ type: "exercise" | "rest" | "set"; entry: string; row?: string } | null>(null);
+  const [menu, setMenu] = useState<{ type: "exercise" | "rest" | "set" | "group"; entry: string; row?: string } | null>(null);
   const [noting, setNoting] = useState<string | null>(null);
   const [record, setRecord] = useState<string | null>(null);
   const { pad, bind, close: closePad } = usePad();
@@ -70,7 +80,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
 
   const payload = useCallback((): SetInput[] => latest.current.flatMap((e, exercisePosition) => e.rows.map((r, position) => ({
     slug: e.exercise.slug, exercisePosition, position, weight: r.kg,
-    reps: Math.round(number(r.reps)), restSeconds: r.restSeconds, done: r.done, kind: r.kind,
+    reps: Math.round(number(r.reps)), restSeconds: r.restSeconds, done: r.done, kind: r.kind, linked: !!e.linked,
   }))), []);
 
   const save = useCallback(async () => {
@@ -96,7 +106,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     timer.current = setTimeout(save, delay);
   };
   const patchRows = (key: string, update: (rows: Row[]) => Row[], delay?: number) =>
-    change((all) => all.map((e) => (e.key === key ? { ...e, rows: update(e.rows) } : e)).filter((e) => e.rows.length), delay);
+    change((all) => { const next = all.map((e) => (e.key === key ? { ...e, rows: update(e.rows) } : e)); return next.every((e) => e.rows.length) ? next : settle(all, without(next, (e) => !e.rows.length)); }, delay);
   const patchRow = (key: string, row: string, patch: Partial<Row>, delay?: number) =>
     patchRows(key, (rows) => rows.map((r) => (r.key === row ? { ...r, ...patch } : r)), delay);
 
@@ -161,12 +171,16 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     const earlier = entry.rows.filter((r) => r.done && r.kind !== "warmup" && r.key !== row.key).map((r) => ({ weight: r.kg, reps: number(r.reps) }));
     const beatsToday = earlier.every((e) => isRecord(set, { max: estimateMax(e.weight, e.reps), reps: e.reps }));
     if (row.kind !== "warmup" && isRecord(set, entry.best) && beatsToday) { setRecord(`${entry.exercise.name}: ${label(entry, row)}`); cue("record"); } else { setRecord(null); cue("done"); }
+    const group = blocks.find((g) => g.some((e) => e.key === entry.key)) ?? [entry], round = roundsOf(entry.rows).findIndex((x) => x.some((r) => r.key === row.key));
+    // In a superset the next exercise follows straight away. The rest comes once the round is done.
+    const later = group.slice(group.findIndex((e) => e.key === entry.key) + 1).some((e) => roundsOf(e.rows)[round]?.some((r) => !r.done));
+    const pause = later ? 0 : group.length > 1 ? restAfter(group, round) : row.restSeconds;
     // A drop set follows straight away, so there is no rest before it.
     const after = entry.rows[entry.rows.findIndex((r) => r.key === row.key) + 1];
-    if (!row.restSeconds || (after?.kind === "drop" && !after.done)) return setRest(null);
+    if (!pause || (after?.kind === "drop" && !after.done)) return setRest(null);
     const at = Date.now();
     setNow(at);
-    setRest({ workout: id, end: at + row.restSeconds * 1000, total: row.restSeconds, next: "" });
+    setRest({ workout: id, end: at + pause * 1000, total: pause, next: "" });
   }
 
   const label = (entry: Entry, row: Row) => (number(row.weight) ? `${number(row.weight)} ${unitOf(entry)} × ${number(row.reps)}` : `${number(row.reps)} reps`);
@@ -184,17 +198,16 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
     setMenu(null);
     const last = await lastSetsFor(exercise.slug).catch(() => []);
     change((all) => all.map((e) => (e.key !== key ? e : {
-      key: e.key, exercise, last, target: e.target, note: "",
+      key: e.key, linked: e.linked, exercise, last, target: e.target, note: "",
       rows: e.rows.map((r, i) => ({ ...r, done: false, ...weightIn((last[i] ?? last.at(-1))?.weight ?? 0, unitOf({ exercise })) })),
     })), 0);
   }
   const move = (key: string, by: 1 | -1) => {
-    change((all) => {
-      const at = all.findIndex((e) => e.key === key), next = [...all];
-      if (!all[at + by]) return all;
-      [next[at], next[at + by]] = [next[at + by], next[at]];
-      return next;
-    }, 0);
+    change((all) => moveOne(all, all.find((e) => e.key === key)!, by) ?? all, 0);
+    setMenu(null);
+  };
+  const shift = (key: string, by: 1 | -1) => {
+    change((all) => moveGroup(all, all.find((e) => e.key === key)!, by) ?? all, 0);
     setMenu(null);
   };
   /** Same weights, shown in the other unit. */
@@ -238,24 +251,35 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   const all = entries.flatMap((entry) => entry.rows.map((row) => ({ entry, row })));
   const doneCount = all.filter((x) => x.row.done).length, open = all.length - doneCount;
   const volume = all.reduce((n, { row: r }) => n + (r.done && r.kind !== "warmup" ? r.kg * number(r.reps) : 0), 0);
-  const current = all.find((x) => !x.row.done && x.entry.rows.some((r) => r.done)) ?? all.find((x) => !x.row.done);
-  const currentEntry = current?.entry.key;
+  const blocks = groupsOf(entries), order = blocks.flatMap((group) => inOrder(group).map((x) => ({ ...x, group })));
+  const current = order.find((x) => !x.row.done && x.group.some((e) => e.rows.some((r) => r.done))) ?? order.find((x) => !x.row.done);
+  const currentGroup = current?.group[0].key, currentRow = current && current.group.length > 1 ? current.row.key : undefined;
+  const upNextOf = (x: { entry: Entry; row: Row }) => `${x.entry.exercise.name}, ${label(x.entry, x.row)}`;
   // The alert names the next set as it stands now, even if you changed it during the rest.
-  const upNext = current ? `${current.entry.exercise.name}, ${label(current.entry, current.row)}` : "";
+  const nextLine = !current ? "Last set done" : `Next: ${current.group.length > 1 ? upNextOf(current) : label(current.entry, current.row)}`;
+  const upNext = current ? upNextOf(current) : "";
   useEffect(() => { if (rest) nameNext(upNext); }, [rest, upNext]);
-  const shownEntry = useRef(currentEntry);
+  const shownEntry = useRef(currentGroup);
   // When an exercise is finished, bring the next one into view.
   useEffect(() => {
-    if (currentEntry === shownEntry.current) return;
-    shownEntry.current = currentEntry;
+    if (currentGroup === shownEntry.current) return;
+    shownEntry.current = currentGroup;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (doneCount && currentEntry) document.getElementById(`entry-${currentEntry}`)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-  }, [currentEntry, doneCount]);
+    if (doneCount && currentGroup) document.getElementById(`entry-${currentGroup}`)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  }, [currentGroup, doneCount]);
+  // Inside a superset, only move the screen when the next set is out of sight.
+  const shownRow = useRef(currentRow);
+  useEffect(() => {
+    if (currentRow === shownRow.current) return;
+    shownRow.current = currentRow;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (doneCount && currentRow) document.getElementById(`set-${currentRow}`)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  }, [currentRow, doneCount]);
   const menuEntry = menu && entries.find((e) => e.key === menu.entry);
   const menuRow = menuEntry?.rows.find((r) => r.key === menu?.row);
   const typing = pad ? all.map((x) => ({ ...x, n: x.entry.rows.indexOf(x.row) + 1 })).find((x) => pad.startsWith(`${x.row.key}:`)) : undefined;
   const field = pad?.endsWith(":weight") ? "weight" : "reps";
-  const at = menuEntry ? entries.indexOf(menuEntry) : -1;
+  const menuGroup = blocks.find((g) => menuEntry && g.includes(menuEntry)) ?? [];
   // On the smallest phones, last time's set takes two lines instead of being cut off.
   const before = "truncate text-center tabular-nums text-muted max-[359px]:whitespace-normal max-[359px]:text-sm max-[359px]:leading-tight";
   const cell = "h-10 w-full min-w-0 rounded-lg text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
@@ -284,7 +308,9 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
       )}
       {entries.length === 0 && <p className="panel p-6 text-muted">Add your first exercise to begin.</p>}
 
-      {entries.map((entry) => {
+      {blocks.map((group) => {
+        const grouped = group.length > 1, rounds = Math.max(...group.map((e) => roundsOf(e.rows).length)), pause = restOf(group);
+        const cards = group.map((entry) => {
         const unit = unitOf(entry);
         const next = suggestWeight(entry.last, entry.target, unit);
         const nextText = next ? weightIn(next, unit).weight : "";
@@ -293,7 +319,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
         const restFor = entry.rows.find((r) => r.kind !== "warmup")?.restSeconds ?? entry.rows[0].restSeconds;
         let work = 0;
         return (
-          <section key={entry.key} id={`entry-${entry.key}`} className="panel scroll-mt-36 overflow-hidden py-3 sm:py-4" aria-label={entry.exercise.name}>
+          <section key={entry.key} id={grouped ? undefined : `entry-${entry.key}`} className={`py-3 sm:py-4 ${grouped ? "" : "panel scroll-mt-36 overflow-hidden"}`} aria-label={entry.exercise.name}>
             <div className="flex items-center gap-3 pl-3 pr-1 sm:pl-5 sm:pr-3">
               <Link href={`/exercises/${entry.exercise.slug}`} className="flex min-w-0 flex-1 items-center gap-3 hover:underline"><Thumb exercise={entry.exercise} /><h2>{entry.exercise.name}</h2></Link>
               <button className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${entry.exercise.name}`} onClick={() => setMenu({ type: "exercise", entry: entry.key })}><Icon name="more" weight={2.6} /></button>
@@ -302,7 +328,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
               {noting === entry.key
                 ? <textarea className="field mt-2" rows={2} maxLength={500} autoFocus defaultValue={entry.note} aria-label={`Note for ${entry.exercise.name}`} placeholder="Seat height, grip, how it felt" onBlur={(e) => writeNote(entry, e.target.value)} />
                 : entry.note && <button className="mt-2 block w-full whitespace-pre-line text-left text-muted" aria-label={`Edit note: ${entry.note}`} onClick={() => setNoting(entry.key)}>{entry.note}</button>}
-              <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{entry.rows.some((r) => r.kind !== "warmup" && r.restSeconds !== restFor) ? "Rest differs by set" : restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>
+              {!grouped && <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{entry.rows.some((r) => r.kind !== "warmup" && r.restSeconds !== restFor) ? "Rest differs by set" : restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>}
             </div>
             {next && untouched && entry.rows.some((r) => r.kind !== "warmup" && number(r.weight) < number(nextText)) && (
               <div className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5 sm:mx-5">
@@ -318,7 +344,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
                 const lastText = last ? (last.weight ? `${fromKg(last.weight, unit)} × ${last.reps}` : `${last.reps} reps`) : "";
                 const box = r.done ? "bg-transparent" : "bg-raised";
                 return (
-                  <li key={r.key} className={`${cols} min-h-13 transition-colors ${r.done ? "bg-done-bg" : ""}`}>
+                  <li key={r.key} id={`set-${r.key}`} aria-current={r.key === currentRow ? "step" : undefined} className={`${cols} min-h-13 scroll-mb-36 scroll-mt-36 transition-colors ${r.done ? "bg-done-bg" : r.key === currentRow ? "shadow-[inset_3px_0_0_var(--ink)]" : ""}`}>
                     <button className={`grid h-10 place-items-center rounded-lg font-semibold hover:brightness-125 ${box} ${kinds[r.kind].className}`} aria-label={`Set ${i + 1}, ${kinds[r.kind].name}. Change type`}
                       onClick={() => setMenu({ type: "set", entry: entry.key, row: r.key })}>{kinds[r.kind].letter || n}</button>
                     {last && !r.done
@@ -341,6 +367,18 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
             </div>
           </section>
         );
+        });
+        return !grouped ? cards : (
+          <section key={group[0].key} id={`entry-${group[0].key}`} aria-label={groupName(group.length)} className="panel scroll-mt-36 overflow-hidden">
+            <div className="flex items-center gap-3 bg-raised py-1.5 pl-3 pr-1 sm:pl-5 sm:pr-3">
+              <Icon name="link" className="size-5 shrink-0" />
+              <div className="min-w-0 flex-1"><h2 className="leading-snug">{groupName(group.length)}</h2><p className="text-sm text-muted">{plural(rounds, "round")}, back to back</p></div>
+              <button className="flex min-h-11 shrink-0 items-center gap-2 px-2 text-sm font-medium text-muted hover:text-ink" aria-label={`Rest after each round: ${pause ? clock(pause) : "off"}`} onClick={() => setMenu({ type: "rest", entry: group[0].key })}><Icon name="clock" className="size-5" />{pause ? clock(pause) : "Off"}</button>
+              <button className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink" aria-label={`Options for ${groupName(group.length).toLowerCase()}`} onClick={() => setMenu({ type: "group", entry: group[0].key })}><Icon name="more" weight={2.6} /></button>
+            </div>
+            <div className="divide-y divide-line">{cards}</div>
+          </section>
+        );
       })}
       <ExercisePicker onPick={add} label={<><Icon name="plus" className="size-5" />Add exercise</>} className="btn-quiet w-full" />
       {all.length > 0 && !open && <button className="btn-primary !min-h-14 text-lg" onClick={() => finish()} disabled={finishing}>Finish workout</button>}
@@ -356,17 +394,25 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
           <button className="sheet-item" onClick={() => { setNoting(menuEntry.key); setMenu(null); }}><Icon name="note" />{menuEntry.note ? "Edit note" : "Add a note"}</button>
           <Link className="sheet-item" href={`/exercises/${menuEntry.exercise.slug}`}><Icon name="chart" />History and how to do it</Link>
           <ExercisePicker className="sheet-item" start={menuEntry.exercise.muscles[0] ?? ""} label={<><Icon name="swap" />Swap exercise</>} onPick={(e) => swap(menuEntry.key, e)} />
-          {at > 0 && <button className="sheet-item" onClick={() => move(menuEntry.key, -1)}><Icon name="back" className="size-6 rotate-90" />Move up</button>}
-          {at < entries.length - 1 && <button className="sheet-item" onClick={() => move(menuEntry.key, 1)}><Icon name="next" className="size-6 rotate-90" />Move down</button>}
-          <button className="sheet-item text-danger" onClick={() => { change((all) => all.filter((e) => e.key !== menuEntry.key), 0); setMenu(null); }}><Icon name="trash" />Remove exercise</button>
+          {moveOne(entries, menuEntry, -1) && <button className="sheet-item" onClick={() => move(menuEntry.key, -1)}><Icon name="back" className="size-6 rotate-90" />Move up</button>}
+          {moveOne(entries, menuEntry, 1) && <button className="sheet-item" onClick={() => move(menuEntry.key, 1)}><Icon name="next" className="size-6 rotate-90" />Move down</button>}
+          {menuGroup.length > 1 && <button className="sheet-item" onClick={() => { change((all) => settle(all, release(all, all.find((e) => e.key === menuEntry.key)!)), 0); setMenu(null); }}><Icon name="close" />Take out of the {groupName(menuGroup.length).toLowerCase()}</button>}
+          <button className="sheet-item text-danger" onClick={() => { change((all) => settle(all, without(all, (e) => e.key === menuEntry.key)), 0); setMenu(null); }}><Icon name="trash" />Remove exercise</button>
+        </Sheet>
+      )}
+      {menu?.type === "group" && menuEntry && (
+        <Sheet title={groupName(menuGroup.length)} onClose={() => setMenu(null)}>
+          {moveGroup(entries, menuEntry, -1) && <button className="sheet-item" onClick={() => shift(menuEntry.key, -1)}><Icon name="up" />Move up</button>}
+          {moveGroup(entries, menuEntry, 1) && <button className="sheet-item" onClick={() => shift(menuEntry.key, 1)}><Icon name="down" />Move down</button>}
+          <button className="sheet-item" onClick={() => { const keys = menuGroup.map((e) => e.key); change((all) => settle(all, all.map((e) => (keys.includes(e.key) ? { ...e, linked: false } : e))), 0); setMenu(null); }}><Icon name="close" />Do them one at a time</button>
         </Sheet>
       )}
       {menu?.type === "rest" && menuEntry && (
-        <Sheet title="Rest between sets" onClose={() => setMenu(null)}>
+        <Sheet title={menuGroup.length > 1 ? "Rest after each round" : "Rest between sets"} onClose={() => setMenu(null)}>
           <div className="grid grid-cols-3 gap-2 pt-2">
             {[0, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300].map((s) => (
-              <button key={s} className="chip w-full justify-center !bg-raised aria-pressed:!bg-ink" aria-pressed={menuEntry.rows.every((r) => r.restSeconds === s)}
-                onClick={() => { patchRows(menuEntry.key, (rows) => rows.map((r) => ({ ...r, restSeconds: s })), 0); setMenu(null); }}>{s ? clock(s) : "Off"}</button>
+              <button key={s} className="chip w-full justify-center !bg-raised aria-pressed:!bg-ink" aria-pressed={menuGroup.length > 1 ? restOf(menuGroup) === s : menuEntry.rows.every((r) => r.restSeconds === s)}
+                onClick={() => { const keys = menuGroup.map((e) => e.key); change((all) => all.map((e) => (keys.includes(e.key) ? { ...e, rows: e.rows.map((r) => ({ ...r, restSeconds: s })) } : e)), 0); setMenu(null); }}>{s ? clock(s) : "Off"}</button>
             ))}
           </div>
           <div className="mt-5 border-t border-line px-1 pb-2 pt-5"><FeedbackSwitches /></div>
@@ -389,7 +435,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
         )}
         {rest?.over && now && (
           <div role="status" className="pop flex items-center gap-3 lead rounded-2xl p-2 pl-4">
-            <p className="min-w-0 flex-1 leading-snug"><strong className="block font-semibold">Rest ended {ago(now - rest.end)}</strong><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
+            <p className="min-w-0 flex-1 leading-snug"><strong className="block font-semibold">Rest ended {ago(now - rest.end)}</strong><span className="block truncate text-sm">{nextLine}</span></p>
             <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>OK</button>
           </div>
         )}
@@ -398,7 +444,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
             <div className="absolute inset-x-0 top-0 h-1 bg-black/15"><div className="h-1 bg-black transition-[width] duration-500 ease-linear" style={{ width: `${Math.min(1, left / rest.total) * 100}%` }} /></div>
             <div className="flex items-center gap-1 p-2 pt-3">
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds less" onClick={() => setRest({ ...rest, end: rest.end - 15000 })}>-15</button>
-              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl"><span key={left <= 3 ? left : "run"} className={left <= 3 ? "pop inline-block" : undefined}>{clock(left)}</span></span><span className="block truncate text-sm">{current ? `Next: ${label(current.entry, current.row)}` : "Last set done"}</span></p>
+              <p className="min-w-0 flex-1 text-center"><span role="timer" aria-label={`Rest, ${clock(left)} left`} className="figure block text-4xl"><span key={left <= 3 ? left : "run"} className={left <= 3 ? "pop inline-block" : undefined}>{clock(left)}</span></span><span className="block truncate text-sm">{nextLine}</span></p>
               <button className="min-h-12 rounded-xl px-3 font-semibold hover:bg-black/10" aria-label="15 seconds more" onClick={() => setRest({ ...rest, end: rest.end + 15000, total: rest.total + 15 })}>+15</button>
               <button className="min-h-12 rounded-xl bg-bg px-4 font-semibold text-ink" onClick={() => setRest(null)}>Skip</button>
             </div>

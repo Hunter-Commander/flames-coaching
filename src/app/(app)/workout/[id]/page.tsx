@@ -36,7 +36,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ id: st
       <>
         <WorkoutLogger key={w.id} id={w.id} name={w.name} startedAt={w.startedAt.getTime()} unit={user.unit} units={units}
           initial={groups.map((g) => ({
-            exercise: summaryOf(g.slug), last: last[g.slug] ?? [], best: bests[g.slug],
+            exercise: summaryOf(g.slug), linked: g.sets[0].linked, last: last[g.slug] ?? [], best: bests[g.slug],
             note: notes[g.slug] ?? "", target: targetOf(g.slug),
             sets: g.sets.map(({ weight, reps, restSeconds, done, kind }) => ({ weight, reps, restSeconds, done, kind })),
           }))} />

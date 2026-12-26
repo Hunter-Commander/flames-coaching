@@ -9,7 +9,7 @@ import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getFeedback, getMyCoach, getProfile } from "@/lib/coach-queries";
-import { summaryOf } from "@/lib/exercises";
+import { exerciseNames } from "@/lib/exercises";
 import { getTargets } from "@/lib/food-queries";
 import { dayKey, formatDate, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
 import { isPlanned, scheduleOf } from "@/lib/schedule";
@@ -58,7 +58,7 @@ export default async function Coach() {
             <li key={p.id} className="panel flex flex-col gap-3 p-edge">
               <div className="flex items-center justify-between gap-3"><h3>{p.name}</h3>{p.sentAt && p.sentAt > profile.seenAt && <NewDot />}</div>
               {p.coachNote && <p className="whitespace-pre-line break-words border-l-2 border-muted pl-3 text-muted">{p.coachNote}</p>}
-              <p className="line-clamp-2 flex-1 text-sm text-muted">{p.exercises.map((e) => summaryOf(e.slug).name).join(", ")}</p>
+              <p className="line-clamp-2 flex-1 text-sm text-muted">{exerciseNames(p.exercises)}</p>
               {scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
               <p className="text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
               {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-quiet !min-h-11 w-full"><Icon name="play" className="size-4 text-link" />Start routine</Submit></form>}

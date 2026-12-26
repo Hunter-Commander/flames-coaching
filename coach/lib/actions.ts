@@ -89,7 +89,7 @@ export async function assignRoutine(input: z.input<typeof assignment>): Promise<
       const [row] = await tx.insert(plan).values({ ...values, userId: clientId, sourceId: source.id })
         .onConflictDoUpdate({ target: [plan.userId, plan.sourceId], set: values }).returning({ id: plan.id });
       await tx.delete(planExercise).where(eq(planExercise.planId, row.id));
-      await tx.insert(planExercise).values(source.exercises.map((e) => ({ planId: row.id, slug: e.slug, position: e.position, ...forClient(e) })));
+      await tx.insert(planExercise).values(source.exercises.map((e) => ({ planId: row.id, slug: e.slug, position: e.position, linked: e.linked, ...forClient(e) })));
     }
     return null;
   });

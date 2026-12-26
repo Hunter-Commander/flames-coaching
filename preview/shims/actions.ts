@@ -1,4 +1,5 @@
 // Same functions as src/lib/actions.ts, writing the sample data.
+import { keepSets } from "@/lib/groups";
 import { startingSets, toColumns } from "@/lib/plan-sets";
 import { templates } from "@/lib/templates";
 import { go, refresh } from "./navigation";
@@ -11,7 +12,7 @@ const to = (path: string) => { persist(); go(path); };
 export async function savePlan(id: string | null, input: any) {
   if (!input.name.trim()) return fail("Give the routine a name.");
   const old = state.plans.find((p) => p.id === id), when = old?.coachId ? {} : { days: input.schedule?.days ?? null, weeks: input.schedule?.weeks ?? null, startsOn: input.schedule?.startsOn ?? null };
-  const next = { ...old, ...when, id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ slug: i.slug, ...toColumns(i.sets), id: uid() })) };
+  const next = { ...old, ...when, id: id ?? uid(), name: input.name.trim(), exercises: input.items.map((i: any) => ({ slug: i.slug, linked: !!i.linked, ...toColumns(i.sets), id: uid() })) };
   state.plans = [next, ...state.plans.filter((p) => p.id !== id)];
   to("/plans");
   return { ok: true as const };
@@ -25,7 +26,7 @@ async function create(items: Omit<Item, "id">[], values: Partial<Workout> & { na
   const id = uid();
   state.workouts.push({
     ...values, id, startedAt: new Date(), finishedAt: null,
-    sets: items.flatMap((e, exercisePosition) => startingSets(e, last[e.slug]).map((s, position) => ({ ...s, id: uid(), slug: e.slug, exercisePosition, position, done: false }))),
+    sets: items.flatMap((e, exercisePosition) => startingSets(e, last[e.slug]).map((s, position) => ({ ...s, id: uid(), slug: e.slug, linked: e.linked, exercisePosition, position, done: false }))),
   });
   to(`/workout/${id}`);
 }
@@ -63,7 +64,7 @@ export const lastSetsFor = async (slug: string) => (await getLastSets("", [slug]
 function write(id: string, sets: any[], finish: boolean) {
   const w = state.workouts.find((x) => x.id === id && !x.finishedAt);
   if (!w) return fail("This workout was already finished or discarded.");
-  const keep = finish ? sets.filter((s) => s.done && s.reps > 0) : sets;
+  const keep = finish ? keepSets(sets, (s) => s.done && s.reps > 0) : sets;
   if (finish && !keep.length) return fail("Tick off at least one set first, or discard the workout.");
   w.sets = keep.map((s) => ({ ...s, id: uid() }));
   if (finish) w.finishedAt = new Date();
