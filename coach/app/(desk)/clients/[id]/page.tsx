@@ -10,6 +10,7 @@ import { ScheduleLine } from "@/components/schedule-line";
 import { Stat } from "@/components/stat";
 import { getClient, getClientDetails, getClients, getFeed, getSentRoutines, requireCoach } from "~/lib/queries";
 import { timeAgo } from "@/lib/coaching";
+import { avoidText, dietName } from "@/lib/diet";
 import { activities, whole } from "@/lib/food";
 import { getFoodDays, getTargets } from "@/lib/food-queries";
 import { dayKey, formatDate, getBodyWeights, getTimeZone, getWorkoutLines } from "@/lib/queries";
@@ -52,7 +53,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               <div><h2>About {client.name}</h2><p className="text-sm text-muted">Answered {timeAgo(about.details.updatedAt, tz, true)}</p></div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                 {([["Goal", goals.find((g) => g.id === about.details!.goal)!.name], ["Activity", activities.find((a) => a.id === about.details!.activity)!.name], ["Age", `${about.details.age}`], ["Sex", about.details.sex === "male" ? "Male" : "Female"],
-                  ["Height", heightText(about.details.cm, user.unit)], ["Weight then", `${fromKg(about.details.kg, user.unit)} ${user.unit}`]]).map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+                  ["Height", heightText(about.details.cm, user.unit)], ["Weight then", `${fromKg(about.details.kg, user.unit)} ${user.unit}`],
+                  ...(about.details.eating ? [["Eats", dietName(about.details.eating.diet)], ["Leaves out", avoidText(about.details.eating.avoid) || "Nothing"]] : [])] as [string, string][]).map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
               </dl>
               {plan && <p className="text-muted">Suggested for this: {whole(plan.kcal)} kcal, {whole(plan.protein)} g protein, {whole(plan.carbs)} g carbs, {whole(plan.fat)} g fat.</p>}
             </section>

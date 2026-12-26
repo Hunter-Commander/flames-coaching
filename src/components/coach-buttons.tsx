@@ -57,7 +57,7 @@ export const FoodSwitch = ({ on }: { on: boolean }) =>
 export const WeightSwitch = ({ on }: { on: boolean }) =>
   <Switch on={on} job={(next) => setShare("weight", next)} label="Body weight" detail={on ? "Your coach sees your body weight chart." : "Your coach can't see your body weight."} />;
 export const DetailsSwitch = ({ on }: { on: boolean }) =>
-  <Switch on={on} job={setShareDetails} label="About you" detail={on ? "Your coach sees your age, sex, height, starting weight, activity and goal." : "Your coach can't see your age, height or goal."} />;
+  <Switch on={on} job={setShareDetails} label="About you" detail={on ? "Your coach sees your age, sex, height, starting weight, activity, goal and what you eat." : "Your coach can't see your age, height, goal or what you eat."} />;
 export const WorkoutSwitch = ({ id, on }: { id: string; on: boolean }) =>
   <Switch on={on} job={(next) => setHidden(id, !next)} label="Show to my coach" detail={on ? "Your coach can see this workout." : "Only you can see this workout."} />;
 

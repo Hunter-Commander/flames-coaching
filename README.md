@@ -99,6 +99,9 @@ New people meet `/welcome` before their Workout tab: name, age, sex, height, wei
 `body_weight`, and the targets worked out by `suggestTargets` (Mifflin-St Jeor) in `food_target`, unless a coach set those. Nobody under 18 gets calorie numbers. A coach sees the answers
 only while the client shares them, through `getClientDetails` in `coach/lib/queries.ts`.
 
+`/food/plan` turns the targets into a day of meals. The recipes, their allergens and the portion sizing are in `src/lib/meal-plan.ts`, using foods from the same USDA list as the food log.
+When you add a food there, list everything in it someone could be allergic to. What people eat and leave out is in `eating`, and coaches see it under the same switch.
+
 A sent routine can have planned weekdays, a start day and a number of weeks. `src/lib/schedule.ts` works out what is due, done and missed. The same goes for a person's own routines, which get their days in the workout builder (`/plans`).
 
 The Workout tab (`/today`) shows one split at a time: planned routines by calendar week, the followed program by program week, and routines with no days.

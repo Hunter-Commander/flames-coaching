@@ -1,4 +1,5 @@
 // Same functions as src/lib/intake-actions.ts, writing the sample data.
+import type { Eating } from "@/lib/diet";
 import type { Result } from "@/lib/coaching";
 import { planFor, type IntakeInput, type Saved } from "@/lib/intake";
 import { go, refresh } from "./navigation";
@@ -15,3 +16,4 @@ export async function saveIntake({ name, unit, ...details }: IntakeInput): Promi
 }
 export async function skipIntake() { state.intake ??= { details: null }; persist(); go("/today"); }
 export async function setShareDetails(on: boolean): Promise<Result> { if (state.intake?.details) state.intake.details.share = on; persist(); refresh(); return { ok: true }; }
+export async function saveEating(e: Eating): Promise<Result> { state.eating = e; persist(); refresh(); return { ok: true }; }

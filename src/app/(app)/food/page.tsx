@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { DayTotals } from "@/components/macro-bars";
+import { Icon } from "@/components/icon";
 import { Meals } from "@/components/meals";
 import { SideButton } from "@/components/side-button";
 import { requireUser } from "@/lib/auth";
 import { isDay, total, whole } from "@/lib/food";
 import { getMyCoach } from "@/lib/coach-queries";
 import { getEntries, getFoodDays, getOwnFoods, getRecentFoods, getSavedMeals, getTargets } from "@/lib/food-queries";
+import { ADULT } from "@/lib/intake";
+import { getIntake } from "@/lib/intake-queries";
 import { dayKey, getTimeZone } from "@/lib/queries";
 import { addDays } from "@/lib/stats";
 
@@ -19,8 +22,8 @@ export default async function FoodPage({ searchParams }: Props) {
   const today = dayKey(new Date(), await getTimeZone());
   const day = query.day && isDay(query.day) ? query.day : today;
   const from = addDays(day, -6);
-  const [entries, target, days, recents, own, saved, coach] = await Promise.all([
-    getEntries(user.id, day), getTargets(user.id), getFoodDays(user.id, from, day), getRecentFoods(user.id), getOwnFoods(user.id), getSavedMeals(user.id), getMyCoach(user.id),
+  const [entries, target, days, recents, own, saved, coach, { details }] = await Promise.all([
+    getEntries(user.id, day), getTargets(user.id), getFoodDays(user.id, from, day), getRecentFoods(user.id), getOwnFoods(user.id), getSavedMeals(user.id), getMyCoach(user.id), getIntake(user.id),
   ]);
   const week = Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => ({ day: d, ...(days.find((x) => x.day === d) ?? { kcal: 0, protein: 0 }) }));
   const logged = week.filter((d) => d.kcal > 0), mean = (k: "kcal" | "protein") => logged.reduce((n, d) => n + d[k], 0) / (logged.length || 1);
@@ -46,6 +49,7 @@ export default async function FoodPage({ searchParams }: Props) {
               <Link href="/food/targets" className="flex min-h-11 shrink-0 items-center font-semibold text-link">Change targets</Link>
             </div>
           ) : <Link href="/food/targets" className="btn-primary mt-4 w-full">Set daily targets</Link>}
+          {target && !(details && details.age < ADULT) && <Link href={day === today ? "/food/plan" : `/food/plan?day=${day}`} className="btn-quiet mt-3 w-full"><Icon name="food" />Meal plan</Link>}
         </section>
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={day} day={day} entries={entries} recents={recents} own={own} saved={saved} /></div>
         <section className="panel self-start p-edge lg:col-start-2">

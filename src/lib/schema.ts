@@ -1,3 +1,4 @@
+import type { Allergen, Diet } from "./diet";
 import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn, bigint, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
@@ -133,6 +134,13 @@ export const intake = pgTable("intake", {
   /** Whether their coach may see these answers. Off again when they leave a coach. */
   share: boolean("share").notNull().default(false),
   updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/** What someone eats and leaves out, for their meal plan. A coach sees it only while `intake.share` is on. */
+export const eating = pgTable("eating", {
+  userId: userRef().primaryKey(),
+  diet: text("diet").$type<Diet>().notNull(),
+  avoid: text("avoid").array().$type<Allergen[]>().notNull(),
 });
 
 /* ---------- Food ---------- */

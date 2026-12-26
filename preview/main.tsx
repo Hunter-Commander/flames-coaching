@@ -19,6 +19,7 @@ import ProgramPage from "@/app/(app)/programs/[id]/page";
 import Progress from "@/app/(app)/progress/page";
 import FoodPage from "@/app/(app)/food/page";
 import Targets from "@/app/(app)/food/targets/page";
+import MealPlanPage from "@/app/(app)/food/plan/page";
 import History from "@/app/(app)/history/page";
 import Coach from "@/app/(app)/coach/page";
 import Join from "@/app/join/[code]/page";
@@ -32,7 +33,7 @@ run([
   [/^\/plans\/(?<id>[^/]+)$/, EditPlan, AppLayout], [/^\/exercises$/, Exercises, AppLayout],
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],
   [/^\/plans\/(?<id>[^/]+)\/view$/, ViewPlan, AppLayout], [/^\/programs\/(?<id>[^/]+)\/day$/, ProgramDay, AppLayout], [/^\/programs$/, Programs, AppLayout], [/^\/programs\/(?<id>[^/]+)$/, ProgramPage, AppLayout], [/^\/progress$/, Progress, AppLayout],
-  [/^\/food$/, FoodPage, AppLayout], [/^\/food\/targets$/, Targets, AppLayout],
+  [/^\/food$/, FoodPage, AppLayout], [/^\/food\/targets$/, Targets, AppLayout], [/^\/food\/plan$/, MealPlanPage, AppLayout],
   [/^\/coach$/, Coach, AppLayout], [/^\/join\/(?<code>[^/]+)$/, Join, null],
   [/^\/history$/, History, AppLayout], [/^\/settings$/, Settings, AppLayout],
 ], NotFound);

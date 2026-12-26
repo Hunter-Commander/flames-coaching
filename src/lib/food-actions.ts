@@ -15,7 +15,7 @@ import { addDays } from "./stats";
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
-const done = (): Result => { revalidatePath("/food"); return { ok: true }; };
+const done = (): Result => { revalidatePath("/food"); revalidatePath("/food/plan"); return { ok: true }; };
 
 const grams = z.number().min(0).max(2000), kcal = z.number().min(0).max(20000);
 const macros = { kcal, protein: grams, carbs: grams, fat: grams };

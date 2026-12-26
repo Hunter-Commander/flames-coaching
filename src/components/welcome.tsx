@@ -6,22 +6,13 @@ import { ADULT, activityDetail, goals, weeklyChange, type Details, type Saved } 
 import { saveIntake, skipIntake } from "@/lib/intake-actions";
 import { fromKg, toKg, type Unit } from "@/lib/units";
 import { useReady } from "@/lib/use-ready";
+import { Choice } from "./choice";
 import { Logo } from "./logo";
 import { MealSplit } from "./meal-split";
 
 const STEPS = 5;
 const keep = (text: string) => text.replace(/[^\d.,]/g, "");
 const inches = (cm: number) => Math.round(cm / 2.54);
-
-function Choice({ name, on, pick, title, detail }: { name: string; on: boolean; pick: () => void; title: string; detail?: string }) {
-  return (
-    <label className="glass flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-5 py-3 transition hover:brightness-125 has-checked:bg-none has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
-      <input type="radio" name={name} checked={on} onChange={pick} className="sr-only" />
-      <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{detail && <span className={`block text-sm ${on ? "" : "text-muted"}`}>{detail}</span>}</span>
-      <span aria-hidden className={`size-5 shrink-0 rounded-full border-2 ${on ? "border-bg bg-bg shadow-[inset_0_0_0_3px_var(--ink)]" : "border-muted"}`} />
-    </label>
-  );
-}
 
 /** A few questions, one screen at a time, ending with a daily nutrition plan. Also where the answers are changed later. */
 export function Welcome({ name: first, unit: start, details, weight, coach, replaces }: { name: string; unit: Unit; details: Details | null; weight?: number; coach?: string; replaces: boolean }) {
@@ -101,7 +92,7 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
           {Array.from({ length: STEPS }, (_, i) => <span key={i} className={`h-1.5 rounded-full transition-colors ${i <= step ? "bg-ink" : "bg-raised"}`} />)}
         </div>}
       </div>
-      {saved ? <Plan saved={saved} goal={goal!} unit={unit} heading={heading} changed={!!old} /> : (
+      {saved ? <Plan saved={saved} goal={goal!} unit={unit} heading={heading} changed={!!old} years={years} /> : (
         <form noValidate onSubmit={next} className="flex flex-1 flex-col gap-6">
           {/* Anything typed before the page is ready would be lost, so the fields wait for it. */}
           <fieldset disabled={!ready} className="flex min-w-0 flex-col gap-6">
@@ -130,7 +121,7 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
           {step === 3 && <>{heading("What's your goal?")}<fieldset className="flex flex-col gap-3"><legend className="sr-only">Goal</legend>{goals.map((g) => <Choice key={g.id} name="goal" on={goal === g.id} pick={pick(setGoal, g.id)} title={g.name} detail={g.detail} />)}</fieldset></>}
           {step === 4 && (
             <>
-              {heading(coach ? `Share this with ${coach}?` : "Share this with your coach?", `Your age, sex, height, weight, activity and goal help ${coach ?? "a coach"} plan your training.${coach ? "" : " This counts once you join one."}`)}
+              {heading(coach ? `Share this with ${coach}?` : "Share this with your coach?", `Your age, sex, height, weight, activity, goal and what you eat help ${coach ?? "a coach"} plan your training.${coach ? "" : " This counts once you join one."}`)}
               <fieldset className="flex flex-col gap-3"><legend className="sr-only">Share with your coach</legend>
                 <Choice name="share" on={share === true} pick={pick(setShare, true)} title="Yes, share it" /><Choice name="share" on={share === false} pick={pick(setShare, false)} title="No, keep it private" />
               </fieldset>
@@ -151,7 +142,7 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
   );
 }
 
-function Plan({ saved, goal, unit, heading, changed }: { saved: Extract<Saved, { ok: true }>; goal: Details["goal"]; unit: Unit; heading: (text: string, more?: string) => React.ReactNode; changed: boolean }) {
+function Plan({ saved, goal, unit, heading, changed, years }: { saved: Extract<Saved, { ok: true }>; goal: Details["goal"]; unit: Unit; heading: (text: string, more?: string) => React.ReactNode; changed: boolean; years: number }) {
   const { targets: t, estimate: e, kept } = saved, rate = e ? weeklyChange(e) : 0, off = e ? e.kcal - e.steady : 0;
   const perWeek = unit === "kg" ? `${Math.abs(rate).toFixed(1)} kg` : `${(Math.abs(rate) * 2.20462).toFixed(1)} lb`;
   return (
@@ -171,7 +162,7 @@ function Plan({ saved, goal, unit, heading, changed }: { saved: Extract<Saved, {
       )}
       <div className="mt-auto flex flex-col gap-3 pt-2">
         <Link href={changed ? "/settings" : "/today"} className="btn-primary !min-h-14 text-lg">{changed ? "Done" : "Go to my workouts"}</Link>
-        {t && <Link href="/food" className="btn-quiet">Open my food log</Link>}
+        {t && years >= ADULT && <Link href="/food/plan" className="btn-quiet">See meals that fit</Link>}
         <p className="text-sm">{t && "An estimate, not medical advice. "}If you&apos;re pregnant, have a health condition, or have had an eating disorder, plan your food with a doctor or dietitian.</p>
       </div>
     </div>

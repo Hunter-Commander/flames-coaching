@@ -6,9 +6,10 @@ import { requireUser } from "./auth";
 import { getMyCoach } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
+import { eatingInput, type Eating } from "./diet";
 import { intakeInput, planFor, type IntakeInput, type Saved } from "./intake";
 import { dayKey, getTimeZone } from "./queries";
-import { bodyWeight, foodTarget, intake, user as userTable } from "./schema";
+import { bodyWeight, eating, foodTarget, intake, user as userTable } from "./schema";
 
 /** Saves the answers, today's weight and the daily targets worked out from them. Targets a coach set stay. */
 export async function saveIntake(input: IntakeInput): Promise<Saved> {
@@ -41,5 +42,13 @@ export async function setShareDetails(on: boolean): Promise<Result> {
   const user = await requireUser();
   await db.update(intake).set({ share: on === true }).where(eq(intake.userId, user.id));
   revalidatePath("/coach");
+  return { ok: true };
+}
+
+export async function saveEating(input: Eating): Promise<Result> {
+  const user = await requireUser(), read = eatingInput.safeParse(input);
+  if (!read.success) return { ok: false, error: "Choose what you eat." };
+  await db.insert(eating).values({ ...read.data, userId: user.id }).onConflictDoUpdate({ target: eating.userId, set: read.data });
+  revalidatePath("/food/plan");
   return { ok: true };
 }

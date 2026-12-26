@@ -7,7 +7,7 @@ import { getProfile } from "@/lib/coach-queries";
 import type { Activity, Coaching, Comment, Person } from "@/lib/coaching";
 import { db } from "@/lib/db";
 import { readDetails } from "@/lib/intake-queries";
-import { coaching, intake, plan, user, workout, workoutComment, workoutLike, workoutSet } from "@/lib/schema";
+import { coaching, eating, intake, plan, user, workout, workoutComment, workoutLike, workoutSet } from "@/lib/schema";
 import type { Client, FeedItem } from "./clients";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -31,9 +31,9 @@ export async function getClient(me: string, id: string): Promise<Coaching | unde
 
 /** What a client answered on the welcome page, only while they share it. */
 export async function getClientDetails(me: string, id: string) {
-  const [row] = await db.select({ intake }).from(intake).innerJoin(coaching, eq(coaching.clientId, intake.userId)).where(and(eq(intake.userId, id), eq(coaching.coachId, me))).limit(1);
+  const [row] = await db.select({ intake, eating }).from(intake).innerJoin(coaching, eq(coaching.clientId, intake.userId)).leftJoin(eating, eq(eating.userId, intake.userId)).where(and(eq(intake.userId, id), eq(coaching.coachId, me))).limit(1);
   const details = row ? readDetails(row.intake) : null;
-  return !details ? { details: null, hidden: false } : details.share ? { details: { ...details, updatedAt: row.intake.updatedAt }, hidden: false } : { details: null, hidden: true };
+  return !details ? { details: null, hidden: false } : details.share ? { details: { ...details, eating: row.eating, updatedAt: row.intake.updatedAt }, hidden: false } : { details: null, hidden: true };
 }
 
 export async function getClients(me: string): Promise<Client[]> {

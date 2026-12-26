@@ -2,7 +2,8 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import type { Details } from "./intake";
-import { intake } from "./schema";
+import type { Eating } from "./diet";
+import { eating, intake } from "./schema";
 
 /** A row without answers means they skipped the questions. */
 export const readDetails = (r: typeof intake.$inferSelect): Details | null =>
@@ -12,4 +13,9 @@ export const readDetails = (r: typeof intake.$inferSelect): Details | null =>
 export async function getIntake(userId: string): Promise<{ asked: boolean; details: Details | null }> {
   const [row] = await db.select().from(intake).where(eq(intake.userId, userId));
   return { asked: !!row, details: row ? readDetails(row) : null };
+}
+
+export async function getEating(userId: string): Promise<Eating | null> {
+  const [row] = await db.select({ diet: eating.diet, avoid: eating.avoid }).from(eating).where(eq(eating.userId, userId));
+  return row ?? null;
 }
