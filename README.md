@@ -42,7 +42,20 @@ Optional. The Google button appears once both keys are set, and both apps can sh
 5. Under **Audience**, publish the app. Until then only the test users you list can sign in with Google.
 
 Vercel preview deployments have changing addresses, which Google refuses, so use email there.
-Someone who already has a password connects Google in Settings. It never joins an existing account by itself, because email addresses aren't checked at sign-up.
+Someone who already has a password connects Google or Apple in Settings. Neither joins an existing account by itself, because email addresses aren't checked at sign-up.
+
+### Apple sign-in
+
+Optional, and needs a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. The button appears in both apps once all four values are set. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources):
+
+1. **Identifiers > App IDs**: make one, with **Sign in with Apple** ticked.
+2. **Identifiers > Services IDs**: make one, tick **Sign in with Apple** and configure it with that App ID, both apps' addresses as domains, and these return URLs. Its identifier is `APPLE_CLIENT_ID`.
+   - `https://<client app address>/api/auth/callback/apple`
+   - `https://<coach app address>/api/auth/callback/apple`
+3. **Keys**: make one with **Sign in with Apple** for that App ID and download the `.p8` file, which Apple gives only once. Its text is `APPLE_PRIVATE_KEY` and its ID is `APPLE_KEY_ID`.
+4. `APPLE_TEAM_ID` is under **Membership details**. Add all four to **both** Vercel projects and redeploy each.
+
+The app signs Apple's six-month secret itself, so it never needs renewing. Apple doesn't allow `localhost`, so this can't be tried on your own computer.
 
 ## Run locally
 

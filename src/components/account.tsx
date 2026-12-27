@@ -3,7 +3,8 @@ import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { clearDrafts } from "@/lib/draft";
 import { useReady } from "@/lib/use-ready";
-import { GoogleButton, googleProblem } from "./google";
+import { wayNames, type Way } from "@/lib/sign-in-ways";
+import { SocialButton, socialProblem } from "./social";
 import { ConfirmSheet } from "./submit";
 
 export function SignOut() {
@@ -78,21 +79,23 @@ function DeleteWithoutPassword() {
   );
 }
 
-export type SignInMethods = { password: boolean; google: string | null; googleOn: boolean };
+export type SignInMethods = { password: boolean; google: string | null; apple: string | null; ways: Way[] };
 
-function Google({ methods, problem }: { methods: SignInMethods; problem?: string }) {
-  const [error, setError] = useState(() => googleProblem(problem));
+function Social({ by, methods, problem }: { by: Way; methods: SignInMethods; problem?: string }) {
+  // With a password or the other one connected, this one can go.
+  const id = methods[by], spare = methods.password || (["google", "apple"] as const).some((w) => w !== by && methods[w] && methods.ways.includes(w));
+  const [error, setError] = useState(() => socialProblem(problem, by));
   const [busy, setBusy] = useState(false);
-  if (!methods.google && !methods.googleOn) return null;
+  if (!id && !methods.ways.includes(by)) return null;
   return (
     <div className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-48"><h2 className="!text-base">Google</h2>
-          <p className="text-sm text-muted">{!methods.google ? "Connect it to sign in without your password." : methods.password ? "Connected. You can sign in with it." : "This is how you sign in."}</p></div>
-        {!methods.google ? <GoogleButton connect to="/settings" back="/settings" onError={setError} />
-          : methods.password && <button className="btn-quiet" disabled={busy} onClick={async () => {
+        <div className="min-w-0 flex-1 basis-48"><h2 className="!text-base">{wayNames[by]}</h2>
+          <p className="text-sm text-muted">{!id ? "Connect it to sign in with it too." : spare ? "Connected. You can sign in with it." : "This is how you sign in."}</p></div>
+        {!id ? <SocialButton by={by} connect to="/settings" back="/settings" onError={setError} />
+          : spare && <button className="btn-quiet" disabled={busy} onClick={async () => {
             setBusy(true);
-            const res = await authClient.unlinkAccount({ accountId: methods.google! }).catch(() => null);
+            const res = await authClient.unlinkAccount({ accountId: id }).catch(() => null);
             if (res && !res.error) return window.location.assign("/settings");
             setError(res?.error ? whyNot(res.error) : "Couldn't reach the server. Try again.");
             setBusy(false);
@@ -103,10 +106,10 @@ function Google({ methods, problem }: { methods: SignInMethods; problem?: string
   );
 }
 
-export function AccountForms({ methods, problem, alsoDeletes = "plans, workouts, food, comments and the link to your coach" }: { methods: SignInMethods; problem?: string; alsoDeletes?: string }) {
+export function AccountForms({ methods, problem, by, alsoDeletes = "plans, workouts, food, comments and the link to your coach" }: { methods: SignInMethods; problem?: string; by?: string; alsoDeletes?: string }) {
   return (
     <section aria-label="Sign-in and account" className="panel divide-y divide-line px-edge">
-      <Google methods={methods} problem={problem} />
+      {(["google", "apple"] as const).map((w) => <Social key={w} by={w} methods={methods} problem={by === w || (!by && w === "google") ? problem : undefined} />)}
       {methods.password && <details className="py-4">
         <summary className="-my-2.5 py-2.5 font-medium">Change password</summary>
         <PasswordForm button="Change password" isNew run={async (currentPassword, newPassword) => {

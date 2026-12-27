@@ -4,9 +4,9 @@ import { BarLoader } from "@/components/bar-loader";
 import { BodyMap } from "@/components/body-map";
 import { Cover, LevelChip } from "@/components/program-card";
 import { Credit } from "@/components/credit";
-import { GoogleStart } from "@/components/google";
+import { SocialStart } from "@/components/social";
 import { Logo } from "@/components/logo";
-import { getUser, googleOn } from "@/lib/auth";
+import { getUser, ways } from "@/lib/auth";
 import { programs } from "@/lib/programs";
 import { exercises } from "@/lib/exercises";
 
@@ -34,7 +34,7 @@ export default async function Home() {
             <p className="mt-5 max-w-md text-lg text-muted">Train on your coach's routines or a ready-made program. Log every set, and know what to beat next time.</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="/sign-up" className="btn-primary !min-h-14 text-lg sm:!px-10">Create an account</Link>
-              {googleOn && <GoogleStart />}
+              <SocialStart ways={ways} />
             </div>
           </div>
         </div>
