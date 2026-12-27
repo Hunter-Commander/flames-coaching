@@ -28,6 +28,16 @@ It is a second Vercel project made from the same repository. Deploy Flames Coach
 3. Add three environment variables: `DATABASE_URL` and `BETTER_AUTH_SECRET` with the same values as Flames Coaching, and `BARLOAD_URL` with Flames Coaching's address, such as `https://flamescoaching.vercel.app`.
 4. Deploy. Invite links made here open at `BARLOAD_URL`, so change it if Flames Coaching moves to another domain.
 
+### Password reset emails
+
+Optional. "Forgot password?" appears on the sign-in pages once both values are set in both Vercel projects and they're redeployed. With Gmail:
+
+1. Turn on 2-Step Verification for the Gmail account that should send the emails.
+2. Make an app password at https://myaccount.google.com/apppasswords.
+3. Set `MAIL_USER` to the Gmail address and `MAIL_PASSWORD` to the app password. People see that address as the sender.
+
+For another provider, also set `MAIL_HOST`, such as `smtp.example.com:465`.
+
 ### Google sign-in
 
 Optional. The Google button appears once both keys are set, and both apps can share one pair.

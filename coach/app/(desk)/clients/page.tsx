@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 import { getClients, getFeed, getReplies, requireCoach } from "~/lib/queries";
 import { timeAgo } from "@/lib/coaching";
 import { inviteUrl } from "~/lib/client-app";
-import { needsCheckIn } from "~/lib/clients";
+import { needsCheckIn, quietDays } from "~/lib/clients";
 import { getTimeZone, getWorkoutLines } from "@/lib/queries";
 
 export const metadata = { title: "Clients" };
@@ -35,15 +35,13 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
               <li key={c.id}>
                 <Link href={`/clients/${c.id}`} className="flex items-center gap-3 px-edge py-4 transition hover:bg-raised">
                   <Avatar name={c.name} />
-                  <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{c.name}</span><span className="block text-sm text-muted">{c.last ? <>Trained <span className="whitespace-nowrap">{timeAgo(c.last, tz, true)}</span></> : "No workouts yet"}</span></span>
-                  {needsCheckIn(c) ? <span className="shrink-0 rounded-full border border-muted px-3 py-1 text-sm font-medium">Check in</span>
-                    : <span className="shrink-0 text-right text-sm text-muted"><span className="figure block text-2xl text-ink">{c.week}</span>this week</span>}
+                  <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{c.name}</span><span className={`block text-sm ${needsCheckIn(c) ? "font-medium" : "text-muted"}`}>{needsCheckIn(c) ? `No workout for ${quietDays(c)} days` : c.last ? <>Trained <span className="whitespace-nowrap">{timeAgo(c.last, tz, true)}</span></> : "No workouts yet"}</span></span>
+                  <span className="shrink-0 text-right text-sm text-muted"><span className="figure block text-2xl text-ink">{c.week}</span>this week</span>
                   <Icon name="next" className="size-5 text-muted" />
                 </Link>
               </li>
             ))}
           </ul>
-          {order.some((c) => needsCheckIn(c)) && <p className="text-sm text-muted">“Check in” means no workout for a week or more.</p>}
           <Link href="/assign" className="btn-primary">Assign a routine</Link>
         </section>
       )}

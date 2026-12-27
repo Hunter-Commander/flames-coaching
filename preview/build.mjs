@@ -9,7 +9,7 @@ const at = (p) => resolve(import.meta.dirname, p);
 const shim = (name) => at(`shims/${name}`);
 const swaps = {
   "next/link": shim("link.tsx"), "next/navigation": shim("navigation.tsx"),
-  "@/lib/auth": shim("auth.ts"), "@/lib/auth-client": shim("auth-client.ts"),
+  "@/lib/auth": shim("auth.ts"), "@/lib/mail": shim("mail.ts"), "@/lib/auth-client": shim("auth-client.ts"),
   "@/lib/actions": shim("actions.ts"), "@/lib/queries": shim("queries.ts"),
   "@/lib/food-actions": shim("food-actions.ts"), "@/lib/food-queries": shim("food-queries.ts"),
   "~/lib/actions": shim("desk-actions.ts"), "~/lib/queries": shim("desk-queries.ts"),
@@ -39,6 +39,7 @@ await build({
       b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "" }));
       // Media sits beside the page rather than at the site root.
       b.onLoad({ filter: /lib[\\/]exercises\.ts$/ }, (a) => ({ loader: "ts", contents: readFileSync(a.path, "utf8").replace('"../public", ""', '"../public/", ""') }));
+      b.onLoad({ filter: /src[\\/]app[\\/]page\.tsx$/ }, (a) => ({ loader: "tsx", contents: readFileSync(a.path, "utf8").replaceAll('"/shots/', '"shots/') }));
       b.onLoad({ filter: /components[\\/][^\\/]+\.tsx$/ }, (a) => ({ loader: "tsx", contents: readFileSync(a.path, "utf8").replaceAll("window.location.assign(", "(window as any).__go(").replaceAll("window.location.origin", '"https://your-app.example"') }));
       b.onLoad({ filter: /movekit[\\/]catalog\.json$/ }, (a) => ({
         loader: "json", contents: JSON.stringify({
@@ -58,7 +59,7 @@ writeFileSync(at(`${dist}/app.css`), `${css}
 /* A computer's scrollbar would take a strip off the phone and push everything to the left. */
 @media (max-width: 499px) { * { scrollbar-width: none; } }`);
 cpSync(at("../public/movekit"), at(`${dist}/movekit`), { recursive: true });
-if (app === "client") cpSync(at("../public/zxing"), at(`${dist}/zxing`), { recursive: true });
+if (app === "client") for (const f of ["zxing", "shots"]) cpSync(at(`../public/${f}`), at(`${dist}/${f}`), { recursive: true });
 writeFileSync(at(`${dist}/index.html`), readFileSync(at("shell.html"), "utf8").replaceAll("%TITLE%", title).replace("%ABOUT%", about).replace("%APP%", name));
 writeFileSync(at(`${dist}/app.html`), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>${title}</title>

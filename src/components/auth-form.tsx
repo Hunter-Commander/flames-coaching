@@ -6,7 +6,7 @@ import { useReady } from "@/lib/use-ready";
 import { GoogleButton, googleProblem } from "./google";
 
 /** `home` is where people land. `welcome` runs once for a new account; if it fails, `home` has to cope. */
-export function AuthForm({ mode, next, home = "/today", welcome, google, problem }: { mode: "in" | "up"; google: boolean; problem?: string; next?: string; home?: string; welcome?: () => Promise<void> }) {
+export function AuthForm({ mode, next, home = "/today", welcome, google, reset, problem }: { mode: "in" | "up"; google: boolean; reset?: boolean; problem?: string; next?: string; home?: string; welcome?: () => Promise<void> }) {
   const [error, setError] = useState(() => googleProblem(problem));
   const [busy, setBusy] = useState(false);
   const ready = useReady();
@@ -41,7 +41,7 @@ export function AuthForm({ mode, next, home = "/today", welcome, google, problem
       {google && (
         <>
           <GoogleButton to={next ?? home} back={`/sign-in${query}`} onError={setError} className="!min-h-14 w-full text-lg" />
-          <p className="flex items-center gap-4 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p>
+          <p className="flex items-center gap-4 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p>
         </>
       )}
       {up && (
@@ -57,8 +57,10 @@ export function AuthForm({ mode, next, home = "/today", welcome, google, problem
           autoComplete={up ? "new-password" : "current-password"} aria-describedby={up ? "pw" : undefined} />
         {up && <span id="pw" className="text-sm text-muted">At least 8 characters.</span>}
       </label>
+      {reset && <Link className="link -my-2.5 self-start py-2.5" href="/forgot-password">Forgot password?</Link>}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <button className="btn-primary !min-h-14 text-lg" disabled={busy || !ready}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
+      {up && <p className="text-sm text-muted">By creating an account you agree to the <Link className="link" href="/terms">terms</Link>. The <Link className="link" href="/privacy">privacy page</Link> says what we keep and who sees it.</p>}
       <p className="text-muted">
         {up ? "Already have an account? " : "New here? "}
         <Link className="link" href={`${up ? "/sign-in" : "/sign-up"}${query}`}>{up ? "Sign in" : "Create an account"}</Link>

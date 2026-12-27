@@ -9,6 +9,7 @@ export function ScheduleLine({ schedule: s, trained, today }: { schedule: Schedu
       <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-raised"><span className="block h-full rounded-full bg-(--mark)" style={{ width: `${(p.done / p.total) * 100}%` }} /></span>
       <p className="mt-1.5 text-muted">
         {p.state === "soon" ? `${plural(p.total, "session")} planned, until ${shortDay(lastDay(s))}`
+          : p.state === "on" && !p.done && !p.missed ? `Week ${p.week} of ${s.weeks}, ${plural(p.total, "session")} to go`
           : <>{p.state === "on" ? `Week ${p.week} of ${s.weeks}, ${p.thisWeek} of ${p.planned} this week. ` : `Ended ${shortDay(lastDay(s))}. `}{p.done} of {plural(p.total, "session")} done{p.missed > 0 && `, ${p.missed} missed`}</>}
       </p>
     </div>

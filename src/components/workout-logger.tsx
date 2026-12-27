@@ -287,17 +287,17 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
 
   return (
     <div className="-mt-2 flex flex-col gap-3 sm:gap-4">
-      <div className="sticky top-0 z-10 -mx-4 float px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:-mx-8 sm:px-8">
+      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 float rounded-(--corner) px-4 pt-2">
         <div className="flex items-center gap-1">
           <Link href="/today" aria-label="Back to workouts" className="-ml-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="back" /></Link>
           <h1 className="min-w-0 flex-1 truncate !text-lg sm:!text-2xl">{name}</h1>
           <button className={`${open || !doneCount ? "btn-quiet" : "btn-primary"} !min-h-11 shrink-0 !px-4`} onClick={() => finish()} disabled={finishing}>{finishing ? "Finishing…" : "Finish"}</button>
         </div>
-        <dl className="mt-1 flex items-end gap-6 pb-3 tabular-nums">
+        <dl className="mt-1 flex items-end gap-6 pb-2 tabular-nums">
           {[["Time", time], ["Volume", formatVolume(volume, mainUnit)], ["Sets", `${doneCount}/${all.length}`]].map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="figure mt-0.5 text-2xl">{v}</dd></div>)}
           <p role="status" className={`ml-auto text-sm ${status === "failed" ? "text-danger" : "text-muted"}`}>{status === "saved" ? "Saved" : status === "saving" ? "Saving…" : "Not sent yet"}</p>
         </dl>
-        <div className="-mx-4 h-0.5 sm:-mx-8" role="img" aria-label={`${doneCount} of ${all.length} sets done`}><div className="h-0.5 bg-ink transition-[width] duration-300" style={{ width: `${all.length ? (doneCount / all.length) * 100 : 0}%` }} /></div>
+        <div className="mb-2 h-1 rounded-full bg-white/15" role="img" aria-label={`${doneCount} of ${all.length} sets done`}><div className="h-1 rounded-full bg-ink transition-[width] duration-300" style={{ width: `${all.length ? (doneCount / all.length) * 100 : 0}%` }} /></div>
       </div>
 
       {error && (

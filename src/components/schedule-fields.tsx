@@ -17,7 +17,7 @@ export function ScheduleFields({ value, onChange, hint }: { value: ScheduleText;
   return (
     <section aria-label="Days and weeks" className="panel flex flex-col gap-4 p-edge">
       <div><h2>Days and weeks</h2><p className="mt-1 text-muted">{hint}</p></div>
-      <div role="group" aria-label="Days" className="grid grid-cols-7 gap-1">
+      <div role="group" aria-label="Days" className="-mx-2 grid grid-cols-4 gap-0.5 min-[375px]:grid-cols-7">
         {WEEKDAYS.map((d, i) => <button key={d} type="button" aria-pressed={days.includes(i + 1)} onClick={() => toggle(i + 1)} className="chip w-full justify-center !bg-raised !px-0 text-sm aria-pressed:!bg-ink">{d}</button>)}
       </div>
       {days.length > 0 && (

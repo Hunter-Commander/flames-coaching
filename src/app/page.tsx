@@ -10,14 +10,18 @@ import { getUser, googleOn } from "@/lib/auth";
 import { programs } from "@/lib/programs";
 import { exercises } from "@/lib/exercises";
 
+/** Real pages of the app with made-up numbers. */
+const screens = [
+  { src: "/shots/log.webp", title: "Log it in seconds", text: "Last time's numbers sit next to today's. Tap to finish a set and the rest timer starts.", alt: "A squat workout: three sets with weight and reps, beside last time's 100 kg for 8." },
+  { src: "/shots/food.webp", title: "Eat for your goal", text: "Set daily calorie and macro targets, then log meals from a list of over 8,000 foods or add your own.", alt: "A day of food: 1,337 kcal left, with protein, carbs and fat so far, and breakfast below." },
+  { src: "/shots/progress.webp", title: "See the work add up", text: "Strength charts, personal bests, muscles trained and body weight, all in one place.", alt: "Progress: 3 hours 16 minutes trained this week, a chart of the last 12 weeks and the days trained." },
+];
+
 export default async function Home() {
   if (await getUser()) redirect("/today");
   const points = [
     ["Work with a coach", "Get routines, daily targets and feedback from your coach. You choose what they see."],
     ["Follow a program", `${programs.length} programs from beginner to advanced. Each day is laid out, and the reps change as the weeks go on.`],
-    ["Log it in seconds", "Last time's numbers sit next to today's. Tap to finish a set and the rest timer starts."],
-    ["Eat for your goal", "Set daily calorie and macro targets, then log meals from a list of over 8,000 foods or add your own."],
-    ["See the work add up", "Strength charts, personal bests, muscles trained and body weight, all in one place."],
   ];
   return (
     <div className="welcome overflow-x-clip">
@@ -40,7 +44,18 @@ export default async function Home() {
         </div>
       </div>
       <main className="mx-auto flex max-w-5xl flex-col gap-16 px-4 py-14 sm:px-8 sm:py-20">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{points.map(([title, text]) => <div key={title}><h2>{title}</h2><p className="mt-2 text-muted">{text}</p></div>)}</div>
+        <section aria-label="Inside the app">
+          <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 [scroll-padding-inline:1rem] [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
+            {screens.map((x) => (
+              <li key={x.src} className="flex w-[82%] max-w-80 shrink-0 snap-start flex-col gap-5 md:w-auto md:max-w-none">
+                <div className="flex-1"><h2>{x.title}</h2><p className="mt-2 text-muted">{x.text}</p></div>
+                <img src={x.src} alt={x.alt} width={780} height={1252} loading="lazy" className="h-auto w-full rounded-(--corner) border border-line" />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-muted">Shown with sample numbers.</p>
+        </section>
+        <div className="grid gap-8 sm:grid-cols-2">{points.map(([title, text]) => <div key={title}><h2>{title}</h2><p className="mt-2 text-muted">{text}</p></div>)}</div>
         <div>
           <h2 className="poster !text-5xl sm:!text-7xl">Pick your program</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2">

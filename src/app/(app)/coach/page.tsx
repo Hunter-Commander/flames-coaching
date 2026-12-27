@@ -61,7 +61,7 @@ export default async function Coach() {
               {p.coachNote && <p className="whitespace-pre-line break-words border-l-2 border-muted pl-3 text-muted">{p.coachNote}</p>}
               <p className="line-clamp-2 flex-1 text-sm text-muted">{exerciseNames(p.exercises)}</p>
               {scheduleOf(p) && <ScheduleLine schedule={scheduleOf(p)!} trained={trained(p.id)} today={today} />}
-              <p className="text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>
+              {(dates[p.id] || !scheduleOf(p)) && <p className="text-sm text-muted">{dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"}</p>}
               {!active && <form action={startWorkout.bind(null, p.id)}><Submit className="btn-quiet !min-h-11 w-full"><Icon name="play" className="size-4 text-link" />Start routine</Submit></form>}
             </li>
           ))}

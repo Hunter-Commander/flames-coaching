@@ -3,9 +3,11 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./db";
+import { mailOn, sendResetLink } from "./mail";
 import * as schema from "./schema";
 import type { Unit } from "./units";
 
@@ -25,7 +27,12 @@ export const googleOn = !!clientId && !!clientSecret;
 export const auth = betterAuth({
   baseURL: { allowedHosts: hosts, protocol: process.env.VERCEL ? "https" : "http" },
   database: drizzleAdapter(db, { provider: "pg", schema }),
-  emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  emailAndPassword: {
+    enabled: true, minPasswordLength: 8, revokeSessionsOnPasswordReset: true,
+    ...(mailOn && { sendResetPassword: ({ user, url }) => sendResetLink(user.email, url) }),
+  },
+  // The email goes out after the answer, so how long that takes doesn't give away who has an account.
+  advanced: { backgroundTasks: { handler: (task) => after(() => task) } },
   // Emails aren't checked at sign-up, so Google never joins an existing account by itself: whoever made it might not own the
   // address. People connect it in Settings, signed in with their password.
   socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret, prompt: "select_account" } } : {},

@@ -33,7 +33,7 @@ export function BodyWeight({ entries, unit }: { entries: Entry[]; unit: Unit }) 
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
       {entries.length > 1 && <div className="mt-3"><ProgressChart height={160} unit={unit} title="Body weight" points={entries.map((e) => ({ t: Date.parse(e.day), label: show(e.day), value: fromKg(e.weight, unit) }))} /></div>}
       {entries.length > 0 && (
-        <details className="-mb-2 mt-1"><summary className="py-2 text-muted">All entries</summary>
+        <details className="-mb-2 mt-1"><summary className="py-2.5 text-muted">All entries</summary>
           <ul className="divide-y divide-line">{[...entries].reverse().map((e) => (
             <li key={e.id} className="flex items-center justify-between"><span>{show(e.day)}</span><span className="flex items-center tabular-nums">{fromKg(e.weight, unit)} {unit}
               <button className="-mr-3 grid size-11 place-items-center text-muted hover:text-danger" aria-label={`Delete ${show(e.day)}`} onClick={() => start(() => deleteBodyWeight(e.id))}><Icon name="trash" className="size-5" /></button></span></li>

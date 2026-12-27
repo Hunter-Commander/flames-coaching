@@ -48,7 +48,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
                 : <span key={day} className={`${box} bg-raised ${day === today ? "outline outline-ink" : ""}`} />;
             })}
           </div>
-          <p className="mt-3 text-sm text-muted">Each column is a week, Monday at the top. Brighter means more sets. Tap a day to open it.</p>
+          <p className="mt-3 text-sm text-muted">Each column is a week, Monday at the top. Brighter means more sets. Tap a day to open it, or pick a workout from the list below.</p>
         </section>
       )}
       {months.map((m) => (

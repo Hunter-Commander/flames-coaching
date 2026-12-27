@@ -7,4 +7,5 @@ export type FeedItem = {
 export type Client = Person & { since: Date; last: Date | null; week: number };
 
 /** A client who hasn't trained for a week, counted from when they joined if they never have. */
-export const needsCheckIn = (c: Client, now = Date.now()) => now - Math.max(+(c.last ?? 0), +c.since) >= 7 * 864e5;
+export const needsCheckIn = (c: Client) => quietDays(c) >= 7;
+export const quietDays = (c: Client, now = Date.now()) => Math.floor((now - Math.max(+(c.last ?? 0), +c.since)) / 864e5);

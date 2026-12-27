@@ -85,7 +85,7 @@
   .btn-google:hover { background: #1f1f20; }
   .btn-quiet { @apply bg-raised hover:bg-pill; box-shadow: var(--edge); }
   .btn-text { @apply px-3 text-muted hover:text-ink; }
-  .field { @apply min-h-12 w-full rounded-xl border border-line bg-sunken px-4 text-base shadow-[inset_0_2px_6px_rgb(0_0_0/0.4)] placeholder:text-muted focus:border-ink focus:outline-none; }
+  .field { @apply min-h-12 w-full rounded-xl border border-white/40 bg-sunken px-4 text-base shadow-[inset_0_2px_6px_rgb(0_0_0/0.4)] placeholder:text-muted focus:border-ink focus:outline-none; }
   .glass, .panel { background: var(--pane); box-shadow: var(--edge), 0 14px 32px -16px rgb(0 0 0 / 0.75); }
   .panel, .stage { border-radius: var(--corner); }
   /* Glass over moving content. */

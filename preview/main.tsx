@@ -3,6 +3,8 @@ import AppLayout from "@/app/(app)/layout";
 import AuthLayout from "@/app/(auth)/layout";
 import Home from "@/app/page";
 import NotFound from "@/app/not-found";
+import Privacy from "@/app/privacy/page";
+import Terms from "@/app/terms/page";
 import SignIn from "@/app/(auth)/sign-in/page";
 import SignUp from "@/app/(auth)/sign-up/page";
 import Today from "@/app/(app)/today/page";
@@ -28,7 +30,7 @@ import Settings from "@/app/(app)/settings/page";
 import { run } from "./run";
 
 run([
-  [/^\/$/, Home, null], [/^\/sign-in$/, SignIn, AuthLayout], [/^\/sign-up$/, SignUp, AuthLayout],
+  [/^\/$/, Home, null], [/^\/privacy$/, Privacy, null], [/^\/terms$/, Terms, null], [/^\/sign-in$/, SignIn, AuthLayout], [/^\/sign-up$/, SignUp, AuthLayout],
   [/^\/welcome$/, Welcome, null], [/^\/today$/, Today, AppLayout], [/^\/plans$/, Plans, AppLayout], [/^\/plans\/new$/, NewPlan, AppLayout],
   [/^\/plans\/(?<id>[^/]+)$/, EditPlan, AppLayout], [/^\/exercises$/, Exercises, AppLayout],
   [/^\/exercises\/(?<slug>[^/]+)$/, ExercisePage, AppLayout], [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, AppLayout],

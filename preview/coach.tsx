@@ -1,6 +1,8 @@
 // The pages of the coach app.
 import AuthLayout from "~/app/(auth)/layout";
 import SetUp from "~/app/(auth)/set-up/page";
+import Privacy from "~/app/privacy/page";
+import Terms from "~/app/terms/page";
 import SignIn from "~/app/(auth)/sign-in/page";
 import SignUp from "~/app/(auth)/sign-up/page";
 import DeskLayout from "~/app/(desk)/layout";
@@ -18,7 +20,7 @@ import NotFound from "~/app/not-found";
 import { run } from "./run";
 
 run([
-  [/^\/$/, Home, null], [/^\/sign-in$/, SignIn, AuthLayout], [/^\/sign-up$/, SignUp, AuthLayout], [/^\/set-up$/, SetUp, AuthLayout],
+  [/^\/$/, Home, null], [/^\/privacy$/, Privacy, null], [/^\/terms$/, Terms, null], [/^\/sign-in$/, SignIn, AuthLayout], [/^\/sign-up$/, SignUp, AuthLayout], [/^\/set-up$/, SetUp, AuthLayout],
   [/^\/clients$/, Clients, DeskLayout], [/^\/clients\/(?<id>[^/]+)$/, ClientPage, DeskLayout], [/^\/assign$/, Assign, DeskLayout], [/^\/invite$/, Invite, DeskLayout],
   [/^\/plans$/, Routines, DeskLayout], [/^\/plans\/new$/, NewRoutine, DeskLayout], [/^\/plans\/(?<id>[^/]+)$/, EditRoutine, DeskLayout],
   [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, DeskLayout], [/^\/settings$/, Settings, DeskLayout],
