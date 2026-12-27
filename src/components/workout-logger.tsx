@@ -287,7 +287,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
 
   return (
     <div className="-mt-2 flex flex-col gap-3 sm:gap-4">
-      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 float rounded-(--corner) px-4 pt-2">
+      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 float edge-top rounded-(--corner) px-4 pt-2">
         <div className="flex items-center gap-1">
           <Link href="/today" aria-label="Back to workouts" className="-ml-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="back" /></Link>
           <h1 className="min-w-0 flex-1 truncate !text-lg sm:!text-2xl">{name}</h1>
