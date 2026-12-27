@@ -4,7 +4,8 @@ A workout app: follow a multi-week program or your own routines, log sets and me
 
 ## Deploy to Vercel
 
-1. Push this folder to a **private** GitHub repository. It contains licensed video clips, which must not be published as files.
+1. Import this repository, or push the folder to your own. The MoveKit clips may not be published as files, so a public copy leaves out `movekit/` and `public/movekit/`, and the contact address in `src/lib/brand.ts` is empty there.
+   To bring them back, run `MOVEKIT_ASSETS_DIR=public/movekit npx movekit import` and fill in `CONTACT_EMAIL`. Only commit the clips to a **private** repository.
 2. In Vercel, choose **Add New > Project** and import the repository. The first deploy fails until steps 3 and 4 are done; that's expected.
 3. In the project's **Storage** tab, create a **Neon** Postgres database and connect it. This sets `DATABASE_URL`.
 4. In **Settings > Environment Variables**, add `BETTER_AUTH_SECRET`. Generate a value with `openssl rand -base64 32`.
