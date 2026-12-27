@@ -3,12 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useReady } from "@/lib/use-ready";
-import type { Way } from "@/lib/sign-in-ways";
-import { SocialButton, socialProblem } from "./social";
+import { GoogleButton, googleProblem } from "./google";
 
 /** `home` is where people land. `welcome` runs once for a new account; if it fails, `home` has to cope. */
-export function AuthForm({ mode, next, home = "/today", welcome, ways, problem, by }: { mode: "in" | "up"; ways: Way[]; problem?: string; by?: string; next?: string; home?: string; welcome?: () => Promise<void> }) {
-  const [error, setError] = useState(() => socialProblem(problem, by));
+export function AuthForm({ mode, next, home = "/today", welcome, google, problem }: { mode: "in" | "up"; google: boolean; problem?: string; next?: string; home?: string; welcome?: () => Promise<void> }) {
+  const [error, setError] = useState(() => googleProblem(problem));
   const [busy, setBusy] = useState(false);
   const ready = useReady();
   const up = mode === "up";
@@ -39,9 +38,9 @@ export function AuthForm({ mode, next, home = "/today", welcome, ways, problem, 
   // "post" keeps the password out of the address if the browser ever submits this itself.
   return (
     <form method="post" onSubmit={submit} className="flex flex-col gap-4">
-      {ways.length > 0 && (
+      {google && (
         <>
-          {ways.map((w) => <SocialButton key={w} by={w} to={next ?? home} back={`/sign-in${query}`} onError={setError} className="!min-h-14 w-full text-lg" />)}
+          <GoogleButton to={next ?? home} back={`/sign-in${query}`} onError={setError} className="!min-h-14 w-full text-lg" />
           <p className="flex items-center gap-4 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or use your email</p>
         </>
       )}

@@ -5,10 +5,8 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { appleSecret } from "./apple";
 import { db } from "./db";
 import * as schema from "./schema";
-import type { Way } from "./sign-in-ways";
 import type { Unit } from "./units";
 
 // Only this project's own hosts are trusted. "*.vercel.app" would trust every site on Vercel.
@@ -21,23 +19,16 @@ const hosts = [
 ].filter((h): h is string => !!h);
 
 const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = process.env;
-const google = clientId && clientSecret ? { clientId, clientSecret, prompt: "select_account" as const } : null, apple = appleSecret();
-/** A button only shows once its keys are set. */
-export const ways: Way[] = [...(google ? ["google" as const] : []), ...(apple ? ["apple" as const] : [])];
+/** The Google button only shows once both keys are set. */
+export const googleOn = !!clientId && !!clientSecret;
 
 export const auth = betterAuth({
   baseURL: { allowedHosts: hosts, protocol: process.env.VERCEL ? "https" : "http" },
   database: drizzleAdapter(db, { provider: "pg", schema }),
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
-  // Emails aren't checked at sign-up, so Google and Apple never join an existing account by itself: whoever made it might not own the
-  // address. People connect them in Settings, signed in with their password.
-  socialProviders: {
-    ...(google && { google }),
-    // Apple gives the name only the first time, and only if they agree. The welcome page asks for it anyway.
-    ...(apple && { apple: { ...apple, mapProfileToUser: (p: { name?: string; email?: string }) => ({ name: p.name || (p.email && !p.email.endsWith("@privaterelay.appleid.com") ? p.email.split("@")[0] : "New member") }) } }),
-  },
-  // Apple sends people back with a form from its own address.
-  trustedOrigins: apple ? ["https://appleid.apple.com"] : [],
+  // Emails aren't checked at sign-up, so Google never joins an existing account by itself: whoever made it might not own the
+  // address. People connect it in Settings, signed in with their password.
+  socialProviders: clientId && clientSecret ? { google: { clientId, clientSecret, prompt: "select_account" } } : {},
   account: { encryptOAuthTokens: true, accountLinking: { disableImplicitLinking: true } },
   onAPIError: { errorURL: "/sign-in" },
   user: {
@@ -54,11 +45,10 @@ export const getUser = cache(async () => {
   return session ? { ...session.user, unit: (session.user.unit === "lb" ? "lb" : "kg") as Unit } : null;
 });
 
-/** The ways this person can sign in. `google` and `apple` are the ids that disconnecting needs. */
+/** The ways this person can sign in. `google` is the id that disconnecting needs. */
 export async function getSignInMethods(userId: string) {
   const rows = await db.select({ id: schema.account.id, by: schema.account.providerId }).from(schema.account).where(eq(schema.account.userId, userId));
-  const id = (by: Way) => rows.find((r) => r.by === by)?.id ?? null;
-  return { password: rows.some((r) => r.by === "credential"), google: id("google"), apple: id("apple"), ways };
+  return { password: rows.some((r) => r.by === "credential"), google: rows.find((r) => r.by === "google")?.id ?? null, googleOn };
 }
 
 export async function requireUser() {
