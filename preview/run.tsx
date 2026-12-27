@@ -1,7 +1,8 @@
 // Renders an app's real pages in the browser. Server pages are async functions, so we can call them directly.
-import { Fragment, startTransition, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, startTransition, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Missing, Redirect, current, currentTick, go, home, subscribe } from "./shims/navigation";
+import { Opening, startOpening } from "@/components/opening";
 import { persist, reset, state, showSamples } from "./shims/store";
 import { searchExercises, summarize } from "@/lib/exercises";
 import { searchFoods } from "@/lib/foods";
@@ -47,7 +48,9 @@ export function run(routes: Routes, NotFound: Page) {
       render(current()).then((t) => { if (live && t) startTransition(() => setTree(t)); });
       return () => { live = false; };
     }, [tick]);
-    return tree;
+    const ready = !!tree;
+    useLayoutEffect(() => { if (ready) startOpening(); }, [ready]);
+    return <><Opening script={false} />{tree}</>;
   }
 
   // The frame around the preview (shell.html) sends these.

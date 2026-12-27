@@ -12,5 +12,5 @@ export function Flame({ className }: { className?: string }) {
 /** The flame with the app's name in two lines, so it stays short beside the buttons in a phone's header. */
 export function Logo({ coach }: { coach?: boolean }) {
   const [first, second] = (coach ? COACH_NAME : APP_NAME).split(" ");
-  return <span className="inline-flex items-center gap-2"><Flame className="h-8 shrink-0" /><span className="poster text-xl !leading-[0.86]"><span className="block">{first} </span><span className="block">{second}</span></span></span>;
+  return <span className="inline-flex items-center gap-2"><Flame className="logo-flame h-8 shrink-0" /><span className="poster text-xl !leading-[0.86]"><span className="block">{first} </span><span className="block">{second}</span></span></span>;
 }

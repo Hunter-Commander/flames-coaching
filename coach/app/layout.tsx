@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Geist } from "next/font/google";
 import { COACH_NAME } from "@/lib/brand";
+import { Opening } from "@/components/opening";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-body" });
@@ -18,8 +19,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable}`}>
+      <body><Opening />{children}</body>
     </html>
   );
 }

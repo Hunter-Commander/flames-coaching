@@ -172,6 +172,33 @@ dialog { --float: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 2
   .pop { animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .on-the-way { animation: show-late 0.01s linear 0.2s backwards !important; } }
+/*
+ * Opening. The phone's own start screen shows the flame in the middle on black, so this begins the same way: the flame
+ * breathes in once, flies to its place in the header and the page comes up behind it. Only transform and opacity move.
+ */
+.opening, .opening-flame { display: none; }
+[data-opening] .opening { display: block; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: var(--bg); animation: open-curtain 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both; }
+[data-opening] .opening-flame { display: block; position: fixed; z-index: 91; top: calc(50% - 3rem); left: calc(50% - 2.2rem); width: 4.4rem; height: 6rem; pointer-events: none; will-change: transform; animation: open-fade 1s both; }
+[data-opening="fly"] .opening-flame { animation-name: open-fly; animation-duration: 1.05s; }
+/* The real one takes over the moment the flame lands. */
+[data-opening="fly"] .logo-flame { animation: open-wait 1.03s step-end; }
+[data-opening] main { animation: open-settle 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.55s backwards; }
+[data-opening] header ~ main { --rise: 14px; }
+[data-opening] .stage .lit { animation-delay: 0.95s; }
+@keyframes open-curtain { to { opacity: 0; visibility: hidden; } }
+@keyframes open-fly {
+  0% { transform: scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+  38% { transform: scale(1.1); animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1); }
+  98% { transform: var(--fly); opacity: 1; }
+  100% { transform: var(--fly); opacity: 0; }
+}
+@keyframes open-fade {
+  0% { transform: scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+  45% { transform: scale(1.1); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  85%, 100% { transform: scale(1.35); opacity: 0; }
+}
+@keyframes open-wait { from { opacity: 0; } to { opacity: 0; } }
+@keyframes open-settle { from { opacity: 0; transform: translateY(var(--rise, 0)); } }
 @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } }
 /* Icons: each part moves once while its control is being touched or hovered (icon-motion.tsx sets data-moving). */
 [data-icon] :is(.i-beat, .i-wag, .i-half, .i-play) { transform-box: fill-box; transform-origin: center; }
