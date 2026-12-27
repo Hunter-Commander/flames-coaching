@@ -16,8 +16,9 @@ export async function requireCoach() {
 }
 export const getClient = async (_: string, id: string): Promise<Coaching | undefined> => social().clients.find((c) => c.id === id);
 export const getClients = async (_: string): Promise<Client[]> => social().clients.map((c) => ({
-  id: c.id, name: c.name, since: c.since, last: c.workouts[0]?.finishedAt ?? null, week: c.workouts.filter((w) => +w.finishedAt! > Date.now() - 7 * 864e5).length,
+  id: c.id, name: c.name, since: c.since, last: c.workouts[0]?.finishedAt ?? null, week: c.workouts.filter((w) => +w.finishedAt! > Date.now() - 7 * 864e5).length, waiting: !!c.checkIns?.some((x) => !x.answeredAt),
 }));
+export const getSentCheckIns = async (_: string, id: string) => [...(social().clients.find((c) => c.id === id)?.checkIns ?? [])].sort((a, b) => (a.week < b.week ? 1 : -1));
 const all = () => social().clients.flatMap((c) => c.workouts.map((w) => ({ owner: person(c.id), w })));
 export async function getClientWorkout(_: string, id: string) { const hit = all().find((x) => x.w.id === id); return hit && { ...hit.w, hidden: false, owner: hit.owner }; }
 export async function getFeed(_: string, o: { before?: Date; who?: string; seenAt?: Date } = {}) {

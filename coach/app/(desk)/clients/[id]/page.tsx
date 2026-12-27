@@ -3,12 +3,15 @@ import { Back } from "@/components/back";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { ClientTargets, RemoveClient, TakeBack } from "~/components/coach-buttons";
+import { CheckInAnswer } from "~/components/check-in-answer";
 import { FeedCard } from "~/components/feed-card";
+import { CheckInView } from "@/components/check-in-view";
 import { Icon } from "@/components/icon";
 import { ProgressChart } from "@/components/progress-chart";
 import { ScheduleLine } from "@/components/schedule-line";
 import { Stat } from "@/components/stat";
-import { getClient, getClientDetails, getClients, getFeed, getSentRoutines, requireCoach } from "~/lib/queries";
+import { getClient, getClientDetails, getClients, getFeed, getSentCheckIns, getSentRoutines, requireCoach } from "~/lib/queries";
+import { adviceText, stillFits } from "@/lib/check-in";
 import { timeAgo } from "@/lib/coaching";
 import { avoidText, dietName } from "@/lib/diet";
 import { activities, whole } from "@/lib/food";
@@ -28,11 +31,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   if (!client) notFound();
   const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
   const tz = await getTimeZone(), today = dayKey(new Date(), tz);
-  const [clients, sent, feed, weights, food, target, about] = await Promise.all([
+  const [clients, sent, feed, weights, food, target, about, checkIns] = await Promise.all([
     getClients(user.id), getSentRoutines(user.id, client.id), getFeed(user.id, { who: client.id, before }),
     // Read only when the client has turned these on.
-    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id),
+    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id), getSentCheckIns(user.id, client.id),
   ]);
+  const [latest, ...earlier] = checkIns, change = latest && !latest.decision && stillFits(latest.advice, target) ? { from: latest.advice.at.kcal, to: latest.advice.to.kcal } : null;
   const plan = about.details && planFor(about.details);
   const lines = await getWorkoutLines(feed.items.map((i) => i.id));
   const now = clients.find((c) => c.id === client.id);
@@ -48,6 +52,21 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <div><dd className="figure text-3xl">{now?.week ?? 0}</dd><dt className="mt-1 text-sm text-muted">Workouts, last 7 days</dt></div>
             <div><dd className="figure text-3xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
           </dl>
+          {latest && (
+            <section aria-label="Weekly check-in" className="panel flex flex-col gap-4 p-edge">
+              <div><h2>Check-in, {show(latest.day)}</h2>{!latest.answeredAt && <p className="text-sm text-muted">Waiting for your answer</p>}</div>
+              <CheckInView item={latest} before={earlier[0]} unit={user.unit} who={client.name} />
+              {client.shareFood ? <p className="border-t border-line pt-4">{adviceText(latest.advice, user.unit, client.name)}{latest.advice.kind === "change" && !change && (latest.decision ? latest.decision === "took" ? " Changed." : " You kept the targets." : " The targets have changed since.")}</p>
+                : <p className="border-t border-line pt-4 text-muted">Calorie suggestions show up here once {client.name} shares their food.</p>}
+              <CheckInAnswer key={latest.id} id={latest.id} name={client.name} change={change} reply={latest.reply} />
+              {earlier.length > 0 && (
+                <ul className="-mb-2 divide-y divide-line border-t border-line">{earlier.map((c, i) => (
+                  <li key={c.id}><details><summary className="flex min-h-12 items-center justify-between gap-3"><span className="font-medium">{show(c.day)}</span><span className="tabular-nums text-muted">{fromKg(c.kg, user.unit)} {user.unit}</span></summary>
+                    <div className="flex flex-col gap-3 pb-4"><CheckInView item={c} before={earlier[i + 1]} unit={user.unit} who={client.name} />{c.reply && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3"><span className="block text-sm text-muted">You answered</span>{c.reply}</p>}</div></details></li>
+                ))}</ul>
+              )}
+            </section>
+          )}
           {about.details && (
             <section aria-label="About" className="panel flex flex-col gap-4 p-edge">
               <div><h2>About {client.name}</h2><p className="text-sm text-muted">Answered {timeAgo(about.details.updatedAt, tz, true)}</p></div>
@@ -88,7 +107,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <section aria-label="Daily targets" className="panel p-edge">
               <h2>Daily targets</h2>
               <p className="mt-1 text-muted">{!target ? `${client.name} has no targets yet.` : target.coachId === user.id ? `Set by you${target.setAt ? ` ${timeAgo(target.setAt, tz, true)}` : ""}.` : `Set by ${client.name}${target.setAt ? ` ${timeAgo(target.setAt, tz, true)}` : ""}. Saving replaces them.`}</p>
-              <ClientTargets client={{ id: client.id, name: client.name }} current={target} />
+              <ClientTargets key={latest?.decision} client={{ id: client.id, name: client.name }} current={target} />
             </section>
           )}
           {food && (

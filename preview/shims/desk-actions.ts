@@ -1,5 +1,6 @@
 // Same functions as coach/lib/actions.ts, writing the sample data.
 import type { Result } from "@/lib/coaching";
+import { stillFits } from "@/lib/check-in";
 import { go, refresh } from "./navigation";
 import { persist, state, uid } from "./store";
 const saved = (): Result => { persist(); refresh(); return { ok: true }; };
@@ -21,6 +22,12 @@ export async function assignRoutine({ planId, clientIds, note, schedule }: { pla
 export async function setClientTargets(id: string, t: any): Promise<Result> {
   if (!(t.kcal >= 800 && t.kcal <= 10000)) return { ok: false, error: "Check the numbers. Calories need to be between 800 and 10,000." };
   s().clients.find((c) => c.id === id)!.target = { ...t, coachId: state.user.id, setAt: new Date() };
+  return saved();
+}
+export async function answerCheckIn({ id, decision, reply }: { id: string; decision: "took" | "kept" | null; reply: string }): Promise<Result> {
+  const client = s().clients.find((c) => c.checkIns?.some((x) => x.id === id))!, item = client.checkIns!.find((x) => x.id === id)!;
+  if (decision === "took" && stillFits(item.advice, client.target)) client.target = { ...item.advice.to, coachId: state.user.id, setAt: new Date() };
+  Object.assign(item, { answeredAt: new Date(), ...(decision && { decision }), ...(reply.trim() && { reply: reply.trim() }) });
   return saved();
 }
 export async function takeBackRoutine(id: string) { for (const c of s().clients) c.plans = c.plans.filter((p) => p.id !== id); return saved(); }

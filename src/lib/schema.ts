@@ -1,7 +1,8 @@
+import type { Advice, Feeling } from "./check-in";
 import type { Allergen, Diet } from "./diet";
 import { relations, sql } from "drizzle-orm";
 import {
-  type AnyPgColumn, bigint, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  type AnyPgColumn, bigint, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 import type { Meal, MealItem } from "./food";
@@ -141,6 +142,35 @@ export const eating = pgTable("eating", {
   userId: userRef().primaryKey(),
   diet: text("diet").$type<Diet>().notNull(),
   avoid: text("avoid").array().$type<Allergen[]>().notNull(),
+});
+
+/** One check-in a week. The weight is also saved in `body_weight`. */
+export const checkIn = pgTable("check_in", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  /** The Monday of its week. */
+  week: date("week", { mode: "string" }).notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  kg: doublePrecision("weight_kg").notNull(),
+  energy: text("energy").$type<Feeling>().notNull(),
+  sleep: text("sleep").$type<Feeling>().notNull(),
+  hunger: text("hunger").$type<Feeling>().notNull(),
+  note: text("note"),
+  /** The coach it was sent to. Nobody else can open it, and leaving that coach clears it. */
+  sentTo: text("sent_to").references(() => user.id, { onDelete: "set null" }),
+  /** What the app made of the numbers on that day, see check-in.ts. */
+  advice: jsonb("advice").$type<Advice>().notNull(),
+  decision: text("decision").$type<"took" | "kept">(),
+  reply: text("reply"),
+  answeredAt: ts("answered_at"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("one_check_in_per_week").on(t.userId, t.week), index().on(t.sentTo)]);
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+/** Kept apart, so lists of check-ins never load the pictures. */
+export const checkInPhoto = pgTable("check_in_photo", {
+  checkInId: uuid("check_in_id").primaryKey().references(() => checkIn.id, { onDelete: "cascade" }),
+  jpeg: bytes("jpeg").notNull(),
 });
 
 /* ---------- Food ---------- */

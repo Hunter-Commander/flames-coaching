@@ -6,8 +6,10 @@ import { getUser } from "@/lib/auth";
 import { getProfile } from "@/lib/coach-queries";
 import type { Activity, Coaching, Comment, Person } from "@/lib/coaching";
 import { db } from "@/lib/db";
+import type { CheckIn } from "@/lib/check-in";
+import { checkInColumns } from "@/lib/check-in-queries";
 import { readDetails } from "@/lib/intake-queries";
-import { coaching, eating, intake, plan, user, workout, workoutComment, workoutLike, workoutSet } from "@/lib/schema";
+import { checkIn, checkInPhoto, coaching, eating, intake, plan, user, workout, workoutComment, workoutLike, workoutSet } from "@/lib/schema";
 import type { Client, FeedItem } from "./clients";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -40,9 +42,17 @@ export async function getClients(me: string): Promise<Client[]> {
   return db.select({
     ...person, since: coaching.createdAt, last: max(workout.finishedAt),
     week: sql<number>`count(${workout.id}) filter (where ${workout.finishedAt} > now() - interval '7 days')`.mapWith(Number),
+    waiting: sql<boolean>`exists (select 1 from ${checkIn} where ${checkIn.userId} = ${coaching.clientId} and ${checkIn.sentTo} = ${me} and ${checkIn.answeredAt} is null and ${checkIn.createdAt} > now() - interval '14 days')`,
   }).from(coaching).innerJoin(user, eq(user.id, coaching.clientId))
     .leftJoin(workout, and(eq(workout.userId, coaching.clientId), isNotNull(workout.finishedAt), eq(workout.hidden, false)))
     .where(eq(coaching.coachId, me)).groupBy(user.id, coaching.clientId).orderBy(asc(user.name));
+}
+
+/** Check-ins a client sent to this coach, newest first. The calorie advice comes along only while they share their food. */
+export async function getSentCheckIns(me: string, clientId: string): Promise<CheckIn[]> {
+  const rows = await db.select({ ...checkInColumns, food: coaching.shareFood }).from(checkIn).innerJoin(coaching, and(eq(coaching.clientId, checkIn.userId), eq(coaching.coachId, me)))
+    .leftJoin(checkInPhoto, eq(checkInPhoto.checkInId, checkIn.id)).where(and(eq(checkIn.userId, clientId), eq(checkIn.sentTo, me))).orderBy(desc(checkIn.week)).limit(26);
+  return rows.map(({ food, ...r }) => (food ? r : { ...r, advice: { kind: "setup" }, decision: null }));
 }
 
 /** The one rule for a coach's access. Everything that shows or touches a client's workout goes through it. */

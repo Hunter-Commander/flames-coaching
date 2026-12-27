@@ -9,6 +9,7 @@ import { endProgram, startProgramDayAt, startWorkout } from "@/lib/actions";
 import { DayWorkouts } from "@/components/day-workouts";
 import { WeekDeck } from "@/components/week-deck";
 import { requireUser } from "@/lib/auth";
+import { hasCheckedIn } from "@/lib/check-in-queries";
 import { getMyCoach } from "@/lib/coach-queries";
 import { exercises } from "@/lib/exercises";
 import { isDay } from "@/lib/food";
@@ -23,12 +24,13 @@ type Split = "week" | "program" | "any";
 
 export default async function Workout({ searchParams }: { searchParams: Promise<{ split?: string; week?: string; day?: string }> }) {
   const user = await requireUser(), q = await searchParams;
-  const [plans, active, run, dates, totals, tz, coach, intake] = await Promise.all([
-    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getTimeZone(), getMyCoach(user.id), getIntake(user.id),
+  const tz = await getTimeZone(), today = dayKey(new Date(), tz);
+  const [plans, active, run, dates, totals, coach, intake, checkedIn] = await Promise.all([
+    getPlans(user.id), getActiveWorkout(user.id), getActiveRun(user.id), getPlanDates(user.id), getLogTotals(user.id), getMyCoach(user.id), getIntake(user.id), hasCheckedIn(user.id, weekStart(today)),
   ]);
   // New people answer a few questions first, or skip them. It never gets in the way of a workout.
   if (!intake.asked && !active) redirect("/welcome");
-  const today = dayKey(new Date(), tz), from = (p: (typeof plans)[number]) => (coach && p.coachId === coach.id ? `From ${coach.name}` : "");
+  const from = (p: (typeof plans)[number]) => (coach && p.coachId === coach.id ? `From ${coach.name}` : "");
 
   // Routines with planned days make a calendar week. The others can be done on any day.
   const dated = plans.flatMap((p) => { const schedule = scheduleOf(p); return schedule ? [{ ...p, schedule }] : []; });
@@ -47,6 +49,8 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
   const links: [string, IconName, string, string][] = [
     ...(split === "program" && dated.length ? [["/today?split=week", "play", "My week", plural(dated.length, "planned routine")] as [string, IconName, string, string]]
       : split !== "program" && program && at ? [["/today?split=program", "play", program.name, at.finished ? "Complete" : `Week ${at.week} of ${program.weeks}`] as [string, IconName, string, string]] : []),
+    // A reminder: once it's done, the way there is Progress.
+    ...(checkedIn ? [] : [["/check-in", "note", "Weekly check-in", "Due"] as [string, IconName, string, string]]),
     ["/plans", "edit", "Workout builder", plural(plans.length, "routine")],
     ["/exercises", "exercises", "Exercise library", `${exercises.length} moves`],
     ["/history", "history", "Workout logs", `${totals.n} logged`],

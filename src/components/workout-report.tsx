@@ -22,7 +22,7 @@ export function groupSets(sets: Workout["sets"]) {
 }
 
 /** A finished workout, the same for the person who did it and for their coach. */
-export async function WorkoutReport({ w, unit, units = {}, top, foot, linked = false }: { w: Omit<Workout, "hidden">; unit: Unit; units?: Units; top?: React.ReactNode; foot?: React.ReactNode; linked?: boolean }) {
+export async function WorkoutReport({ w, unit, units = {}, top, foot, after, linked = false }: { w: Omit<Workout, "hidden">; unit: Unit; units?: Units; top?: React.ReactNode; foot?: React.ReactNode; after?: React.ReactNode; linked?: boolean }) {
   const groups = groupSets(w.sets), [bests, tz] = await Promise.all([getBests(w.userId, [...new Set(groups.map((g) => g.slug))], w.startedAt), getTimeZone()]);
   const work = w.sets.filter((s) => s.kind !== "warmup");
   const volume = work.reduce((n, s) => n + s.weight * s.reps, 0);
@@ -52,6 +52,7 @@ export async function WorkoutReport({ w, unit, units = {}, top, foot, linked = f
         </dl>
         {foot}
       </section>
+      {after}
       {records.length > 0 && (
         <section className="rounded-(--corner) bg-gold p-5 text-bg sm:p-6">
           <h2 className="flex items-center gap-2"><Icon name="trophy" />{records.length === 1 ? "New personal best" : `${records.length} new personal bests`}</h2>

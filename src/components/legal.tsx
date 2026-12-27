@@ -6,7 +6,7 @@ const updated = "December 27, 2026";
 const privacy: [string, string[]][] = [
   ["What we keep", [
     "Your name, email and password. The password is scrambled, so nobody can read it. If you use Google, we keep the name, email and profile picture address Google gives us.",
-    "What you enter: age, sex, height, weight, activity and goal, what you eat and avoid, food logs, workouts, routines, notes, comments and likes.",
+    "What you enter: age, sex, height, weight, activity and goal, what you eat and avoid, food logs, workouts, routines, notes, comments and likes. Weekly check-ins hold your weight, answers, a note and a picture if you add one.",
     "When you sign in, your IP address and browser type, to keep accounts safe and limit password guessing.",
   ]],
   ["What we use it for", [
@@ -15,6 +15,7 @@ const privacy: [string, string[]][] = [
   ["What a coach sees", [
     "You only have a coach if you open their invite link and join. They then see your name, your finished workouts (except ones you hide) and your comments on them.",
     "Your age, sex, height, starting weight, activity, goal and eating choices are shared only if you say yes when asked. Your food log and body weight are off until you turn them on. Exercise notes are never shared.",
+    "A weekly check-in goes to your coach only if you choose to send it. They then see that weight, your answers, the note and the picture. Pictures are made smaller on your phone first, which also removes where they were taken.",
     "You can change this or leave your coach at any time, under Coach.",
   ]],
   ["Who else handles it", [

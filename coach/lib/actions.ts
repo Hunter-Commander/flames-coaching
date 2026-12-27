@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { stillFits } from "@/lib/check-in";
 import { endCoaching, getProfile, newCode } from "@/lib/coach-queries";
 import type { Result } from "@/lib/coaching";
 import { db } from "@/lib/db";
@@ -12,7 +13,7 @@ import { forClient } from "@/lib/plan-sets";
 import { getPlan } from "@/lib/queries";
 import { MAX_WEEKS } from "@/lib/schedule";
 import { scheduleInput } from "@/lib/schedule-input";
-import { coaching, foodTarget, plan, planExercise, socialProfile, workoutComment, workoutLike } from "@/lib/schema";
+import { checkIn, coaching, foodTarget, plan, planExercise, socialProfile, workoutComment, workoutLike } from "@/lib/schema";
 import { TARGETS_ERROR, targetsInput } from "@/lib/targets";
 import { getClientWorkout } from "./queries";
 
@@ -119,6 +120,32 @@ export async function setClientTargets(clientId: string, input: Macros): Promise
     return true;
   });
   if (!saved) return fail("This client doesn't share their food with you any more.");
+  refresh();
+  return { ok: true };
+}
+
+const answer = z.object({ id: z.uuid(), decision: z.enum(["took", "kept"]).nullable(), reply: z.string().trim().max(500) });
+/** Answers a check-in: a message, a decision on the suggested calories, or both. A second answer changes only what it holds. */
+export async function answerCheckIn(input: z.input<typeof answer>): Promise<Result> {
+  const user = await requireUser(), read = answer.safeParse(input);
+  if (!read.success) return fail("Keep your message under 500 characters.");
+  const { id, decision, reply } = read.data;
+  if (!decision && !reply) return fail("Write a message first.");
+  const problem = await db.transaction(async (tx) => {
+    const [row] = await tx.select({ client: checkIn.userId, advice: checkIn.advice, decision: checkIn.decision, food: coaching.shareFood }).from(checkIn)
+      .innerJoin(coaching, and(eq(coaching.clientId, checkIn.userId), eq(coaching.coachId, user.id)))
+      .where(and(eq(checkIn.id, id), eq(checkIn.sentTo, user.id))).for("update");
+    if (!row) return "You can't see this check-in any more.";
+    if (decision) {
+      if (!row.food) return "This client doesn't share their food with you any more.";
+      const [now] = await tx.select().from(foodTarget).where(eq(foodTarget.userId, row.client)).for("update");
+      if (row.decision || !stillFits(row.advice, now ?? null)) return "The targets have changed since this check-in. Reload the page.";
+      if (decision === "took") await tx.update(foodTarget).set({ ...row.advice.to, coachId: user.id, setAt: new Date() }).where(eq(foodTarget.userId, row.client));
+    }
+    await tx.update(checkIn).set({ answeredAt: new Date(), ...(decision && { decision }), ...(reply && { reply }) }).where(eq(checkIn.id, id));
+    return null;
+  });
+  if (problem) return fail(problem);
   refresh();
   return { ok: true };
 }

@@ -2,20 +2,23 @@ import Link from "next/link";
 import { BodyMap } from "@/components/body-map";
 import { BodyWeight } from "@/components/body-weight";
 import { Icon } from "@/components/icon";
+import { RewardsCard } from "@/components/reward-parts";
 import { WeeklyBars } from "@/components/weekly-bars";
 import { requireUser } from "@/lib/auth";
+import { getCheckIns, getTrained } from "@/lib/check-in-queries";
 import { getExercise } from "@/lib/exercises";
 import { dayKey, formatDate, getBodyWeights, getHistory, getSetCounts, getTimeZone } from "@/lib/queries";
+import { rewardsOf } from "@/lib/rewards";
+import { shortDay } from "@/lib/schedule";
 import { addDays, muscleSets, toLevels, weekStart, weekStreak } from "@/lib/stats";
 import { formatDuration, formatVolume, fromKg } from "@/lib/units";
 
 export const metadata = { title: "Progress" };
-const MILESTONES = [1, 5, 10, 25, 50, 100, 200, 365, 500, 1000];
 
 export default async function Progress() {
-  const user = await requireUser();
-  const [history, counts, weights, tz] = await Promise.all([
-    getHistory(user.id, { limit: 5000 }), getSetCounts(user.id, new Date(Date.now() - 7 * 864e5)), getBodyWeights(user.id), getTimeZone(),
+  const user = await requireUser(), tz = await getTimeZone();
+  const [history, counts, weights, trained, checkIns] = await Promise.all([
+    getHistory(user.id, { limit: 5000 }), getSetCounts(user.id, new Date(Date.now() - 7 * 864e5)), getBodyWeights(user.id), getTrained(user.id, tz), getCheckIns(user.id),
   ]);
   const today = dayKey(new Date(), tz), monday = weekStart(today);
   const days = history.map((w) => dayKey(w.startedAt, tz));
@@ -42,7 +45,7 @@ export default async function Progress() {
   ];
   const byMuscle = muscleSets(counts.map((c) => { const e = getExercise(c.slug); return { muscles: e?.muscles ?? [], secondary: e?.secondary ?? [], sets: c.sets }; }));
   const top = Object.entries(byMuscle).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const earned = MILESTONES.filter((n) => history.length >= n), next = MILESTONES.find((n) => history.length < n);
+  const lastCheckIn = checkIns[0], checkedIn = lastCheckIn?.week === monday;
 
   return (
     <>
@@ -66,9 +69,15 @@ export default async function Progress() {
               })}
             </ol>
           </section>
+          <Link href="/check-in" className="panel flex items-center gap-4 p-edge transition hover:bg-raised">
+            <span className={`grid size-11 shrink-0 place-items-center rounded-full ${checkedIn ? "bg-done text-on-done" : "bg-raised"}`}><Icon name={checkedIn ? "check" : "note"} className="size-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">Weekly check-in</span><span className="block text-sm text-muted">{checkedIn ? "Done for this week" : lastCheckIn ? `Due this week. Last one ${shortDay(lastCheckIn.day)}` : "Your weight and how you feel, once a week"}</span></span>
+            <Icon name="next" className="size-5 shrink-0 text-muted" />
+          </Link>
           <section className="panel p-edge"><BodyWeight entries={weights} unit={user.unit} /></section>
         </div>
         <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
+          <RewardsCard rewards={rewardsOf(trained, checkIns.length, today)} />
           <section className="panel p-edge">
             <h2>Muscles, last 7 days</h2>
             {top.length ? (
@@ -94,14 +103,6 @@ export default async function Progress() {
               ))}
             </dl>
             {last30 > 0 && <p className="mt-3 text-sm text-muted">{(last30 / (30 / 7)).toFixed(1)} workouts a week over the last 30 days</p>}
-            {next && <div className="mt-3 border-t border-line pt-3"><p className="flex justify-between"><span>Next: {next === 1 ? "first workout" : `${next} workouts`}</span><span className="tabular-nums text-muted">{history.length} of {next}</span></p>
-              <span className="mt-2 block h-1.5 rounded-full bg-raised"><span className="block h-full rounded-full bg-ink" style={{ width: `${(history.length / next) * 100}%` }} /></span></div>}
-            {earned.length > 0 && <ul aria-label="Milestones" className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-              {earned.slice(-3).reverse().map((n) => (
-                <li key={n} className="flex flex-col items-center"><span className="mb-1.5 grid size-9 place-items-center rounded-full bg-gold text-bg"><Icon name="trophy" className="size-5" /></span>
-                  <span className="font-medium leading-tight">{n === 1 ? "First workout" : `${n} workouts`}</span><span className="text-muted">{formatDate(history[history.length - n].startedAt, tz)}</span></li>
-              ))}
-            </ul>}
           </section>
           <section className="panel overflow-hidden pb-1.5">
             <div className="flex items-center justify-between pl-edge pr-3 pt-1 sm:pr-4"><h2>Recent workouts</h2><Link href="/history" className="flex min-h-11 items-center px-2 text-sm font-semibold text-link">See all</Link></div>

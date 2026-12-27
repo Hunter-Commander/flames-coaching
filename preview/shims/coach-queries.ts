@@ -20,5 +20,5 @@ function list(names: Map<string, string>, seenAt: Date): Activity[] {
 export const getFeedback = async (_: string, seenAt: Date) => list(new Map(state.workouts.map((w) => [w.id, w.name])), seenAt);
 export async function getNews(_: string) {
   const s = social();
-  return s.coach ? (await getFeedback("", s.seenAt)).filter((a) => a.isNew).length + state.plans.filter((p) => p.coachId && p.sentAt! > s.seenAt).length + Number(!!state.targets?.coachId && state.targets.setAt! > s.seenAt) : 0;
+  return s.coach ? (await getFeedback("", s.seenAt)).filter((a) => a.isNew).length + state.plans.filter((p) => p.coachId && p.sentAt! > s.seenAt).length + (state.checkIns ?? []).filter((c) => c.answeredAt && c.answeredAt > s.seenAt && (c.reply || c.decision === "kept")).length + Number(!!state.targets?.coachId && state.targets.setAt! > s.seenAt) : 0;
 }

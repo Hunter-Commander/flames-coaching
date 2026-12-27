@@ -14,7 +14,7 @@ export function Nav({ active }: Props) {
   // While logging, the whole screen belongs to the workout.
   if (active && path === `/workout/${active.id}`) return null;
 
-  const on = (href: string) => path.startsWith(href) || (href === "/today" && ["/plans", "/programs", "/history", "/exercises"].some((p) => path.startsWith(p)));
+  const on = (href: string) => path.startsWith(href) || (href === "/progress" && ["/check-in", "/rewards"].includes(path)) || (href === "/today" && ["/plans", "/programs", "/history", "/exercises"].some((p) => path.startsWith(p)));
   const away = active && path !== "/today";
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 edge-bottom px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:items-center sm:gap-3 sm:bg-none sm:p-0">

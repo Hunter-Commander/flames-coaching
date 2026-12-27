@@ -8,12 +8,13 @@ import { ScheduleLine } from "@/components/schedule-line";
 import { Submit } from "@/components/submit";
 import { startWorkout } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
+import { getCheckIns } from "@/lib/check-in-queries";
 import { getFeedback, getMyCoach, getProfile } from "@/lib/coach-queries";
 import { exerciseNames } from "@/lib/exercises";
 import { getTargets } from "@/lib/food-queries";
 import { getIntake } from "@/lib/intake-queries";
 import { dayKey, formatDate, getActiveWorkout, getPlanDates, getPlans, getPlanTimes, getTimeZone } from "@/lib/queries";
-import { isPlanned, scheduleOf } from "@/lib/schedule";
+import { isPlanned, scheduleOf, shortDay } from "@/lib/schedule";
 import { addDays } from "@/lib/stats";
 
 export const metadata = { title: "Coach" };
@@ -32,7 +33,8 @@ export default async function Coach() {
       </>
     );
   }
-  const [plans, active, dates, feedback, target, tz, { details }] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTargets(user.id), getTimeZone(), getIntake(user.id)]);
+  const [plans, active, dates, feedback, target, tz, { details }, checkIns] = await Promise.all([getPlans(user.id), getActiveWorkout(user.id), getPlanDates(user.id), getFeedback(user.id, profile.seenAt), getTargets(user.id), getTimeZone(), getIntake(user.id), getCheckIns(user.id, 8)]);
+  const answered = checkIns.find((c) => c.sentTo === coach.id && c.answeredAt);
   const routines = plans.filter((p) => p.coachId === coach.id), times = await getPlanTimes(user.id, routines.map((p) => p.id));
   const today = dayKey(new Date(), tz), trained = (id: string) => (times[id] ?? []).map((t) => dayKey(t, tz));
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, plans: routines.filter((p) => { const s = scheduleOf(p); return s && isPlanned(s, day); }) }));
@@ -40,6 +42,14 @@ export default async function Coach() {
     <>
       <h1>Coach</h1>
       <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="mt-1 text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
+      {answered && (
+        <section aria-label="Check-in answer" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3"><h2>Your check-in, {shortDay(answered.day)}</h2>{answered.answeredAt! > profile.seenAt && <NewDot />}</div>
+          <div className="panel flex flex-col gap-4 p-edge">
+            <p className="whitespace-pre-line break-words">{answered.reply || (answered.decision === "took" ? "Changed your calories. The new targets are below." : "Looked at it and kept your calories as they are.")}</p>
+            <Link href="/check-in" className="btn-quiet">Open check-ins</Link></div>
+        </section>
+      )}
       {week.some((d) => d.plans.length) && (
         <section aria-label="Next 7 days" className="flex flex-col gap-3">
           <h2>Next 7 days</h2>
@@ -78,7 +88,7 @@ export default async function Coach() {
         {feedback.length ? <ActivityList items={feedback} timeZone={tz} /> : <p className="panel p-edge text-muted">Comments and likes on your workouts from the last two weeks show up here.</p>}
       </section>
       <section aria-label="What your coach sees" className="panel flex flex-col gap-5 p-edge">
-        <div><h2>What {coach.name} sees</h2><p className="mt-1 text-muted">Your finished workouts, including past ones. To keep one private, open it and turn off “Show to my coach”. Exercise notes are never shared.</p></div>
+        <div><h2>What {coach.name} sees</h2><p className="mt-1 text-muted">Your finished workouts, including past ones. To keep one private, open it and turn off “Show to my coach”. Exercise notes are never shared. Check-ins go to {coach.name} only when you send them.</p></div>
         {details && <DetailsSwitch on={details.share} />}
         <FoodSwitch on={coach.shareFood} />
         <WeightSwitch on={coach.shareWeight} />
