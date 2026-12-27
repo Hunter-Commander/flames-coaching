@@ -57,7 +57,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
       <h1 className="sr-only">Workout</h1>
 
       {active && (
-        <section className="flex flex-wrap items-center justify-between gap-4 lead rounded-3xl p-5">
+        <section className="flex flex-wrap items-center justify-between gap-4 lead rounded-(--corner) p-5">
           <div><p className="text-sm">In progress</p><h2 className="poster !text-4xl">{active.name}</h2></div>
           <Link href={`/workout/${active.id}`} className="btn-light w-full sm:w-auto"><Icon name="play" className="size-5" />Continue workout</Link>
         </section>

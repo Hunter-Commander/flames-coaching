@@ -31,7 +31,7 @@ export function Cover({ program, tall, children }: { program: Program; tall?: bo
 
 export function ProgramCard({ program: p, active }: { program: Program; active?: boolean }) {
   return (
-    <Link href={`/programs/${p.id}`} className="panel block overflow-hidden !rounded-3xl transition active:scale-[0.99]">
+    <Link href={`/programs/${p.id}`} className="panel block overflow-hidden transition active:scale-[0.99]">
       <Cover program={p}>
         <LevelRow program={p} active={active} />
         <h2 className="poster mt-3 !text-4xl sm:!text-5xl">{p.name}</h2>

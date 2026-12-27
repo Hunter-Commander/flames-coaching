@@ -78,7 +78,7 @@ export function WeekDeck({ title, text, quiet, days, start, back, next, slides }
         <div className="text-center"><h2 className="!text-3xl sm:!text-4xl">{title}</h2>{text && <p className={quiet ? "sr-only" : "text-sm text-muted"}>{text}</p>}</div>
         <div>{arrow(next, "Week after", "right")}</div>
       </div>
-      <div role="group" aria-label="Days" className="-mx-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+      <div role="group" aria-label="Days" className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((d, i) => (
           <button key={d.key} type="button" aria-pressed={i === at} aria-label={`${d.label}, ${d.today ? "today, " : ""}${d.state === "rest" ? "rest day" : d.state}`} onClick={() => show(i)}
             className={`flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-sm transition-colors ${i === at ? "pill font-semibold text-ink" : d.today ? "font-semibold text-link hover:bg-raised" : "text-muted hover:bg-raised"}`}>

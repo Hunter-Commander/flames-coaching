@@ -35,7 +35,7 @@ function Resume({ id, name, startedAt }: { id: string; name: string; startedAt: 
   }, [rest]);
   const left = rest && now ? Math.max(0, Math.ceil((rest.end - now) / 1000)) : 0;
   return (
-    <Link href={`/workout/${id}`} className="mb-2 flex items-center justify-between gap-3 lead rounded-2xl px-4 py-3 sm:hidden">
+    <Link href={`/workout/${id}`} className="mb-2 flex items-center justify-between gap-3 lead rounded-(--corner) px-4 py-3 sm:hidden">
       <span className="truncate font-semibold">{name}</span>
       <span className="flex shrink-0 items-center gap-1 tabular-nums">{rest?.over ? "Rest over" : left ? `Rest ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : now ? `${Math.max(0, Math.floor((now - startedAt) / 60000))} min` : ""}<Icon name="next" className="size-5" /></span>
     </Link>
