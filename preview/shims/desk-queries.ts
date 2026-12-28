@@ -47,5 +47,6 @@ export async function getSentRoutines(_: string, id: string) {
   const c = social().clients.find((x) => x.id === id)!;
   return c.plans.map((p) => ({ ...p, sourceId: p.sourceId ?? null, sentAt: p.sentAt ?? null, times: c.workouts.filter((w) => w.planId === p.id).map((w) => w.startedAt) }));
 }
+export const getClientRoutines = async (_: string, id: string) => state.plans.filter((p) => p.forClientId === id);
 export const getCopies = async (_: string) => social().clients.flatMap((c) => c.plans.map((p) => ({ clientId: c.id, sourceId: p.sourceId!, note: p.coachNote ?? null, days: p.days ?? null, weeks: p.weeks ?? null, startsOn: p.startsOn ?? null })));
 export async function getClientDetails(_: string, id: string) { const c = social().clients.find((x) => x.id === id); return { details: c?.details ? { ...c.details, eating: c.eating ?? null, updatedAt: c.since } : null, hidden: false }; }

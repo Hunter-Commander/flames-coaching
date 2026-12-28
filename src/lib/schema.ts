@@ -82,6 +82,8 @@ export const plan = pgTable("plan", {
   coachId: text("coach_id").references(() => user.id, { onDelete: "set null" }),
   /** The coach's own routine this is a copy of, so sending it again updates the copy. */
   sourceId: uuid("source_id").references((): AnyPgColumn => plan.id, { onDelete: "set null" }),
+  /** On a coach's own routine: made for this one client, and nobody else can get it. */
+  forClientId: text("for_client_id").references(() => user.id, { onDelete: "set null" }),
   coachNote: text("coach_note"),
   sentAt: ts("sent_at"),
   /** The coach's schedule: weekdays (1 is Monday), for this many weeks counted from the start day. All three or none. */

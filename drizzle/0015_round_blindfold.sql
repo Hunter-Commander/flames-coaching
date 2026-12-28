@@ -1,0 +1,2 @@
+ALTER TABLE "plan" ADD COLUMN "for_client_id" text;--> statement-breakpoint
+ALTER TABLE "plan" ADD CONSTRAINT "plan_for_client_id_user_id_fk" FOREIGN KEY ("for_client_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;

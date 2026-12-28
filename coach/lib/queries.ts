@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import type { CheckIn } from "@/lib/check-in";
 import { checkInColumns } from "@/lib/check-in-queries";
 import { readDetails } from "@/lib/intake-queries";
-import { checkIn, checkInPhoto, coaching, eating, intake, plan, user, workout, workoutComment, workoutLike, workoutSet } from "@/lib/schema";
+import { checkIn, checkInPhoto, coaching, eating, intake, plan, planExercise, user, workout, workoutComment, workoutLike, workoutSet } from "@/lib/schema";
 import type { Client, FeedItem } from "./clients";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -150,6 +150,12 @@ export async function getSentRoutines(me: string, clientId: string) {
   ]);
   return plans.map((p) => ({ ...p, times: done.filter((d) => d.id === p.id).map((d) => d.at) }));
 }
+
+/** What this coach made for one client only, newest first. */
+export const getClientRoutines = (me: string, clientId: string) => db.query.plan.findMany({
+  where: and(eq(plan.userId, me), eq(plan.forClientId, clientId)), orderBy: desc(plan.createdAt),
+  with: { exercises: { orderBy: asc(planExercise.position) } },
+});
 
 /** Which clients already have which of the coach's routines, with the note and schedule. */
 export async function getCopies(me: string) {

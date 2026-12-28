@@ -9,6 +9,8 @@ import DeskLayout from "~/app/(desk)/layout";
 import Assign from "~/app/(desk)/assign/page";
 import Clients from "~/app/(desk)/clients/page";
 import ClientPage from "~/app/(desk)/clients/[id]/page";
+import NewClientRoutine from "~/app/(desk)/clients/[id]/routines/new/page";
+import EditClientRoutine from "~/app/(desk)/clients/[id]/routines/[routine]/page";
 import Invite from "~/app/(desk)/invite/page";
 import Routines from "~/app/(desk)/plans/page";
 import NewRoutine from "~/app/(desk)/plans/new/page";
@@ -21,7 +23,7 @@ import { run } from "./run";
 
 run([
   [/^\/$/, Home, null], [/^\/privacy$/, Privacy, null], [/^\/terms$/, Terms, null], [/^\/sign-in$/, SignIn, AuthLayout], [/^\/sign-up$/, SignUp, AuthLayout], [/^\/set-up$/, SetUp, AuthLayout],
-  [/^\/clients$/, Clients, DeskLayout], [/^\/clients\/(?<id>[^/]+)$/, ClientPage, DeskLayout], [/^\/assign$/, Assign, DeskLayout], [/^\/invite$/, Invite, DeskLayout],
+  [/^\/clients$/, Clients, DeskLayout], [/^\/clients\/(?<id>[^/]+)$/, ClientPage, DeskLayout], [/^\/clients\/(?<id>[^/]+)\/routines\/new$/, NewClientRoutine, DeskLayout], [/^\/clients\/(?<id>[^/]+)\/routines\/(?<routine>[^/]+)$/, EditClientRoutine, DeskLayout], [/^\/assign$/, Assign, DeskLayout], [/^\/invite$/, Invite, DeskLayout],
   [/^\/plans$/, Routines, DeskLayout], [/^\/plans\/new$/, NewRoutine, DeskLayout], [/^\/plans\/(?<id>[^/]+)$/, EditRoutine, DeskLayout],
   [/^\/workout\/(?<id>[^/]+)$/, WorkoutPage, DeskLayout], [/^\/settings$/, Settings, DeskLayout],
 ], NotFound);

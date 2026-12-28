@@ -6,6 +6,7 @@ import { savePlan, setExerciseUnit } from "@/lib/actions";
 import { dropDraft, readDraft, writeDraft } from "@/lib/draft";
 import type { ExerciseSummary } from "@/lib/exercises";
 import { groupName, groupsOf, moveGroup, moveOne, release, ungroup, without } from "@/lib/groups";
+import type { PlanInput } from "@/lib/plan-input";
 import type { PlanSet } from "@/lib/plan-sets";
 import { plural, type Schedule } from "@/lib/schedule";
 import type { SetKind } from "@/lib/schema";
@@ -46,8 +47,10 @@ const slim = `${grid} grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_2.25rem] sm
 const cell = "h-11 w-full min-w-0 rounded-lg bg-raised text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
 
 /** With `forClients`, a coach's routine: sets, reps and rest only. Clients pick their own weights, and the coach plans days when sending it. */
-export function PlanEditor({ id, name: initialName, items: initial, unit: mainUnit, units: initialUnits = {}, schedule = null, today, coach, forClients = false, owner }: {
+export function PlanEditor({ id, name: initialName, items: initial, unit: mainUnit, units: initialUnits = {}, schedule = null, today, coach, forClients = false, owner, save = savePlan.bind(null, id), done = "Save routine", back = "/plans" }: {
   id: string | null; name: string; items: { exercise: ExerciseSummary; sets: PlanSet[]; linked?: boolean }[]; unit: Unit; units?: Units; schedule?: Schedule | null; today: string; coach?: string; forClients?: boolean; owner: string;
+  /** For a routine kept somewhere else than the list: how it's saved, what the button says and where Cancel goes. */
+  save?: (input: PlanInput) => ReturnType<typeof savePlan>; done?: string; back?: string;
 }) {
   const [name, setName] = useState(initialName);
   const [units, setUnits] = useState(initialUnits);
@@ -135,7 +138,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
     setError("");
     start(async () => {
       sent.current = true;
-      const result = await savePlan(id, {
+      const result = await save({
         name, schedule: planned, items: items.map((i) => ({ slug: i.exercise.slug, linked: i.linked, sets: i.rows.map((r) => ({
           kind: r.kind, weight: r.kg, reps: +r.reps, restSeconds: +r.rest,
         })) })),
@@ -216,8 +219,8 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
       {forClients ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
-        <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : "Save routine"}</button>
-        <Link href="/plans" className="btn-text" onClick={() => { sent.current = true; }}>Cancel</Link>
+        <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : done}</button>
+        <Link href={back} className="btn-text" onClick={() => { sent.current = true; }}>Cancel</Link>
       </div>
     </form>
     {/* Outside the form, so its buttons can't submit it. */}

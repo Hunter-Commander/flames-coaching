@@ -11,8 +11,9 @@ const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 // Warm-up sets are left out of every total, record and suggestion.
 const counts = ne(workoutSet.kind, "warmup");
 
+/** Leaves out what a coach made for one client. That stays with the client. */
 export const getPlans = (userId: string) => db.query.plan.findMany({
-  where: eq(plan.userId, userId), orderBy: desc(plan.updatedAt),
+  where: and(eq(plan.userId, userId), isNull(plan.forClientId)), orderBy: desc(plan.updatedAt),
   with: { exercises: { orderBy: asc(planExercise.position) } },
 });
 

@@ -9,6 +9,7 @@ import { endCoaching, getProfile, newCode } from "@/lib/coach-queries";
 import type { Result } from "@/lib/coaching";
 import { db } from "@/lib/db";
 import type { Macros } from "@/lib/food";
+import { planInput, type PlanInput } from "@/lib/plan-input";
 import { forClient } from "@/lib/plan-sets";
 import { getPlan } from "@/lib/queries";
 import { MAX_WEEKS } from "@/lib/schedule";
@@ -74,6 +75,7 @@ export async function assignRoutine(input: z.input<typeof assignment>): Promise<
   const { planId, note, schedule } = parsed.data, ids = [...new Set(parsed.data.clientIds)].sort();
   const source = await getPlan(user.id, planId);
   if (!source?.exercises.length) return fail("Pick one of your routines.");
+  if (source.forClientId && ids.some((id) => id !== source.forClientId)) return fail("You made this one for a single client, so it can't go to anyone else.");
   const values = {
     name: source.name, coachId: user.id, coachNote: note || null, sentAt: new Date(), updatedAt: new Date(),
     days: schedule && schedule.days, weeks: schedule && schedule.weeks, startsOn: schedule && schedule.startsOn,
@@ -97,6 +99,49 @@ export async function assignRoutine(input: z.input<typeof assignment>): Promise<
   if (problem) return fail(problem);
   refresh();
   return { ok: true };
+}
+
+/** Saves a routine made for one client only. Once it's sent, a change reaches the client right away. */
+export async function saveClientRoutine(clientId: string, id: string | null, input: PlanInput): Promise<Result> {
+  const user = await requireUser(), read = planInput.safeParse(input);
+  if (!read.success || (id !== null && !isId(id))) return fail("Give the workout a name and at least one exercise, and check the numbers.");
+  const { name, items } = read.data;
+  const saved = await db.transaction(async (tx) => {
+    const [pair] = await tx.select({ id: coaching.clientId }).from(coaching).where(and(eq(coaching.clientId, String(clientId)), eq(coaching.coachId, user.id))).for("update");
+    if (!pair) return { error: "This person is no longer your client." };
+    const fill = async (planId: string, list: typeof items) => {
+      await tx.delete(planExercise).where(eq(planExercise.planId, planId));
+      await tx.insert(planExercise).values(list.map((item, position) => ({ ...item, position, planId })));
+    };
+    if (!id) {
+      const [{ n }] = await tx.select({ n: count() }).from(plan).where(and(eq(plan.userId, user.id), eq(plan.forClientId, pair.id)));
+      if (n >= 50) return { error: "That's 50 workouts for this client. Delete one first." };
+      const [row] = await tx.insert(plan).values({ userId: user.id, name, forClientId: pair.id }).returning({ id: plan.id });
+      await fill(row.id, items);
+      return row;
+    }
+    const [row] = await tx.update(plan).set({ name, updatedAt: new Date() }).where(and(eq(plan.id, id), eq(plan.userId, user.id), eq(plan.forClientId, pair.id))).returning({ id: plan.id });
+    if (!row) return { error: "This workout no longer exists." };
+    await fill(row.id, items);
+    const [copy] = await tx.update(plan).set({ name, sentAt: new Date(), updatedAt: new Date() }).where(and(eq(plan.sourceId, row.id), eq(plan.userId, pair.id), eq(plan.coachId, user.id))).returning({ id: plan.id });
+    if (copy) await fill(copy.id, items.map((i) => ({ ...i, ...forClient(i) })));
+    return row;
+  });
+  if ("error" in saved) return fail(saved.error);
+  refresh();
+  redirect(id ? `/clients/${clientId}` : `/assign?client=${clientId}&routine=${saved.id}`);
+}
+/** Gone for the coach and the client. Workouts the client already did stay in their log. */
+export async function deleteClientRoutine(clientId: string, id: string) {
+  const user = await requireUser();
+  if (isId(id)) await db.transaction(async (tx) => {
+    const [mine] = await tx.select({ id: plan.id }).from(plan).where(and(eq(plan.id, id), eq(plan.userId, user.id), eq(plan.forClientId, String(clientId)))).for("update");
+    if (!mine) return;
+    await tx.delete(plan).where(and(eq(plan.sourceId, mine.id), eq(plan.coachId, user.id)));
+    await tx.delete(plan).where(eq(plan.id, mine.id));
+  });
+  refresh();
+  redirect(`/clients/${encodeURIComponent(String(clientId))}`);
 }
 export async function takeBackRoutine(planId: string): Promise<Result> {
   const user = await requireUser();

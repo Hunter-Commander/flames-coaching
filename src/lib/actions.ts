@@ -5,35 +5,24 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "./auth";
 import { db } from "./db";
-import { getExercise } from "./exercises";
 import { keepSets } from "./groups";
 import { getProgram, itemsFor, progressOf, type Item } from "./programs";
-import { startingSets, toColumns } from "./plan-sets";
+import { int, kind, planInput, slug, type PlanInput } from "./plan-input";
+import { startingSets } from "./plan-sets";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
 import { bodyWeight, exerciseNote, exerciseUnit, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
-import { scheduleInput } from "./schedule-input";
+import type { scheduleInput } from "./schedule-input";
 import { templates } from "./templates";
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
 
-const slug = z.string().refine((s) => !!getExercise(s));
-const int = (min: number, max: number) => z.number().int().min(min).max(max);
-const kind = z.enum(["work", "warmup", "drop", "failure"]);
-const planInput = z.object({
-  name: z.string().trim().min(1).max(80),
-  items: z.array(z.object({
-    slug, linked: z.boolean().default(false), sets: z.array(z.object({ kind, weight: z.number().min(0).max(1500).nullable(), reps: int(1, 100), restSeconds: int(0, 900) })).min(1).max(20),
-  }).transform((i) => ({ slug: i.slug, linked: i.linked, ...toColumns(i.sets) }))).min(1).max(30).transform((all) => all.map((i, n) => ({ ...i, linked: n > 0 && i.linked }))),
-  schedule: scheduleInput,
-});
 const setsInput = z.array(z.object({
   slug, exercisePosition: int(0, 100), position: int(0, 100), weight: z.number().min(0).max(1500),
   reps: int(0, 1000), restSeconds: int(0, 900), done: z.boolean(),
   kind, linked: z.boolean().default(false),
 })).max(500);
 
-export type PlanInput = z.input<typeof planInput>;
 export type SetInput = z.input<typeof setsInput>[number];
 
 /* ---------- Plans ---------- */

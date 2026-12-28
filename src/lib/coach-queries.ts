@@ -80,6 +80,8 @@ export async function endCoaching(clientId: string, coachId: string) {
     if (rows.length) await tx.update(intake).set({ share: false }).where(eq(intake.userId, clientId));
     if (rows.length) await tx.update(checkIn).set({ sentTo: null }).where(eq(checkIn.userId, clientId));
     if (rows.length) await tx.update(foodTarget).set({ coachId: null }).where(and(eq(foodTarget.userId, clientId), eq(foodTarget.coachId, coachId)));
+    // What the coach made for them becomes an ordinary routine of the coach's, so it isn't lost.
+    if (rows.length) await tx.update(plan).set({ forClientId: null }).where(and(eq(plan.userId, coachId), eq(plan.forClientId, clientId)));
     if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null, days: null, weeks: null, startsOn: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
   });
 }

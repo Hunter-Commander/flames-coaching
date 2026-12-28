@@ -3,7 +3,7 @@ import { estimateMax } from "@/lib/units";
 import { state, type WSet } from "./store";
 const counted = (w: { sets: WSet[] }) => w.sets.filter((s) => s.kind !== "warmup");
 const done = () => state.workouts.filter((w) => w.finishedAt).sort((a, b) => +b.startedAt - +a.startedAt);
-export const getPlans = async (_: string) => [...state.plans];
+export const getPlans = async (_: string) => state.plans.filter((p) => !p.forClientId);
 export const getPlan = async (_: string, id: string) => state.plans.find((p) => p.id === id);
 export const getWorkout = async (_: string, id: string) => state.workouts.filter((w) => w.id === id).map((w) => ({ ...w, hidden: !!w.hidden }))[0];
 export const getActiveWorkout = async (_: string) => state.workouts.find((w) => !w.finishedAt);
