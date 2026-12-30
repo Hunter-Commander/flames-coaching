@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["sin1"]
+  "regions": ["sin1"],
+  "crons": [
+    { "path": "/api/daily", "schedule": "30 3 * * *" },
+    { "path": "/api/daily", "schedule": "30 9 * * *" },
+    { "path": "/api/daily", "schedule": "30 15 * * *" },
+    { "path": "/api/daily", "schedule": "30 21 * * *" }
+  ]
 }

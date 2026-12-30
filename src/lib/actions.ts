@@ -11,6 +11,8 @@ import { int, kind, planInput, slug, type PlanInput } from "./plan-input";
 import { startingSets } from "./plan-sets";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
 import { bodyWeight, exerciseNote, exerciseUnit, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
+import { tellCoach } from "./push";
+import { plural } from "./schedule";
 import type { scheduleInput } from "./schedule-input";
 import { templates } from "./templates";
 
@@ -163,8 +165,15 @@ export async function saveSets(id: string, sets: SetInput[]) {
 }
 
 export async function finishWorkout(id: string, sets: SetInput[]) {
-  const result = await writeSets(id, sets, true);
-  if (result.ok) revalidatePath("/", "layout");
+  const user = await requireUser(), result = await writeSets(id, sets, true);
+  if (result.ok) {
+    revalidatePath("/", "layout");
+    tellCoach(user.id, "workout", async () => {
+      const [w] = await db.select({ name: workout.name, hidden: workout.hidden }).from(workout).where(eq(workout.id, id));
+      const done = keepSets(sets, (s) => s.done && s.reps > 0).filter((s) => s.kind !== "warmup");
+      return w && !w.hidden ? { title: `${user.name} finished ${w.name}`, body: `${plural(new Set(done.map((s) => s.slug)).size, "exercise")}, ${plural(done.length, "set")}`, path: `/workout/${id}`, tag: `workout-${id}` } : null;
+    });
+  }
   return result;
 }
 

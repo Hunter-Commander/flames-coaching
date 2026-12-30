@@ -7,4 +7,5 @@ next-env.d.ts
 .vercel
 preview/dist
 preview/dist-coach
-coach/public
+coach/public/*
+!coach/public/sw.js

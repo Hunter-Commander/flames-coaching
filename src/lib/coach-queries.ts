@@ -73,9 +73,9 @@ export async function getNews(me: string): Promise<number> {
   return likes.n + comments.n + plans.n + targets.n + answers.n;
 }
 
-/** Routines and targets stay with the client as their own, without the schedule. Access ends at once. */
-export async function endCoaching(clientId: string, coachId: string) {
-  await db.transaction(async (tx) => {
+/** Routines and targets stay with the client as their own, without the schedule. Access ends at once. False if they weren't paired. */
+export async function endCoaching(clientId: string, coachId: string): Promise<boolean> {
+  return db.transaction(async (tx) => {
     const rows = await tx.delete(coaching).where(and(eq(coaching.clientId, clientId), eq(coaching.coachId, coachId))).returning({ id: coaching.clientId });
     if (rows.length) await tx.update(intake).set({ share: false }).where(eq(intake.userId, clientId));
     if (rows.length) await tx.update(checkIn).set({ sentTo: null }).where(eq(checkIn.userId, clientId));
@@ -83,5 +83,6 @@ export async function endCoaching(clientId: string, coachId: string) {
     // What the coach made for them becomes an ordinary routine of the coach's, so it isn't lost.
     if (rows.length) await tx.update(plan).set({ forClientId: null }).where(and(eq(plan.userId, coachId), eq(plan.forClientId, clientId)));
     if (rows.length) await tx.update(plan).set({ coachId: null, sourceId: null, days: null, weeks: null, startsOn: null }).where(and(eq(plan.userId, clientId), eq(plan.coachId, coachId)));
+    return rows.length > 0;
   });
 }

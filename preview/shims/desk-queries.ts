@@ -12,7 +12,7 @@ const person = (id: string): Person => { const p = [social().coach, ...social().
 export async function requireCoach() {
   const user = await getUser();
   if (!user) return redirect("/sign-in");
-  return social().coaching ? { user, profile: social() } : redirect("/set-up");
+  return social().coaching ? { user, profile: { ...social(), mutedAlerts: social().mutedAlerts ?? [] } } : redirect("/set-up");
 }
 export const getClient = async (_: string, id: string): Promise<Coaching | undefined> => social().clients.find((c) => c.id === id);
 export const getClients = async (_: string): Promise<Client[]> => social().clients.map((c) => ({

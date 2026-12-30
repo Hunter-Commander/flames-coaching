@@ -1,12 +1,14 @@
 "use server";
 import { and, count, eq, gt, inArray, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireUser } from "./auth";
 import { endCoaching, getCoachByCode, getMyCoach, getProfile } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
-import { coaching, socialProfile, workout, workoutComment } from "./schema";
+import { pushToCoach, tellCoach } from "./push";
+import { coaching, departure, socialProfile, workout, workoutComment } from "./schema";
 
 const fail = (error: string): Result => ({ ok: false, error });
 const refresh = () => revalidatePath("/", "layout");
@@ -18,17 +20,21 @@ export async function joinCoach(code: string): Promise<Result> {
   const coach = await getCoachByCode(String(code));
   if (!coach) return fail("This link no longer works. Ask your coach for a new one.");
   if (coach.id === user.id) return fail("This is your own link.");
-  await db.insert(coaching).values({ clientId: user.id, coachId: coach.id }).onConflictDoNothing();
+  const [joined] = await db.insert(coaching).values({ clientId: user.id, coachId: coach.id }).onConflictDoNothing().returning({ id: coaching.clientId });
   const now = await getMyCoach(user.id);
   if (now?.id !== coach.id) return fail(`You already train with ${now?.name ?? "someone else"}. Leave them first.`);
   await getProfile(user.id);
+  if (joined) tellCoach(user.id, "people", () => ({ title: `${user.name} is now your client`, body: "Send them their first routine.", path: `/clients/${user.id}`, tag: `person-${user.id}` }));
   refresh();
   return { ok: true };
 }
 
 export async function leaveCoach(): Promise<Result> {
   const user = await requireUser(), coach = await getMyCoach(user.id);
-  if (coach) await endCoaching(user.id, coach.id);
+  if (coach && await endCoaching(user.id, coach.id)) {
+    await db.insert(departure).values({ clientId: user.id, coachId: coach.id }).onConflictDoUpdate({ target: [departure.coachId, departure.clientId], set: { createdAt: new Date() } });
+    after(() => pushToCoach(coach.id, "people", { title: `${user.name} stopped training with you`, body: "They keep the routines you sent.", path: "/notifications", tag: `person-${user.id}` }).catch((e: Error) => console.error("Coach not notified", e.message)));
+  }
   refresh();
   return { ok: true };
 }
@@ -59,12 +65,13 @@ export async function addComment(workoutId: string, input: string): Promise<Resu
   const text = z.string().trim().min(1).max(500).safeParse(input);
   if (!text.success) return fail("Write something first, up to 500 characters.");
   if (!isId(workoutId)) return fail("Workout not found.");
-  const [own] = await db.select({ id: workout.id }).from(workout).where(and(eq(workout.id, workoutId), eq(workout.userId, user.id)));
+  const [own] = await db.select({ id: workout.id, name: workout.name, hidden: workout.hidden }).from(workout).where(and(eq(workout.id, workoutId), eq(workout.userId, user.id)));
   if (!own) return fail("Workout not found.");
   if (!(await getMyCoach(user.id))) return fail("You don't have a coach right now.");
   const [{ n }] = await db.select({ n: count() }).from(workoutComment).where(and(eq(workoutComment.userId, user.id), gt(workoutComment.createdAt, new Date(Date.now() - 10 * 60000))));
   if (n >= 60) return fail("That's a lot of comments. Wait a few minutes, then try again.");
   await db.insert(workoutComment).values({ workoutId, userId: user.id, text: text.data });
+  if (!own.hidden) tellCoach(user.id, "comment", () => ({ title: `${user.name} commented on ${own.name}`, body: text.data, path: `/workout/${workoutId}#comments`, tag: `comment-${workoutId}` }));
   revalidatePath(`/workout/${workoutId}`);
   return { ok: true };
 }

@@ -13,6 +13,7 @@ const swaps = {
   "@/lib/actions": shim("actions.ts"), "@/lib/queries": shim("queries.ts"),
   "@/lib/food-actions": shim("food-actions.ts"), "@/lib/food-queries": shim("food-queries.ts"),
   "~/lib/actions": shim("desk-actions.ts"), "~/lib/queries": shim("desk-queries.ts"),
+  "@/lib/alert-queries": shim("alert-queries.ts"), "~/lib/alert-actions": shim("alert-actions.ts"), "~/lib/push-client": shim("push-client.ts"),
   "next/headers": shim("headers.ts"),
   "@/lib/check-in-actions": shim("check-in-actions.ts"), "@/lib/check-in-queries": shim("check-in-queries.ts"),
   "@/lib/intake-actions": shim("intake-actions.ts"), "@/lib/intake-queries": shim("intake-queries.ts"),

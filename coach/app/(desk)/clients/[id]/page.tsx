@@ -11,6 +11,8 @@ import { ProgressChart } from "@/components/progress-chart";
 import { ScheduleLine } from "@/components/schedule-line";
 import { Stat } from "@/components/stat";
 import { getClient, getClientDetails, getClientRoutines, getClients, getFeed, getSentCheckIns, getSentRoutines, requireCoach } from "~/lib/queries";
+import { getAlerts } from "@/lib/alert-queries";
+import { SeeTarget } from "~/components/alerts";
 import { adviceText, stillFits } from "@/lib/check-in";
 import { timeAgo } from "@/lib/coaching";
 import { avoidText, dietName } from "@/lib/diet";
@@ -31,10 +33,10 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   if (!client) notFound();
   const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
   const tz = await getTimeZone(), today = dayKey(new Date(), tz);
-  const [clients, sent, feed, weights, food, target, about, checkIns, own] = await Promise.all([
+  const [clients, sent, feed, weights, food, target, about, checkIns, own, alerts] = await Promise.all([
     getClients(user.id), getSentRoutines(user.id, client.id), getFeed(user.id, { who: client.id, before }),
     // Read only when the client has turned these on.
-    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id), getSentCheckIns(user.id, client.id), getClientRoutines(user.id, client.id),
+    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id), getSentCheckIns(user.id, client.id), getClientRoutines(user.id, client.id), getAlerts(user.id, tz),
   ]);
   const shared = sent.filter((s) => !own.some((p) => p.id === s.sourceId));
   const [latest, ...earlier] = checkIns, change = latest && !latest.decision && stillFits(latest.advice, target) ? { from: latest.advice.at.kcal, to: latest.advice.to.kcal } : null;
@@ -55,6 +57,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   };
   return (
     <>
+      {alerts.some((a) => a.unread && !a.ref && a.person.id === client.id) && <SeeTarget target={`c:${client.id}`} />}
       <div className="flex items-center gap-4"><Avatar name={client.name} className="size-14 text-xl" /><div className="min-w-0"><Back href="/clients">Clients</Back><h1 className="break-words">{client.name}</h1></div></div>
       {!before && (
         <>
@@ -63,7 +66,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <div><dd className="figure text-3xl">{now?.last ? timeAgo(now.last, tz) : "None yet"}</dd><dt className="mt-1 text-sm text-muted">Last workout</dt></div>
           </dl>
           {latest && (
-            <section aria-label="Weekly check-in" className="panel flex flex-col gap-4 p-edge">
+            <section id="check-in" aria-label="Weekly check-in" className="panel scroll-mt-4 flex flex-col gap-4 p-edge">
               <div><h2>Check-in, {show(latest.day)}</h2>{!latest.answeredAt && <p className="text-sm text-muted">Waiting for your answer</p>}</div>
               <CheckInView item={latest} before={earlier[0]} unit={user.unit} who={client.name} />
               {client.shareFood ? <p className="border-t border-line pt-4">{adviceText(latest.advice, user.unit, client.name)}{latest.advice.kind === "change" && !change && (latest.decision ? latest.decision === "took" ? " Changed." : " You kept the targets." : " The targets have changed since.")}</p>
@@ -77,7 +80,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               )}
             </section>
           )}
-          <section aria-label="Routines" className="panel flex flex-col gap-5 p-edge">
+          <section id="routines" aria-label="Routines" className="panel scroll-mt-4 flex flex-col gap-5 p-edge">
             <div><h2>Workouts for {client.name}</h2><p className="text-sm text-muted">What you create here is only for {client.name}.</p></div>
             {own.length > 0 && (
               <ul aria-label={`Only for ${client.name}`} className="flex flex-col gap-3">{own.map((p) => {

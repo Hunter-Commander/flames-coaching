@@ -113,6 +113,13 @@
       "when": 1798474399829,
       "tag": "0015_round_blindfold",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798644956219,
+      "tag": "0016_bitter_famine",
+      "breakpoints": true
     }
   ]
 }

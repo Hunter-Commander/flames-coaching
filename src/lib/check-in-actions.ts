@@ -10,6 +10,7 @@ import { db } from "./db";
 import { getFoodDays, getTargets } from "./food-queries";
 import { getIntake } from "./intake-queries";
 import { dayKey, getBodyWeights, getTimeZone } from "./queries";
+import { tellCoach } from "./push";
 import { bodyWeight, checkIn, checkInPhoto, coaching, foodTarget } from "./schema";
 import { addDays, weekStart } from "./stats";
 
@@ -31,16 +32,20 @@ export async function saveCheckIn(input: CheckInInput): Promise<Result> {
   const saved = await db.transaction(async (tx) => {
     // Holds the pairing still, so it can't reach a coach they leave right now.
     const [pair] = send && coach ? await tx.select({ id: coaching.coachId }).from(coaching).where(and(eq(coaching.clientId, user.id), eq(coaching.coachId, coach.id))).for("update") : [];
-    const values = { ...feelings, kg, note: note || null, day: today, advice, sentTo: pair?.id ?? null, decision: null };
+    const [old] = await tx.select({ sentTo: checkIn.sentTo, sentAt: checkIn.sentAt }).from(checkIn).where(and(eq(checkIn.userId, user.id), eq(checkIn.week, week))).for("update");
+    const again = !!pair && old?.sentTo === pair.id, sentAt = !pair ? null : again && old.sentAt ? old.sentAt : new Date();
+    const values = { ...feelings, sentAt, kg, note: note || null, day: today, advice, sentTo: pair?.id ?? null, decision: null };
     const [row] = await tx.insert(checkIn).values({ ...values, userId: user.id, week })
       .onConflictDoUpdate({ target: [checkIn.userId, checkIn.week], set: values, setWhere: isNull(checkIn.answeredAt) }).returning({ id: checkIn.id });
-    if (!row) return false;
+    if (!row) return null;
     await tx.insert(bodyWeight).values({ userId: user.id, day: today, weight: kg }).onConflictDoUpdate({ target: [bodyWeight.userId, bodyWeight.day], set: { weight: kg } });
     if (jpeg) await tx.insert(checkInPhoto).values({ checkInId: row.id, jpeg }).onConflictDoUpdate({ target: checkInPhoto.checkInId, set: { jpeg } });
     else if (photo === null) await tx.delete(checkInPhoto).where(eq(checkInPhoto.checkInId, row.id));
-    return true;
+    return { first: !!pair && !again };
   });
   if (!saved) return fail("Your coach already answered this week's check-in. The next one opens on Monday.");
+  // No numbers in it: a notification can show on a locked phone.
+  if (saved.first) tellCoach(user.id, "checkin", () => ({ title: `${user.name} sent a check-in`, body: "Waiting for your answer", path: `/clients/${user.id}#check-in`, tag: `checkin-${user.id}` }));
   revalidatePath("/", "layout");
   return { ok: true };
 }

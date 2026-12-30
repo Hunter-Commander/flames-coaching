@@ -26,7 +26,7 @@ export function TapFeedback() {
 
 const useDevice = <T,>(read: () => T, server: T) => useSyncExternalStore(watch, read, () => server);
 
-function Switch({ title, text, on, works = true, onClick }: { title: string; text: string; on: boolean; works?: boolean; onClick: () => void }) {
+export function Switch({ title, text, on, works = true, onClick }: { title: string; text: string; on: boolean; works?: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on && works} aria-label={title} disabled={!works} className="flex min-h-11 w-full items-center justify-between gap-4 text-left" onClick={onClick}>
       <span><span className="block font-medium">{title}</span><span className="block text-sm text-muted">{text}</span></span>

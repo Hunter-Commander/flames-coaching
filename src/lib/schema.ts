@@ -1,3 +1,4 @@
+import type { AlertGroup } from "./alerts";
 import type { Advice, Feeling } from "./check-in";
 import type { Allergen, Diet } from "./diet";
 import { relations, sql } from "drizzle-orm";
@@ -164,6 +165,8 @@ export const checkIn = pgTable("check_in", {
   advice: jsonb("advice").$type<Advice>().notNull(),
   decision: text("decision").$type<"took" | "kept">(),
   reply: text("reply"),
+  /** When it first reached the coach. Changing it afterwards doesn't move this. */
+  sentAt: ts("sent_at"),
   answeredAt: ts("answered_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("one_check_in_per_week").on(t.userId, t.week), index().on(t.sentTo)]);
@@ -278,9 +281,15 @@ export const socialProfile = pgTable("social_profile", {
   code: text("code").notNull().unique(),
   /** Turned on by people who coach others. Their invite link only works while it's on. */
   coaching: boolean("coaching").notNull().default(false),
-  /** When they last looked at what their coach sent. `clientsSeenAt` is unused while coaches have no pages. */
+  /** When they last looked at what their coach sent, and as a coach at the client list. */
   seenAt: ts("seen_at").notNull().defaultNow(),
   clientsSeenAt: ts("clients_seen_at").notNull().defaultNow(),
+  /** When a coach last opened their notifications. */
+  alertsSeenAt: ts("alerts_seen_at").notNull().defaultNow(),
+  /** Kinds a coach doesn't want on their phone. The list in the app always has everything. */
+  mutedAlerts: text("muted_alerts").array().$type<AlertGroup[]>().notNull().default(sql`'{}'`),
+  /** Everything up to here has had its morning reminder. */
+  remindedAt: ts("reminded_at"),
 });
 
 /** A client has one coach. The coach sees the client's workouts, never the other way round. */
@@ -291,6 +300,32 @@ export const coaching = pgTable("coaching", {
   shareWeight: boolean("share_weight").notNull().default(false),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [index().on(t.coachId)]);
+
+/** One browser that shows a coach's notifications. It goes with the session, so signing out stops them there. */
+export const pushDevice = pgTable("push_device", {
+  endpoint: text("endpoint").primaryKey(),
+  userId: userRef(),
+  sessionId: text("session_id").notNull().references(() => session.id, { onDelete: "cascade" }),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  timeZone: text("time_zone").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [index().on(t.userId), index().on(t.sessionId)]);
+
+/** Keys both apps need and make themselves, such as the pair that signs notifications. */
+export const appKey = pgTable("app_key", { name: text("name").primaryKey(), publicKey: text("public_key").notNull(), privateKey: text("private_key").notNull() });
+
+/** A workout ("w:id") or client ("c:id") a coach opened since they last read all their notifications. */
+export const alertRead = pgTable("alert_read", {
+  userId: userRef(), target: text("target").notNull(), at: ts("at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.target] })]);
+
+/** A client who left by their own choice, so the coach can be told. */
+export const departure = pgTable("departure", {
+  clientId: text("client_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  coachId: text("coach_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.coachId, t.clientId] })]);
 
 export const workoutLike = pgTable("workout_like", {
   workoutId: uuid("workout_id").notNull().references(() => workout.id, { onDelete: "cascade" }),
