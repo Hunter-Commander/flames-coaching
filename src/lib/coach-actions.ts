@@ -7,7 +7,7 @@ import { requireUser } from "./auth";
 import { endCoaching, getCoachByCode, getMyCoach, getProfile } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
-import { updateNotion } from "./notion";
+import { updateNotion, updateNotionOf } from "./notion";
 import { pushToCoach, tellCoach } from "./push";
 import { coaching, departure, socialProfile, workout, workoutComment } from "./schema";
 
@@ -52,6 +52,7 @@ export async function setHidden(workoutId: string, hidden: boolean): Promise<Res
   const user = await requireUser();
   if (!isId(workoutId)) return fail("Workout not found.");
   await db.update(workout).set({ hidden: hidden === true }).where(and(eq(workout.id, workoutId), eq(workout.userId, user.id)));
+  updateNotionOf(user.id);
   refresh();
   return { ok: true };
 }

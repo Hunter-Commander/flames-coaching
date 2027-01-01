@@ -1,5 +1,5 @@
 "use server";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Result } from "@/lib/coaching";
 import { db } from "@/lib/db";
@@ -55,10 +55,18 @@ export async function pickNotionPage(page: string): Promise<Result> {
 /** Copies as much as fits in one go. The settings page calls it again while `left` isn't 0. `check` also brings back pages deleted in Notion. */
 export async function copyToNotion(check: boolean): Promise<{ left: number; problem: NotionProblem | null }> {
   const { user } = await requireCoach();
-  if (check === true) await db.update(notionPage).set({ check: true }).where(and(eq(notionPage.userId, user.id), eq(notionPage.ended, false), isNotNull(notionPage.pageId)));
+  if (check === true) await db.update(notionPage).set({ check: true }).where(and(eq(notionPage.userId, user.id), eq(notionPage.ended, false), ne(notionPage.what, "session"), isNotNull(notionPage.pageId)));
   const done = await syncNotion(user.id, 20000);
   refresh();
   return done ?? { left: 0, problem: null };
+}
+
+/** Turning one off leaves what's already in Notion, except the summaries, which are part of the client's page. */
+export async function setNotionOption(what: "log" | "weekly", on: boolean): Promise<Result> {
+  const { user } = await requireCoach();
+  await db.update(notionLink).set(what === "log" ? { logFrom: on === true ? sql`now() - interval '30 days'` : null } : { weekly: on === true }).where(eq(notionLink.userId, user.id));
+  refresh();
+  return { ok: true };
 }
 
 /** The pages stay in the coach's Notion, and so does our note of which is which, in case they connect again. */

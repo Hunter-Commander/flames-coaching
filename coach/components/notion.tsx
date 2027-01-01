@@ -1,19 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Switch } from "@/components/feedback";
 import { ConfirmSheet } from "@/components/submit";
 import { notionProblems } from "@/lib/notion-problems";
 import { plural } from "@/lib/schedule";
 import { useRun } from "@/lib/use-run";
-import { connectNotion, copyToNotion, disconnectNotion, findNotionPages, pickNotionPage } from "~/lib/notion-actions";
+import { connectNotion, copyToNotion, disconnectNotion, findNotionPages, pickNotionPage, setNotionOption } from "~/lib/notion-actions";
 
-type Status = { workspace: string | null; page: { title: string; url: string } | null; problem: keyof typeof notionProblems | null; synced: string | null; left: number };
+type Status = { workspace: string | null; page: { title: string; url: string } | null; problem: keyof typeof notionProblems | null; synced: string | null; left: number; log: boolean; weekly: boolean };
 
 export function NotionSettings({ status }: { status: Status | null }) {
   return (
     <section id="notion" aria-labelledby="notion-title" className="panel flex scroll-mt-4 flex-col gap-4 p-edge">
       <div>
         <h2 id="notion-title">Notion</h2>
-        {!status?.page && <p className="mt-1 text-sm text-muted">Each client gets their own page in your Notion when they join. The workouts you make for them go inside it and change when you change them.</p>}
+        {!status?.page && <p className="mt-1 text-sm text-muted">Each client gets their own page in your Notion when they join. The workouts you make for them go inside it and change when you change them. So does a log of the workouts they finish.</p>}
       </div>
       {!status ? <Connect /> : status.page ? <Connected status={status} page={status.page} /> : <Choose workspace={status.workspace} />}
     </section>
@@ -69,7 +70,7 @@ function Choose({ workspace }: { workspace: string | null }) {
 }
 
 function Connected({ status, page }: { status: Status; page: { title: string; url: string } }) {
-  const leave = useRun(), sheet = useRef<HTMLDialogElement>(null);
+  const leave = useRun(), option = useRun(), sheet = useRef<HTMLDialogElement>(null);
   const [copying, setCopying] = useState(false), [failed, setFailed] = useState(false), alive = useRef(true);
   const copy = async (check: boolean) => {
     setCopying(true);
@@ -94,12 +95,18 @@ function Connected({ status, page }: { status: Status; page: { title: string; ur
     return () => { alive.current = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const turn = (what: "log" | "weekly", on: boolean) => { if (!option.busy && !copying) option.run(() => setNotionOption(what, on), () => copy(false)); };
   return (
     <>
       <p role="status">{copying ? (status.left ? `Copying. ${plural(status.left, "page")} left.` : "Checking your pages…") : status.problem || failed ? "Not up to date." : status.left ? `${plural(status.left, "page")} still to copy.` : status.synced ? `Up to date, last copied ${status.synced}.` : "Up to date."}<span className="mt-1 block text-sm text-muted">Everything goes in {page.title}{status.workspace ? `, in ${status.workspace}` : ""}. New clients and changed workouts are copied by themselves.</span></p>
       {!copying && (failed || status.problem) && <p role="alert" className="text-danger">{failed ? "Couldn't reach the server. Check your connection and try again." : notionProblems[status.problem!]}</p>}
+      <div className="flex flex-col gap-4 border-t border-line pt-4">
+        <Switch title="Training log" text="Every workout a client finishes, with weights and reps. Hidden ones stay out." on={status.log} onClick={() => turn("log", !status.log)} />
+        <Switch title="Weekly summary" text="Each Monday on the client's page: workouts done, planned ones missed, personal bests." on={status.weekly} onClick={() => turn("weekly", !status.weekly)} />
+        {option.error}
+      </div>
       {leave.error}
-      <div className="flex flex-wrap gap-pair">
+      <div className="flex flex-wrap gap-pair border-t border-line pt-4">
         <a className="btn-quiet !min-h-11" href={page.url} target="_blank" rel="noreferrer">Open in Notion</a>
         <button type="button" className="btn-quiet !min-h-11" disabled={copying || leave.busy} onClick={() => copy(true)}>{copying ? "Copying…" : "Copy now"}</button>
         <button type="button" className="btn-text !min-h-11 !px-0" disabled={leave.busy} onClick={() => sheet.current?.showModal()}>Disconnect</button>

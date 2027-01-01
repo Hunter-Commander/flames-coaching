@@ -61,6 +61,7 @@ Nothing to set up on Vercel. Each coach connects their own Notion under Settings
 Every client then gets a page under that one, made when they join, with a page inside it for each workout the coach makes for them or sends them.
 
 - `src/lib/notion.ts` compares what should be in Notion with what was written last (`notion_page`) and writes the difference. Anything that changes a client or their routines only has to call `updateNotion`.
+- The coach can switch off two extras: a training log with a page per finished workout (written once, since finished workouts don't change, and emptied when the client hides or deletes it), and a weekly summary on the client's page. `notion_week` keeps each week as it was, because plans change later.
 - It runs after the answer has gone out, so nobody waits for Notion. `/api/daily` makes up for runs that failed.
 - Only blocks the connection made are replaced. Pages are never deleted: when a client leaves or a workout is taken back, the page says so.
 - Tokens are encrypted with `BETTER_AUTH_SECRET`, so both apps need the same one. Changing it means coaches have to connect again.

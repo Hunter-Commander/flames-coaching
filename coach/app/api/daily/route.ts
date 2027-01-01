@@ -8,7 +8,7 @@ import { dayKey } from "@/lib/queries";
 import { notionLink, pushDevice, socialProfile } from "@/lib/schema";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 const DAY = 864e5;
 
 /**
@@ -39,12 +39,12 @@ export async function GET(request: Request) {
       await pushToCoach(coach.userId, "daily", { title: due.length === 1 ? lines[0] : `${due.length} things to look at today`, ...(due.length > 1 && { body: lines.join(". ") }), path: due.length === 1 ? `/clients/${due[0].person.id}` : "/notifications", tag: "daily" });
     } catch (e) { console.error("Reminder not sent", (e as Error).message); }
   }
-  // Makes up for copies to Notion that failed or never ran. Coaches who waited longest go first.
+  // Writes the week's summary in Notion on Mondays, and makes up for copies that failed or never ran. Coaches who waited longest go first.
   const linked = await db.select({ id: notionLink.userId }).from(notionLink).where(isNotNull(notionLink.rootId)).orderBy(asc(sql`coalesce(${notionLink.syncedAt}, 'epoch')`));
   for (const { id } of linked) {
-    const time = 50000 - (Date.now() - start);
+    const time = 270000 - (Date.now() - start);
     if (time < 3000) break;
-    await syncNotion(id, Math.min(time, 20000)).catch((e: Error) => console.error("Notion not up to date", e.message));
+    await syncNotion(id, Math.min(time, 90000)).catch((e: Error) => console.error("Notion not up to date", e.message));
   }
   return Response.json({ ok: true });
 }

@@ -371,18 +371,36 @@ export const notionLink = pgTable("notion_link", {
   wanted: integer("wanted").notNull().default(0),
   lockedUntil: ts("locked_until"),
   syncedAt: ts("synced_at"),
+  /** Workouts finished from then on go in the training log. Null when the coach turned it off. */
+  logFrom: ts("log_from").default(sql`now() - interval '30 days'`),
+  weekly: boolean("weekly").notNull().default(true),
 });
+
+/** What a client did in one week, as it was when that week ended. Plans change later, and this shouldn't. */
+export const notionWeek = pgTable("notion_week", {
+  userId: userRef(),
+  clientId: text("client_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  /** Its Monday. */
+  week: date("week", { mode: "string" }).notNull(),
+  workouts: integer("workouts").notNull(),
+  planned: integer("planned").notNull(),
+  /** Of the planned ones. */
+  done: integer("done").notNull(),
+  records: integer("records").notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.clientId, t.week] })]);
 
 /** One page we made in a coach's Notion. Kept after a disconnect, so connecting again carries on with the same pages. */
 export const notionPage = pgTable("notion_page", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: userRef(),
-  what: text("what").$type<"client" | "workout">().notNull(),
+  what: text("what").$type<"client" | "workout" | "log" | "session">().notNull(),
   // No references here: a row has to outlive what it's about, so the page can be marked as ended.
   clientId: text("client_id").notNull(),
   /** The coach's routine and the client's copy of it. A workout page has at least one. */
   sourceId: uuid("source_id"),
   copyId: uuid("copy_id"),
+  /** The finished workout a session page is about. */
+  workoutId: uuid("workout_id"),
   rootId: text("root_id").notNull(),
   /** Null until Notion has confirmed it. */
   pageId: text("page_id"),
@@ -394,4 +412,4 @@ export const notionPage = pgTable("notion_page", {
   /** The coach asked to make sure it's still there. */
   check: boolean("check").notNull().default(false),
   ended: boolean("ended").notNull().default(false),
-}, (t) => [index().on(t.userId, t.clientId)]);
+}, (t) => [index().on(t.userId, t.clientId), index().on(t.workoutId)]);

@@ -22,7 +22,7 @@ const privacy: [string, string[]][] = [
     "Vercel runs the apps and Neon stores the database, both in Singapore. Google is involved if you sign in with Google.",
     "When you scan a barcode, only its number goes to Open Food Facts. The camera picture stays on your phone.",
     "If a coach turns on notifications, their browser's own service (from Google, Apple, Mozilla or Microsoft) delivers them. They name the client and can include a comment. The text is encrypted on the way.",
-    "If a coach connects their own Notion, we copy each client's name, the day they joined and the workouts the coach makes for them into it, with any note the coach sent along. Nothing else goes there. That copy belongs to the coach, so deleting your account here doesn't remove it. Ask your coach for that.",
+    "If a coach connects their own Notion, we copy each client's name, the day they joined and the workouts the coach makes for them into it, with any note the coach sent along. The coach can also have a log there of the workouts the client finishes, with weights, reps and how each week went. Workouts a client hides are left out, and taken out if they were already there. Food, body weight and check-ins never go there. That copy belongs to the coach, so deleting your account here doesn't remove it. Ask your coach for that.",
   ]],
   ["Cookies and your device", [
     "Cookies keep you signed in and remember your time zone and meal choices. Your device also stores sound settings and sets that haven't been saved yet. None of it is for advertising.",

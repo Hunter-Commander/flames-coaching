@@ -11,6 +11,7 @@ import { int, kind, planInput, slug, type PlanInput } from "./plan-input";
 import { startingSets } from "./plan-sets";
 import { dayKey, getActiveRun, getActiveWorkout, getLastSets, getPlan, getTimeZone } from "./queries";
 import { bodyWeight, exerciseNote, exerciseUnit, plan, planExercise, programRun, user as userTable, workout, workoutSet } from "./schema";
+import { updateNotionOf } from "./notion";
 import { tellCoach } from "./push";
 import { plural } from "./schedule";
 import type { scheduleInput } from "./schedule-input";
@@ -173,6 +174,7 @@ export async function finishWorkout(id: string, sets: SetInput[]) {
       const done = keepSets(sets, (s) => s.done && s.reps > 0).filter((s) => s.kind !== "warmup");
       return w && !w.hidden ? { title: `${user.name} finished ${w.name}`, body: `${plural(new Set(done.map((s) => s.slug)).size, "exercise")}, ${plural(done.length, "set")}`, path: `/workout/${id}`, tag: `workout-${id}` } : null;
     });
+    updateNotionOf(user.id);
   }
   return result;
 }
@@ -181,6 +183,7 @@ export async function deleteWorkout(id: string) {
   const user = await requireUser();
   if (z.uuid().safeParse(id).success)
     await db.delete(workout).where(and(eq(workout.id, id), eq(workout.userId, user.id)));
+  updateNotionOf(user.id);
   revalidatePath("/", "layout");
   redirect("/today");
 }

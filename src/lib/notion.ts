@@ -1,14 +1,20 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "./db";
-import { clientBlocks, endedBlock, titleOf, workoutBlocks, type Block } from "./notion-pages";
+import { clientBlocks, endedBlock, REMOVED, removedBlock, sessionBlocks, sessionTitle, titleOf, workoutBlocks, type Block } from "./notion-pages";
 import type { NotionProblem } from "./notion-problems";
-import { coaching, notionLink, notionPage, plan, planExercise, user } from "./schema";
+import { dayKey } from "./queries";
+import { countRecords } from "./records";
+import { isPlanned, scheduleOf } from "./schedule";
+import { coaching, notionLink, notionPage, notionWeek, plan, planExercise, user, workout, workoutSet } from "./schema";
+import { addDays, weekStart } from "./stats";
+import type { Unit } from "./units";
 
 /**
  * Copies a coach's clients and the workouts made for them to the coach's own Notion: one page per client, one page per workout inside it.
+ * Also a training log per client, with a page for every workout they finish, and a short summary of each week on the client's page.
  * Every run compares what should be there with what was written last, so a failed run is made up for by the next one and nothing is written twice.
  * What the coach writes on a page is never touched: only blocks our connection made are replaced.
  */
@@ -94,9 +100,55 @@ export async function findPage(secret: string, id: string) {
 /* ---------- What should be there ---------- */
 
 type Saved = typeof notionPage.$inferSelect;
-type Want = { what: "client" | "workout"; clientId: string; sourceId: string | null; copyId: string | null; name: string; blocks: Block[]; hash: string };
+type Link = typeof notionLink.$inferSelect;
+type Want = { what: Saved["what"]; clientId: string; sourceId: string | null; copyId: string | null; workoutId?: string; name: string; blocks: Block[]; hash: string };
+type Client = { page: Want; workouts: Want[]; log: Want | null; /** Finished workouts that still have to be written. */ sessions: string[] };
 
-async function wanted(coachId: string, timeZone: string): Promise<{ page: Want; workouts: Want[] }[]> {
+/**
+ * Finished workouts that aren't in Notion yet, oldest first. They never change once finished, so the ones already there don't need another look.
+ * Only from after the client joined, and never the ones they hide.
+ */
+async function newSessions(link: Link) {
+  if (!link.logFrom) return [];
+  return db.select({ id: workout.id, clientId: workout.userId }).from(workout).innerJoin(coaching, and(eq(coaching.clientId, workout.userId), eq(coaching.coachId, link.userId)))
+    .where(and(isNotNull(workout.finishedAt), eq(workout.hidden, false), gte(workout.finishedAt, link.logFrom), gte(workout.finishedAt, coaching.createdAt),
+      sql`not exists (select 1 from ${notionPage} where ${notionPage.userId} = ${link.userId} and ${notionPage.workoutId} = ${workout.id} and ${notionPage.pageId} is not null and ${notionPage.hash} is not null and not ${notionPage.ended} and ${notionPage.rootId} = ${link.rootId})`))
+    .orderBy(asc(workout.finishedAt));
+}
+/** Session pages of workouts the client has hidden or deleted since. */
+async function takenBack(link: Link) {
+  return db.select({ row: notionPage, left: workout.id }).from(notionPage).innerJoin(coaching, and(eq(coaching.clientId, notionPage.clientId), eq(coaching.coachId, link.userId))).leftJoin(workout, eq(workout.id, notionPage.workoutId))
+    .where(and(eq(notionPage.userId, link.userId), eq(notionPage.what, "session"), eq(notionPage.ended, false), eq(notionPage.rootId, link.rootId!), or(isNull(workout.id), workout.hidden)));
+}
+
+/** Writes down how last week went, once it's over. */
+async function closeWeek(link: Link) {
+  if (!link.weekly) return;
+  const week = addDays(weekStart(dayKey(new Date(), link.timeZone)), -7), end = addDays(week, 6), me = link.userId;
+  const clients = await db.select({ id: coaching.clientId, since: coaching.createdAt }).from(coaching)
+    .where(and(eq(coaching.coachId, me), sql`not exists (select 1 from ${notionWeek} where ${notionWeek.userId} = ${me} and ${notionWeek.clientId} = ${coaching.clientId} and ${notionWeek.week} = ${week})`));
+  const ids = clients.filter((c) => dayKey(c.since, link.timeZone) <= end).map((c) => c.id);
+  if (!ids.length) return;
+  const day = (at: Date) => dayKey(at, link.timeZone), around = (d: string, by: number) => new Date(Date.parse(`${d}T12:00:00Z`) + by * 864e5);
+  const [plans, near] = await Promise.all([
+    db.select().from(plan).where(and(eq(plan.coachId, me), inArray(plan.userId, ids))),
+    db.select({ id: workout.id, who: workout.userId, planId: workout.planId, at: workout.startedAt }).from(workout)
+      .where(and(inArray(workout.userId, ids), isNotNull(workout.finishedAt), eq(workout.hidden, false), gte(workout.startedAt, around(week, -2)), lte(workout.startedAt, around(end, 2)))),
+  ]);
+  const since = new Map(clients.map((c) => [c.id, day(c.since)])), sessions = near.filter((w) => day(w.at) >= week && day(w.at) <= end && day(w.at) >= since.get(w.who)!), records = await countRecords(sessions.map((w) => w.id));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  await db.insert(notionWeek).values(ids.map((clientId) => {
+    const mine = sessions.filter((w) => w.who === clientId);
+    const per = plans.filter((p) => p.userId === clientId).map((p) => {
+      const s = scheduleOf(p), planned = s ? days.filter((d) => isPlanned(s, d)).length : 0;
+      return { planned, done: Math.min(planned, new Set(mine.filter((w) => w.planId === p.id).map((w) => day(w.at))).size) };
+    });
+    return { userId: me, clientId, week, workouts: mine.length, planned: per.reduce((n, p) => n + p.planned, 0), done: per.reduce((n, p) => n + p.done, 0), records: mine.reduce((n, w) => n + (records[w.id] ?? 0), 0) };
+  })).onConflictDoNothing();
+}
+
+async function wanted(link: Link): Promise<Client[]> {
+  const { userId: coachId, timeZone } = link;
   const clients = await db.select({ id: user.id, name: user.name, since: coaching.createdAt }).from(coaching).innerJoin(user, eq(user.id, coaching.clientId)).where(eq(coaching.coachId, coachId)).orderBy(asc(coaching.createdAt));
   if (!clients.length) return [];
   const ids = clients.map((c) => c.id);
@@ -104,36 +156,49 @@ async function wanted(coachId: string, timeZone: string): Promise<{ page: Want; 
     where: or(and(eq(plan.coachId, coachId), inArray(plan.userId, ids)), and(eq(plan.userId, coachId), inArray(plan.forClientId, ids))),
     with: { exercises: { orderBy: [asc(planExercise.position)] } }, orderBy: [asc(plan.createdAt)],
   });
+  const [weeks, sessions, logs] = await Promise.all([
+    link.weekly ? db.select().from(notionWeek).where(and(eq(notionWeek.userId, coachId), inArray(notionWeek.clientId, ids))).orderBy(desc(notionWeek.week)) : [], newSessions(link),
+    link.logFrom ? db.select({ id: notionPage.clientId }).from(notionPage).where(and(eq(notionPage.userId, coachId), eq(notionPage.what, "log"))) : [],
+  ]);
   const seal = (w: Omit<Want, "hash">): Want => ({ ...w, hash: createHash("sha256").update(JSON.stringify([w.name, w.blocks])).digest("base64") });
   return clients.map((c) => {
     const copies = plans.filter((p) => p.userId === c.id && p.coachId === coachId), own = plans.filter((p) => p.userId === coachId && p.forClientId === c.id);
-    const workout = (main: (typeof plans)[number], copy?: (typeof plans)[number]) => seal({
+    const todo = sessions.filter((s) => s.clientId === c.id).map((s) => s.id);
+    const routine = (main: (typeof plans)[number], copy?: (typeof plans)[number]) => seal({
       what: "workout", clientId: c.id, sourceId: copy ? copy.sourceId : main.id, copyId: copy?.id ?? null, name: main.name,
       blocks: workoutBlocks({ name: main.name, exercises: main.exercises, sentAt: copy?.sentAt ?? null, note: copy?.coachNote ?? null, days: copy?.days, weeks: copy?.weeks, startsOn: copy?.startsOn }, c.name, timeZone),
     });
     return {
-      page: seal({ what: "client", clientId: c.id, sourceId: null, copyId: null, name: c.name, blocks: clientBlocks(c.name, c.since, timeZone) }),
-      workouts: [...own.map((p) => workout(p, copies.find((x) => x.sourceId === p.id))), ...copies.filter((x) => !own.some((p) => p.id === x.sourceId)).map((x) => workout(x, x))],
+      page: seal({ what: "client", clientId: c.id, sourceId: null, copyId: null, name: c.name, blocks: clientBlocks(c.name, c.since, timeZone, weeks.filter((w) => w.clientId === c.id).slice(0, 26)) }),
+      workouts: [...own.map((p) => routine(p, copies.find((x) => x.sourceId === p.id))), ...copies.filter((x) => !own.some((p) => p.id === x.sourceId)).map((x) => routine(x, x))],
+      log: todo.length || logs.some((l) => l.id === c.id) ? seal({ what: "log", clientId: c.id, sourceId: null, copyId: null, name: "Training log", blocks: [] }) : null, sessions: todo,
     };
   });
 }
-const same = (r: Saved, w: Want) => r.what === w.what && r.clientId === w.clientId && (w.what === "client" || (!!w.sourceId && r.sourceId === w.sourceId) || (!!w.copyId && r.copyId === w.copyId));
+const same = (r: Saved, w: Want) => r.what === w.what && r.clientId === w.clientId && (w.what === "client" || w.what === "log" || (!!w.workoutId && r.workoutId === w.workoutId) || (!!w.sourceId && r.sourceId === w.sourceId) || (!!w.copyId && r.copyId === w.copyId));
 const upToDate = (r: Saved | undefined, w: Want, root: string) => !!r && !!r.pageId && !r.ended && !r.check && r.hash === w.hash && r.rootId === root;
 
+const pagesOf = (c: Client) => [c.page, ...c.workouts, ...(c.log ? [c.log] : [])];
+/** A training log stays as it is when a client leaves. */
+const canEnd = (r: Saved) => !r.ended && (r.what === "client" || r.what === "workout");
+/** Without the sessions, of which there can be thousands. */
+const savedPages = (coachId: string) => db.select().from(notionPage).where(and(eq(notionPage.userId, coachId), sql`${notionPage.what} <> 'session'`));
+
 /** How many pages still have to be written. Looks only at our own records. */
-async function countLeft(link: typeof notionLink.$inferSelect) {
-  const [want, rows] = await Promise.all([wanted(link.userId, link.timeZone), db.select().from(notionPage).where(eq(notionPage.userId, link.userId))]);
-  const all = want.flatMap((c) => [c.page, ...c.workouts]);
-  return all.filter((w) => !upToDate(rows.find((r) => same(r, w)), w, link.rootId!)).length + rows.filter((r) => !r.ended && r.rootId === link.rootId && !all.some((w) => same(r, w))).length;
+async function countLeft(link: Link) {
+  const [want, rows, hidden] = await Promise.all([wanted(link), savedPages(link.userId), takenBack(link)]);
+  const all = want.flatMap(pagesOf);
+  return all.filter((w) => !upToDate(rows.find((r) => same(r, w)), w, link.rootId!)).length + rows.filter((r) => canEnd(r) && r.rootId === link.rootId && !all.some((w) => same(r, w))).length + want.reduce((n, c) => n + c.sessions.length, 0) + hidden.length;
 }
 
 /* ---------- Writing it ---------- */
 
-async function writeAll(link: typeof notionLink.$inferSelect, deadline: number): Promise<NotionProblem | null> {
+async function writeAll(link: Link, deadline: number): Promise<NotionProblem | null> {
   const call = notion(openSecret(link.secret), deadline), root = link.rootId!, me = link.userId;
-  const [want, rows] = await Promise.all([wanted(me, link.timeZone), db.select().from(notionPage).where(eq(notionPage.userId, me))]);
-  const all = want.flatMap((c) => [c.page, ...c.workouts]), find = (w: Want) => rows.find((r) => same(r, w));
-  const gone = rows.filter((r) => !r.ended && !all.some((w) => same(r, w)));
+  await closeWeek(link);
+  const [want, rows, hidden, [coach]] = await Promise.all([wanted(link), savedPages(me), takenBack(link), db.select({ unit: user.unit }).from(user).where(eq(user.id, me))]);
+  const all = want.flatMap(pagesOf), find = (w: Want) => rows.find((r) => same(r, w));
+  const gone = rows.filter((r) => canEnd(r) && !all.some((w) => same(r, w)));
   let problem: NotionProblem | null = null;
   const save = async (row: Saved, set: Partial<Saved>) => { Object.assign(row, set); await db.update(notionPage).set(set).where(eq(notionPage.id, row.id)); };
   const late = () => { if (Date.now() > deadline) throw new NotionError("busy", "out of time"); };
@@ -149,10 +214,38 @@ async function writeAll(link: typeof notionLink.$inferSelect, deadline: number):
   };
   const ours = (c: Child, row: Saved) => [link.bot, row.bot].includes(c.created_by.id) && !c.type.startsWith("child_");
 
-  async function write(w: Want, parent: string): Promise<Saved> {
+  async function replace(row: Saved, blocks: Block[]) {
+    const old = (await childrenOf(call, row.pageId!)).filter((c) => ours(c, row));
+    // The new version goes in first, so the page is never empty.
+    if (blocks.length) await call("PATCH", `blocks/${row.pageId}/children`, { children: blocks, position: { type: "start" } });
+    for (const c of old) await call("DELETE", `blocks/${c.id}`).catch((e) => { if (!(e instanceof NotionError) || e.why !== "gone") throw e; });
+  }
+  /** Pages that have to be made again, because the page they were in is gone. */
+  const startOver = async (clientId: string, which: Saved["what"][]) => {
+    const set = { pageId: null, hash: null, rootId: root };
+    await db.update(notionPage).set(set).where(and(eq(notionPage.userId, me), eq(notionPage.clientId, clientId), inArray(notionPage.what, which)));
+    for (const r of rows) if (r.clientId === clientId && which.includes(r.what)) Object.assign(r, set);
+  };
+  async function writeSessions(c: Client, log: Saved) {
+    for (let i = 0; i < c.sessions.length; i += 20) {
+      const ids = c.sessions.slice(i, i + 20);
+      const [list, old, records] = await Promise.all([
+        db.query.workout.findMany({ where: and(inArray(workout.id, ids), eq(workout.hidden, false)), with: { sets: { orderBy: [asc(workoutSet.exercisePosition), asc(workoutSet.position)] } }, orderBy: [asc(workout.finishedAt)] }),
+        db.select().from(notionPage).where(and(eq(notionPage.userId, me), inArray(notionPage.workoutId, ids))), countRecords(ids),
+      ]);
+      rows.push(...old);
+      for (const w of list) await alone(() => write({
+        what: "session", clientId: c.page.clientId, sourceId: null, copyId: null, workoutId: w.id, hash: "done", name: sessionTitle({ name: w.name, finishedAt: w.finishedAt! }, link.timeZone),
+        blocks: sessionBlocks({ ...w, finishedAt: w.finishedAt!, records: records[w.id] ?? 0 }, coach.unit as Unit),
+      }, log.pageId!, true));
+    }
+  }
+
+  /** `first` puts a new page above the others. */
+  async function write(w: Want, parent: string, first = false): Promise<Saved> {
     let row = find(w);
-    const page = { parent: { page_id: parent }, properties: titleOf(w.name), children: w.blocks };
-    const refs = { sourceId: w.sourceId, copyId: w.copyId }, done = { ...refs, rootId: root, bot: link.bot, name: w.name, hash: w.hash, check: false, ended: false };
+    const page = { parent: { page_id: parent }, properties: titleOf(w.name), ...(w.blocks.length && { children: w.blocks }), ...(first && { position: { type: "page_start" } }) };
+    const refs = { sourceId: w.sourceId, copyId: w.copyId, workoutId: w.workoutId ?? null }, done = { ...refs, rootId: root, bot: link.bot, name: w.name, hash: w.hash, check: false, ended: false };
     if (row?.pageId && !(await openPage(call, row.pageId))) await save(row, { pageId: null, hash: null });
     if (!row) [row] = await db.insert(notionPage).values({ userId: me, what: w.what, clientId: w.clientId, ...refs, rootId: root, bot: link.bot, name: w.name }).returning(), rows.push(row);
     else if (!row.pageId) {
@@ -170,35 +263,45 @@ async function writeAll(link: typeof notionLink.$inferSelect, deadline: number):
     if (row.hash !== w.hash || row.ended) {
       await save(row, { hash: null });
       if (row.name !== w.name) await call("PATCH", `pages/${row.pageId}`, { properties: titleOf(w.name) });
-      const old = (await childrenOf(call, row.pageId)).filter((c) => ours(c, row));
-      // The new version goes in first, so the page is never empty.
-      await call("PATCH", `blocks/${row.pageId}/children`, { children: w.blocks, position: { type: "start" } });
-      for (const c of old) await call("DELETE", `blocks/${c.id}`).catch((e) => { if (!(e instanceof NotionError) || e.why !== "gone") throw e; });
+      await replace(row, w.blocks);
     }
     await save(row, done);
     return row;
   }
 
-  if (all.every((w) => upToDate(find(w), w, root)) && !gone.length) return null;
+  if (all.every((w) => upToDate(find(w), w, root)) && !gone.length && !hidden.length && want.every((c) => !c.sessions.length)) return null;
   if (!(await openPage(call, root))) return "page";
-  for (const { page, workouts } of want) {
-    if ([page, ...workouts].every((w) => upToDate(find(w), w, root))) continue;
+  // What a client took back goes first.
+  for (const { row, left } of hidden) await alone(async () => {
+    if (row.pageId && await openPage(call, row.pageId)) {
+      await replace(row, [removedBlock()]);
+      await call("PATCH", `pages/${row.pageId}`, { properties: titleOf(REMOVED) });
+    }
+    if (left) await save(row, { ended: true, hash: null, name: REMOVED, bot: link.bot }); else await db.delete(notionPage).where(eq(notionPage.id, row.id));
+  });
+  for (const c of want) {
+    const { page, workouts, log } = c;
+    if (!c.sessions.length && pagesOf(c).every((w) => upToDate(find(w), w, root))) continue;
     const row = find(page);
     // Without the client's page, or under another parent page, its workouts start over too.
     if (row && (row.rootId !== root || !row.pageId || !(await openPage(call, row.pageId)))) {
-      for (const r of rows.filter((x) => x.clientId === row.clientId)) await save(r, { pageId: null, hash: null, rootId: root });
+      await startOver(row.clientId, ["client", "workout", "log", "session"]);
     }
     let parent = row && upToDate(row, page, root) ? row : undefined;
     if (!parent && !(await alone(async () => { parent = await write(page, root); }))) continue;
     for (const w of workouts) if (!upToDate(find(w), w, root)) await alone(() => write(w, parent!.pageId!));
+    if (!log) continue;
+    const old = find(log);
+    if (old?.pageId && !(await openPage(call, old.pageId))) await startOver(log.clientId, ["log", "session"]);
+    await alone(async () => { await writeSessions(c, await write(log, parent!.pageId!)); });
   }
-  // Nothing is deleted in the coach's Notion. It only says that it's over.
+  // Nothing else is deleted in the coach's Notion. It only says that it's over.
   const people = new Set(gone.length ? (await db.select({ id: user.id }).from(user).where(inArray(user.id, gone.map((r) => r.clientId)))).map((u) => u.id) : []);
   const today = new Date().toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric", timeZone: link.timeZone });
   for (const row of gone) await alone(async () => {
     if (row.pageId && row.rootId === root && await openPage(call, row.pageId))
       await call("PATCH", `blocks/${row.pageId}/children`, { children: [endedBlock(row.what === "client" ? `No longer your client. Ended ${today}.` : `No longer in use. Ended ${today}.`)], position: { type: "start" } });
-    if (people.has(row.clientId)) await save(row, { ended: true, hash: null, check: false }); else await db.delete(notionPage).where(eq(notionPage.id, row.id));
+    if (people.has(row.clientId)) await save(row, { ended: true, hash: null, check: false }); else await db.delete(notionPage).where(and(eq(notionPage.userId, me), eq(notionPage.clientId, row.clientId), or(eq(notionPage.id, row.id), inArray(notionPage.what, ["log", "session"]))));
   });
   return problem;
 }
@@ -231,12 +334,22 @@ export function updateNotion(coachId: string) {
   after(() => syncNotion(coachId).catch((e: Error) => console.error("Notion not up to date", e.message)));
 }
 
+/** The same for a client's coach, if they have one. */
+export function updateNotionOf(clientId: string) {
+  after(async () => {
+    try {
+      const [pair] = await db.select({ coachId: coaching.coachId }).from(coaching).where(eq(coaching.clientId, clientId));
+      if (pair) await syncNotion(pair.coachId);
+    } catch (e) { console.error("Notion not up to date", (e as Error).message); }
+  });
+}
+
 /* ---------- For the coach's pages ---------- */
 
-export type NotionStatus = { workspace: string | null; page: { title: string; url: string } | null; problem: NotionProblem | null; syncedAt: Date | null; left: number };
+export type NotionStatus = { workspace: string | null; page: { title: string; url: string } | null; problem: NotionProblem | null; syncedAt: Date | null; left: number; log: boolean; weekly: boolean };
 export async function getNotion(coachId: string): Promise<NotionStatus | null> {
   const [l] = await db.select().from(notionLink).where(eq(notionLink.userId, coachId));
-  return l ? { workspace: l.workspace, page: l.rootId ? { title: l.rootTitle ?? "Untitled", url: l.rootUrl! } : null, problem: l.problem, syncedAt: l.syncedAt, left: l.rootId ? await countLeft(l) : 0 } : null;
+  return l ? { workspace: l.workspace, page: l.rootId ? { title: l.rootTitle ?? "Untitled", url: l.rootUrl! } : null, problem: l.problem, syncedAt: l.syncedAt, left: l.rootId ? await countLeft(l) : 0, log: !!l.logFrom, weekly: l.weekly } : null;
 }
 /** Where this client's page is, once it's been made. */
 export async function getNotionUrl(coachId: string, clientId: string) {

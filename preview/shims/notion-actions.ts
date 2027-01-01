@@ -5,4 +5,5 @@ export const connectNotion = (_: string): Promise<Result> => no();
 export const findNotionPages = no;
 export const pickNotionPage = no;
 export const disconnectNotion = no;
+export const setNotionOption = (_: "log" | "weekly", __: boolean): Promise<Result> => no();
 export const copyToNotion = async (_: boolean) => ({ left: 0, problem: null });
