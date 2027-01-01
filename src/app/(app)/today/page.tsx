@@ -52,7 +52,7 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
     // A reminder: once it's done, the way there is Progress.
     ...(checkedIn ? [] : [["/check-in", "note", "Weekly check-in", "Due"] as [string, IconName, string, string]]),
     ["/plans", "edit", "Workout builder", plural(plans.length, "routine")],
-    ["/exercises", "exercises", "Exercise library", `${exercises.length} moves`],
+    ["/exercises", "exercises", "Exercise library", `${exercises.length.toLocaleString("en")} moves`],
     ["/history", "history", "Workout logs", `${totals.n} logged`],
   ];
 

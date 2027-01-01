@@ -3,26 +3,30 @@ import type { Item } from "./programs";
 import "server-only";
 import licensed from "../../movekit/catalog.json";
 import data from "@/data/exercises.json";
+import steps from "@/data/exercise-steps.json";
+import { allAngles as angleNames, allHands as handNames, angleOf, createSearch, handsOf, movementOf } from "./exercise-search";
 import { muscleSets } from "./stats";
 
 export type ExerciseSummary = { slug: string; name: string; muscles: string[]; equipment: string[]; poster?: string };
 export type Exercise = ExerciseSummary & {
   aliases: string[]; secondary: string[]; difficulty: string; unilateral: boolean;
-  video?: string; instructions: string[]; mistakes: string[];
+  video?: string; instructions: string[]; mistakes: string[]; hands: string[]; angle: string[]; kind?: string; movement?: string;
 };
 
 // Clips exist only for exercises in movekit/catalog.json. Re-running the importer adds more.
 const clips = new Map(licensed.exercises.map((e) => [e.slug, e]));
 const publicPath = (p: string) => p.replace("../public", "");
 
-export const exercises: Exercise[] = data.map((e) => {
+type Raw = { slug: string; name: string; aliases: string[]; primaryMuscles: string[]; secondaryMuscles: string[]; equipment: string[]; difficulty: string; isUnilateral: boolean; kind?: string };
+export const exercises: Exercise[] = (data as Raw[]).map((e) => {
   const clip = clips.get(e.slug);
   return {
     slug: e.slug, name: e.name, aliases: e.aliases ?? [], muscles: e.primaryMuscles,
     secondary: e.secondaryMuscles ?? [], equipment: e.equipment, difficulty: e.difficulty,
     unilateral: !!e.isUnilateral,
     poster: clip && publicPath(clip.files.poster.path), video: clip && publicPath(clip.files.video.path),
-    instructions: clip?.instructions ?? [], mistakes: clip?.commonMistakes ?? [],
+    instructions: clip?.instructions ?? (steps as Record<string, string[]>)[e.slug] ?? [], mistakes: clip?.commonMistakes ?? [],
+    hands: handsOf(e.name), angle: angleOf(e.name), kind: e.kind, movement: movementOf(e.name),
   };
 }).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -55,22 +59,23 @@ const values = (pick: (e: Exercise) => string[]) => [...new Set(exercises.flatMa
 export const allMuscles = values((e) => e.muscles);
 export const allEquipment = values((e) => e.equipment);
 
-const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ");
-const haystacks = new Map(exercises.map((e) => [
-  e.slug, normalize([e.name, ...e.aliases, ...e.muscles, ...e.equipment].join(" ")),
-]));
+const find = createSearch(exercises);
+export type Filters = { q?: string; muscle?: string; equipment?: string; hands?: string; angle?: string; demo?: boolean };
 
-export function searchExercises(f: { q?: string; muscle?: string; equipment?: string; demo?: boolean }) {
-  const words = normalize(f.q ?? "").split(" ").filter(Boolean);
-  const phrase = words.join(" ");
-  const rank = (e: Exercise) => {
-    const name = normalize(e.name);
-    return name === phrase ? 0 : name.startsWith(phrase) ? 1 : words.every((w) => name.includes(w)) ? 2 : 3;
-  };
-  const found = exercises.filter((e) =>
-    (!f.muscle || e.muscles.includes(f.muscle)) &&
-    (!f.equipment || e.equipment.includes(f.equipment)) &&
-    (!f.demo || e.video) &&
-    words.every((w) => haystacks.get(e.slug)!.includes(w)));
-  return words.length ? found.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length) : found;
+export const allHands = handNames.filter((h) => exercises.some((e) => e.hands.includes(h)));
+export const allAngles = angleNames.filter((a) => exercises.some((e) => e.angle.includes(a)));
+
+/** `close` means nothing matched every word, so these match most of them. */
+export const findExercises = (f: Filters) => find(f.q ?? "", (e) =>
+  (!f.muscle || e.muscles.includes(f.muscle)) && (!f.equipment || e.equipment.includes(f.equipment)) &&
+  (!f.hands || e.hands.includes(f.hands)) && (!f.angle || e.angle.includes(f.angle)) && (!f.demo || !!e.video));
+export const searchExercises = (f: Filters) => findExercises(f).found;
+
+/** The same movement with other grips, angles and tools. Same tool first, then the closest in name. */
+export function variationsOf(e: Exercise) {
+  if (!e.movement) return [];
+  const own = new Set(e.name.toLowerCase().split(/[^a-z0-9]+/)), tool = e.equipment.find((x) => x !== "Bench");
+  const near = (x: Exercise) => (x.equipment.includes(tool ?? "") ? 4 : 0) + (x.hands.length + x.angle.length ? 2 : 0) - x.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => !own.has(w)).length;
+  return exercises.filter((x) => x !== e && x.movement === e.movement && x.muscles.some((m) => e.muscles.includes(m))).map((x) => [near(x), x] as const)
+    .sort((a, b) => b[0] - a[0]).map(([, x]) => x);
 }

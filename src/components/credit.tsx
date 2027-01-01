@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Required by the exercise data's CC BY 4.0 licence. Keep it visible in the app. */
+/** Required by the licences of the exercise data. Keep it visible in the app. */
 export function Credit() {
   return (
     <div className="text-sm text-muted">
@@ -8,7 +8,9 @@ export function Credit() {
       <p>
       Exercise data by <a className="underline" href="https://movekit.com" rel="noopener">MoveKit</a>, licensed under{" "}
       <a className="underline" href="https://creativecommons.org/licenses/by/4.0/" rel="noopener nofollow">CC BY 4.0</a>.
-      Slimmed down for this app.
+      Shortened and merged for this app with exercises from{" "}
+      <a className="underline" href="https://github.com/yuhonas/free-exercise-db" rel="noopener">Free Exercise DB</a> (public domain),{" "}
+      <a className="underline" href="https://github.com/longhaul-fitness/exercises" rel="noopener">Longhaul Fitness</a> (MIT) and our own list of grips and angles.
       </p>
     </div>
   );

@@ -4,12 +4,16 @@ import { createRoot } from "react-dom/client";
 import { Missing, Redirect, current, currentTick, go, home, subscribe } from "./shims/navigation";
 import { Opening, startOpening } from "@/components/opening";
 import { persist, reset, state, showSamples } from "./shims/store";
-import { searchExercises, summarize } from "@/lib/exercises";
+import { findExercises, summarize } from "@/lib/exercises";
 import { searchFoods } from "@/lib/foods";
 
+const listExercises = (p: URLSearchParams) => {
+  const { found, close } = findExercises({ q: p.get("q") ?? "", muscle: p.get("muscle") ?? undefined });
+  return Response.json(found.slice(0, 60).map(summarize), { headers: close ? { "X-Closest": "1" } : {} });
+};
 const realFetch = window.fetch.bind(window);
 window.fetch = (async (url: any, init: any) => String(url).startsWith("/api/exercises")
-  ? Response.json(searchExercises({ q: new URLSearchParams(String(url).split("?")[1]).get("q") ?? "" }).slice(0, 40).map(summarize))
+  ? listExercises(new URLSearchParams(String(url).split("?")[1]))
   : String(url).startsWith("/api/foods") ? Response.json(searchFoods(new URLSearchParams(String(url).split("?")[1]).get("q") ?? ""))
   : realFetch(url, init)) as typeof fetch;
 

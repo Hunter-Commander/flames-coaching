@@ -3,12 +3,13 @@ import { Back } from "@/components/back";
 import { notFound } from "next/navigation";
 import { BodyMap } from "@/components/body-map";
 import { Clip } from "@/components/clip";
+import { ExerciseRow } from "@/components/exercise-row";
 import { MetricChart } from "@/components/metric-chart";
 import { Stat } from "@/components/stat";
 import { otherUnit, UnitToggle } from "@/components/unit-toggle";
 import { setExerciseUnit } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
-import { getExercise } from "@/lib/exercises";
+import { getExercise, variationsOf } from "@/lib/exercises";
 import { formatDate, getExerciseLog, getTimeZone, getUnits } from "@/lib/queries";
 import { estimateMax, formatWeight, fromKg } from "@/lib/units";
 
@@ -25,13 +26,14 @@ export default async function ExercisePage({ params }: Props) {
   const [log, tz, units] = await Promise.all([getExerciseLog(user.id, e.slug), getTimeZone(), getUnits(user.id)]);
   const unit = units[e.slug] ?? user.unit;
 
+  const others = variationsOf(e);
   const weighted = log.some((w) => w.sets.some((s) => s.weight > 0));
   const points = log.map((w) => ({
     t: w.date.getTime(), label: formatDate(w.date, tz),
     value: weighted ? fromKg(Math.max(...w.sets.map((s) => estimateMax(s.weight, s.reps))), unit) : Math.max(...w.sets.map((s) => s.reps)),
   }));
   const facts = [
-    ["Works", e.muscles], ["Also works", e.secondary], ["Equipment", e.equipment], ["Level", [e.difficulty]],
+    ["Works", e.muscles], ["Also works", e.secondary], ["Equipment", e.equipment], ["Grip", e.hands], ["Angle or stance", e.angle], ["Level", [e.difficulty]],
   ] as const;
   const line = (pick: (sets: { weight: number; reps: number }[]) => number) => points.map((p, i) => ({ ...p, value: pick(log[i].sets) }));
   const mostReps = { name: "Most reps", unit: "reps", points: line((x) => Math.max(...x.map((v) => v.reps))) };
@@ -64,9 +66,9 @@ export default async function ExercisePage({ params }: Props) {
       </section>
       {e.video && e.poster && <Clip video={e.video} poster={e.poster} name={e.name} />}
       {e.instructions.length > 0 && (
-        <div className="grid gap-8 sm:grid-cols-2">
+        <div className={`grid gap-8 ${e.mistakes.length ? "sm:grid-cols-2" : ""}`}>
           <section><h2>How to do it</h2><ol className="mt-3 list-decimal space-y-2 pl-5">{e.instructions.map((s) => <li key={s}>{s}</li>)}</ol></section>
-          <section><h2>Watch out for</h2><ul className="mt-3 list-disc space-y-2 pl-5">{e.mistakes.map((s) => <li key={s}>{s}</li>)}</ul></section>
+          {e.mistakes.length > 0 && <section><h2>Watch out for</h2><ul className="mt-3 list-disc space-y-2 pl-5">{e.mistakes.map((s) => <li key={s}>{s}</li>)}</ul></section>}
         </div>
       )}
       <section className="flex flex-col gap-3">
@@ -100,6 +102,13 @@ export default async function ExercisePage({ params }: Props) {
           </div>
         )}
       </section>
+      {others.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2>Other grips and angles</h2>
+          <ul className="panel grid gap-x-px overflow-hidden sm:grid-cols-2">{others.slice(0, 8).map((x) => <ExerciseRow key={x.slug} exercise={x} />)}</ul>
+          {others.length > 8 && <Link className="btn-quiet" href={`/exercises?${new URLSearchParams({ q: e.movement! })}`}>See every {e.movement}</Link>}
+        </section>
+      )}
     </>
   );
 }

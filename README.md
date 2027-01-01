@@ -68,7 +68,12 @@ After editing `src/lib/schema.ts`, run `npm run db:generate` and commit the new 
 
 ## Exercise data and clips
 
-- `src/data/exercises.json`: 711 exercises, reduced from the MoveKit open dataset (CC BY 4.0). Keep the credit shown in the app.
+- `src/data/exercises.json` and `exercise-steps.json`: 2,743 exercises, written by `scripts/build-exercises.mjs`. Do not edit them by hand.
+  Sources: the MoveKit open dataset (CC BY 4.0), Free Exercise DB (public domain), Longhaul Fitness (MIT) and our own list of grips,
+  angles and stances in `scripts/exercises/variations.mjs`. Keep the credit shown in the app and the file in `licenses/`.
+- To rebuild, put the three downloads in one folder as `movekit.json`, `free.json` and `longhaul.json`, then run
+  `node scripts/build-exercises.mjs <folder>`. It stops if a slug in the current file would disappear, because saved workouts use them.
+- `src/lib/exercise-search.ts` holds the gym words, short forms and grips that search understands. `npm run test:search` checks it.
 - Icons (`src/components/icon.tsx`, `coach/components/mail-check.tsx`): Lucide Animated (MIT) and Lucide (ISC). Keep the files in `licenses/`.
 - `movekit/` and `public/movekit/`: 12 free sample clips under the MoveKit licence. After buying more, set `MOVEKIT_API_KEY`
   in `.env.local` and run `MOVEKIT_ASSETS_DIR=public/movekit npx movekit import`. They appear in the app automatically.
