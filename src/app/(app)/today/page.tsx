@@ -67,12 +67,12 @@ export default async function Workout({ searchParams }: { searchParams: Promise<
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-6">
-      <section aria-label="Your split" className="flex min-w-0 flex-col gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-end lg:gap-6">
+      <section aria-label="Your split" className="flex min-w-0 flex-col gap-2">
         {split === "week" ? week() : split === "program" ? programWeek() : split === "any" ? (
           <>
             <p className="text-muted">Workouts with no set days. Edit one in the workout builder to put it in your week.</p>
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-2 md:grid-cols-2">
               {loose.map((p) => <li key={p.id}><SplitCard name={p.name} items={p.exercises} view={`/plans/${p.id}/view`} start={active ? null : startWorkout.bind(null, p.id)}
                 detail={[from(p), dates[p.id] ? `Last done ${formatDate(dates[p.id], tz)}` : "Not done yet"].filter(Boolean).join(". ")} /></li>)}
             </ul>
