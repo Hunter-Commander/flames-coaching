@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useGoing } from "@/lib/going";
 import { Icon, type IconName } from "./icon";
 
-const track = "relative isolate rounded-full p-1";
+const track = "relative isolate rounded-full p-1.5";
 const pill = "pill absolute -z-1 rounded-full duration-200 ease-in-out motion-reduce:transition-none";
 
 /** Tabs that swap what is shown in place. The arrow keys move between them. */
@@ -34,7 +34,7 @@ export function LinkTabs({ label, items, className = "" }: { label: string; item
   const going = useGoing(), next = items.findIndex((i) => i.href === going), at = next >= 0 ? next : items.findIndex((i) => i.on);
   return (
     <nav aria-label={label} className={`${track} ${className}`}>
-      {at >= 0 && <span aria-hidden className={`${pill} inset-y-1 left-1 transition-[translate]`} style={{ width: `calc((100% - 0.5rem) / ${items.length})`, translate: `${at * 100}% 0` }} />}
+      {at >= 0 && <span aria-hidden className={`${pill} inset-y-1.5 left-1.5 transition-[translate]`} style={{ width: `calc((100% - 0.75rem) / ${items.length})`, translate: `${at * 100}% 0` }} />}
       <ul className="grid auto-cols-fr grid-flow-col">
         {items.map(({ href, label, icon }, i) => {
           const on = i === at;

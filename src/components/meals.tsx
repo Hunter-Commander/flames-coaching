@@ -22,7 +22,7 @@ export function Meals({ day, entries, recents, own, saved }: Props) {
           const round = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-raised";
           return (
             <section key={meal} className="py-1" aria-label={mealNames[meal]}>
-              <div className="flex items-center pl-edge pr-2.5">
+              <div className="flex items-center pl-edge pr-3">
                 <h2 className="flex-1">{mealNames[meal]}</h2>
                 {list.length > 0 && <span className="mr-1 text-sm text-muted"><span className="figure text-xl text-ink">{whole(sum.kcal)}</span> kcal</span>}
                 <button className={`${round} text-muted hover:text-ink`} aria-label={`Options for ${mealNames[meal]}`} onClick={() => setMenu(meal)}><Icon name="more" weight={2.6} /></button>

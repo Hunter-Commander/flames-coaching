@@ -54,7 +54,7 @@ export async function WorkoutReport({ w, unit, units = {}, top, foot, after, lin
       </section>
       {after}
       {records.length > 0 && (
-        <section className="rounded-(--corner) bg-gold p-5 text-bg sm:p-6">
+        <section className="rounded-(--corner) bg-gold p-edge text-bg">
           <h2 className="flex items-center gap-2"><Icon name="trophy" />{records.length === 1 ? "New personal best" : `${records.length} new personal bests`}</h2>
           <ul className="mt-3 flex flex-col gap-2">
             {records.map((r) => <li key={r.slug} className="flex items-center justify-between gap-4 font-medium"><span>{summaryOf(r.slug).name}</span><span className="figure shrink-0 text-2xl">{label(r.set)}</span></li>)}

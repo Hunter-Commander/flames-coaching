@@ -43,7 +43,7 @@ export function SplitCard({ day, name, detail, items, view, state, flat, start }
         <Link href={view} className={`${flat ? "btn-quiet sm:!min-h-13" : "btn-quiet"} !px-2`}><span>View<span className="sr-only min-[360px]:not-sr-only"> workout</span></span></Link>
 {/* White is for what is left to do, so a finished workout only offers a quiet repeat. */}
         {start && <form action={start}>{state === "done" ? <Submit className={`btn-quiet w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}>Do it again</Submit>
-          : <Submit className={`btn-primary w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}><Icon name="play" className="size-4.5 max-[359px]:hidden" />Start workout</Submit>}</form>}
+          : <Submit className={`btn-primary w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}><Icon name="play" className="size-4.5 max-[383px]:hidden" />Start workout</Submit>}</form>}
       </div>
     </article>
   );

@@ -21,7 +21,7 @@ export function FeedCard({ item, lines, unit, timeZone }: { item: FeedItem; line
         {item.records > 0 && <span className="mt-1.5 flex items-center gap-1.5 font-medium text-gold"><Icon name="trophy" className="size-5" />{item.records === 1 ? "1 personal best" : `${item.records} personal bests`}</span>}
         <WorkoutBody workout={item} lines={lines} unit={unit} />
       </Link>
-      <div className="flex flex-wrap items-center gap-1 border-t border-line px-2 py-1">
+      <div className="flex flex-wrap items-center gap-1 border-t border-line px-3 py-2">
         <LikeButton id={item.id} name={item.name} liked={item.liked} />
         <Link href={`/workout/${item.id}#comments`} aria-label={`Comments on ${item.name}`} className="flex min-h-11 items-center gap-2 rounded-full px-3 font-medium text-muted transition hover:bg-raised"><Icon name="comment" className="size-5.5" /><span className="tabular-nums">{item.comments || "Comment"}</span></Link>
       </div>

@@ -110,7 +110,7 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
           {step === 1 && (
             <>
               {heading("Your height and weight")}
-              <div role="group" aria-label="Units" className="well flex rounded-full p-1">
+              <div role="group" aria-label="Units" className="well flex rounded-full p-1.5">
                 {(["kg", "lb"] as const).map((u) => <button key={u} type="button" aria-pressed={unit === u} onClick={() => swap(u)} className={`btn-text !min-h-11 flex-1 !rounded-full ${unit === u ? "pill !text-ink" : ""}`}>{u === "kg" ? "cm and kg" : "ft and lb"}</button>)}
               </div>
               {unit === "kg" ? number("Height (cm)", cm, setCm) : <div className="grid grid-cols-2 gap-3">{number("Height (ft)", ft, setFt, { inputMode: "numeric", maxLength: 1 })}{number("and inches", inch, setInch, { maxLength: 4 })}</div>}

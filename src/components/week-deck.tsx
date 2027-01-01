@@ -92,7 +92,7 @@ export function WeekDeck({ title, text, quiet, days, start, back, next, slides }
       <div className="stage">
       <div ref={deck} onScroll={moved} onScrollEnd={() => { touched.current = false; }} onTouchStart={touch} onPointerDown={touch} onWheel={touch} onKeyDown={touch} className="deck" style={{ height, transition: used ? undefined : "none" }}>
         {before && edge("Week before")}
-        {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always p-4 min-[360px]:px-5 sm:p-8" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
+        {slides.map((s, i) => <div key={days[i].key} inert={i !== at} className="w-full shrink-0 snap-center snap-always px-edge py-4 min-[24rem]:py-5 sm:p-8" style={i === start ? { scrollInitialTarget: "nearest" } as React.CSSProperties : undefined}>{s}</div>)}
         {after && edge("Week after")}
       </div>
       </div>

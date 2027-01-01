@@ -80,7 +80,7 @@ export function NumberPad({ id, label, value, onChange, onClose, step, maxLength
   const digit = (d: string) => key(d, () => press(d), d);
   return (
     // Pressing a key must not take the cursor out of the box.
-    <div ref={ref} data-numpad role="group" aria-label={`Number pad, ${label}`} onMouseDown={(e) => e.preventDefault()} className={`float grid grid-cols-4 gap-1.5 rounded-3xl p-2.5 ${desktop}`}>
+    <div ref={ref} data-numpad role="group" aria-label={`Number pad, ${label}`} onMouseDown={(e) => e.preventDefault()} className={`float grid grid-cols-4 gap-2 rounded-3xl p-3.5 ${desktop}`}>
       {["1", "2", "3"].map(digit)}{key("Hide number pad", onClose, <Icon name="hide" />, side)}
       {["4", "5", "6"].map(digit)}{key(`Add ${step}`, () => nudge(step), `+${step}`, side)}
       {["7", "8", "9"].map(digit)}{key(`Take off ${step}`, () => nudge(-step), `−${step}`, side)}
