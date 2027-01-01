@@ -51,7 +51,7 @@ export default async function ExercisePage({ params }: Props) {
 
   return (
     <>
-      <section className="stage flex flex-col gap-5 p-edge sm:p-8" aria-label={e.name}>
+      <section className="stage flex flex-col gap-5 p-edge" aria-label={e.name}>
         <div><Back href="/exercises">Exercise library</Back><h1 className={`poster mt-2 break-words ${e.name.length > 28 ? "!text-4xl sm:!text-6xl" : "!text-5xl sm:!text-7xl"}`}>{e.name}</h1></div>
         <div className="grid grid-cols-[9.5rem_1fr] items-center gap-5 sm:grid-cols-[16rem_1fr] sm:gap-8">
           <BodyMap className="w-full" levels={Object.fromEntries([...e.secondary.map((m) => [m, 0.3]), ...e.muscles.map((m) => [m, 1])])} />

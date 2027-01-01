@@ -283,11 +283,11 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
   // On the smallest phones, last time's set takes two lines instead of being cut off.
   const before = "truncate text-center tabular-nums text-muted max-[359px]:whitespace-normal max-[359px]:text-sm max-[359px]:leading-tight";
   const cell = "h-10 w-full min-w-0 rounded-lg text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted";
-  const cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_4.25rem_3.25rem_2.75rem] items-center gap-1.5 px-3 min-[24rem]:px-5 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6rem_3.5rem] sm:gap-3 sm:px-5";
+  const cols = "grid grid-cols-[2.25rem_minmax(0,1fr)_4.25rem_3.25rem_2.75rem] items-center gap-1.5 px-3 min-[24rem]:px-5 min-[25rem]:px-6 sm:grid-cols-[3rem_minmax(0,1fr)_7rem_6rem_3.5rem] sm:gap-3 sm:px-6";
 
   return (
     <div className="-mt-2 flex flex-col gap-3 sm:gap-4">
-      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 float edge-top rounded-(--corner) px-4 pt-3 min-[24rem]:px-5">
+      <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 float edge-top rounded-(--corner) px-4 pt-3 min-[24rem]:px-5 min-[25rem]:px-6">
         <div className="flex items-center gap-1">
           <Link href="/today" aria-label="Back to workouts" className="-ml-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"><Icon name="back" /></Link>
           <h1 className="min-w-0 flex-1 truncate !text-lg sm:!text-2xl">{name}</h1>
@@ -320,18 +320,18 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
         let work = 0;
         return (
           <section key={entry.key} id={grouped ? undefined : `entry-${entry.key}`} className={`py-3 sm:py-4 ${grouped ? "" : "panel scroll-mt-36 overflow-hidden"}`} aria-label={entry.exercise.name}>
-            <div className="flex items-center gap-3 pl-3 pr-1 min-[24rem]:pl-5 min-[24rem]:pr-2 sm:pl-5 sm:pr-3">
+            <div className="flex items-center gap-3 pl-3 pr-1 min-[24rem]:pl-5 min-[24rem]:pr-2 min-[25rem]:pl-6 min-[25rem]:pr-3 sm:pl-6 sm:pr-3">
               <Link href={`/exercises/${entry.exercise.slug}`} className="flex min-w-0 flex-1 items-center gap-3 hover:underline"><Thumb exercise={entry.exercise} /><h2>{entry.exercise.name}</h2></Link>
               <button className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${entry.exercise.name}`} onClick={() => setMenu({ type: "exercise", entry: entry.key })}><Icon name="more" weight={2.6} /></button>
             </div>
-            <div className="px-3 min-[24rem]:px-5 sm:px-5">
+            <div className="px-3 min-[24rem]:px-5 min-[25rem]:px-6 sm:px-6">
               {noting === entry.key
                 ? <textarea className="field mt-2" rows={2} maxLength={500} autoFocus defaultValue={entry.note} aria-label={`Note for ${entry.exercise.name}`} placeholder="Seat height, grip, how it felt" onBlur={(e) => writeNote(entry, e.target.value)} />
                 : entry.note && <button className="mt-2 block w-full whitespace-pre-line text-left text-muted" aria-label={`Edit note: ${entry.note}`} onClick={() => setNoting(entry.key)}>{entry.note}</button>}
               {!grouped && <button className="flex min-h-11 items-center gap-2 text-sm font-medium text-muted hover:text-ink" onClick={() => setMenu({ type: "rest", entry: entry.key })}><Icon name="clock" className="size-5" />{entry.rows.some((r) => r.kind !== "warmup" && r.restSeconds !== restFor) ? "Rest differs by set" : restFor ? `Rest ${clock(restFor)}` : "No rest timer"}</button>}
             </div>
             {next && untouched && entry.rows.some((r) => r.kind !== "warmup" && number(r.weight) < number(nextText)) && (
-              <div className="mx-3 mb-2 min-[24rem]:mx-5 flex items-center justify-between gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5 sm:mx-5">
+              <div className="mx-3 mb-2 min-[24rem]:mx-5 min-[25rem]:mx-6 flex items-center justify-between gap-3 rounded-xl bg-raised py-1.5 pl-4 pr-1.5 sm:mx-6">
                 <p className="text-sm">You got every rep last time. Ready for {nextText} {unit}?</p>
                 <button className="btn-text !min-h-11 shrink-0 !text-link" onClick={() => patchRows(entry.key, (rows) => rows.map((r) => (r.kind === "warmup" ? r : { ...r, ...weightIn(next, unit) })))}>Use it</button>
               </div>
@@ -360,9 +360,9 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
               })}
             </ol>
             {current?.entry.key === entry.key && usesBarbell(entry.exercise) && load >= BAR[unit] && (
-              <div className="mx-3 mt-2 min-[24rem]:mx-5 flex items-center gap-4 text-sm text-muted sm:mx-5"><Barbell total={load} unit={unit} side className="h-14 w-auto shrink-0" /><p>{describePlates(load, unit)}</p></div>
+              <div className="mx-3 mt-2 min-[24rem]:mx-5 min-[25rem]:mx-6 flex items-center gap-4 text-sm text-muted sm:mx-6"><Barbell total={load} unit={unit} side className="h-14 w-auto shrink-0" /><p>{describePlates(load, unit)}</p></div>
             )}
-            <div className="mt-2 px-3 min-[24rem]:px-5 sm:px-5">
+            <div className="mt-2 px-3 min-[24rem]:px-5 min-[25rem]:px-6 sm:px-6">
               <button className="btn-quiet !min-h-11 w-full" onClick={() => patchRows(entry.key, (rows) => [...rows, { ...rows[rows.length - 1], kind: "work", key: crypto.randomUUID(), done: false }])}><Icon name="plus" className="size-5" />Add set</button>
             </div>
           </section>
@@ -370,7 +370,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
         });
         return !grouped ? cards : (
           <section key={group[0].key} id={`entry-${group[0].key}`} aria-label={groupName(group.length)} className="panel scroll-mt-36 overflow-hidden">
-            <div className="flex items-center gap-3 bg-raised py-1.5 pl-3 pr-1 sm:pl-5 sm:pr-3">
+            <div className="flex items-center gap-3 bg-raised py-1.5 pl-3 pr-1 sm:pl-6 sm:pr-3">
               <Icon name="link" className="size-5 shrink-0" />
               <div className="min-w-0 flex-1"><h2 className="leading-snug">{groupName(group.length)}</h2><p className="text-sm text-muted">{plural(rounds, "round")}, back to back</p></div>
               <button className="flex min-h-11 shrink-0 items-center gap-2 px-2 text-sm font-medium text-muted hover:text-ink" aria-label={`Rest after each round: ${pause ? clock(pause) : "off"}`} onClick={() => setMenu({ type: "rest", entry: group[0].key })}><Icon name="clock" className="size-5" />{pause ? clock(pause) : "Off"}</button>

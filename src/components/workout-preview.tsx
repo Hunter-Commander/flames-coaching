@@ -19,7 +19,7 @@ const rest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${
 /** The workout you're about to do: its name, what it trains, how much it is, and the way in. */
 export function WorkoutHero({ back, name, detail, items, children }: { back: React.ReactNode; name: string; detail?: string; items: Items; children: React.ReactNode }) {
   return (
-    <section className="stage flex flex-col gap-5 p-edge sm:p-8" aria-label={name}>
+    <section className="stage flex flex-col gap-5 p-edge" aria-label={name}>
       <div>{back}</div>
       <div className="flex flex-col gap-5 sm:flex-row-reverse sm:items-end sm:justify-between">
         <BodyMap levels={toLevels(setsByMuscle(items))} className="-mt-8 h-56 shrink-0 sm:-mt-16 sm:h-80" />

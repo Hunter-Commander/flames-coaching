@@ -19,7 +19,7 @@ export function Nav({ active }: Props) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 edge-bottom px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:flex sm:items-center sm:gap-3 sm:bg-none sm:p-0">
       {away && <Resume {...active} />}
-      <LinkTabs label="Main" className="float" items={tabs.map(([href, label, icon]) => ({ href, label, icon, on: on(href) }))} />
+      <LinkTabs label="Main" className="float mx-auto max-w-74 sm:mx-0 sm:max-w-none" items={tabs.map(([href, label, icon]) => ({ href, label, icon, on: on(href) }))} />
       {away && <Link href={`/workout/${active.id}`} className="btn-primary !hidden !min-h-11 !rounded-full !px-4 sm:!inline-flex"><Icon name="play" className="size-4" />Continue workout</Link>}
     </div>
   );

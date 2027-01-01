@@ -38,7 +38,7 @@ export async function WorkoutReport({ w, unit, units = {}, top, foot, after, lin
   const label = (s: { slug: string; weight: number; reps: number }) => (s.weight > 0 ? `${formatWeight(s.weight, units[s.slug] ?? unit)} × ${s.reps}` : `${s.reps} reps`);
   return (
     <>
-      <section className="stage p-edge sm:p-8">
+      <section className="stage p-edge">
         {top}
         <div className="flex flex-col gap-4 sm:flex-row-reverse sm:items-end sm:justify-between">
           <BodyMap levels={levels} className="h-52 shrink-0 sm:h-72" />
