@@ -68,9 +68,9 @@ After editing `src/lib/schema.ts`, run `npm run db:generate` and commit the new 
 
 ## Exercise data and clips
 
-- `src/data/exercises.json` and `exercise-steps.json`: 2,743 exercises, written by `scripts/build-exercises.mjs`. Do not edit them by hand.
+- `src/data/exercises.json` and `exercise-steps.json`: 2,818 exercises, written by `scripts/build-exercises.mjs`. Do not edit them by hand.
   Sources: the MoveKit open dataset (CC BY 4.0), Free Exercise DB (public domain), Longhaul Fitness (MIT) and our own list of grips,
-  angles and stances in `scripts/exercises/variations.mjs`. Keep the credit shown in the app and the file in `licenses/`.
+  angles and stances in `scripts/exercises/variations.mjs`, and current popular lifts in `trending.mjs`. Keep the credit shown in the app and the file in `licenses/`.
 - To rebuild, put the three downloads in one folder as `movekit.json`, `free.json` and `longhaul.json`, then run
   `node scripts/build-exercises.mjs <folder>`. It stops if a slug in the current file would disappear, because saved workouts use them.
 - `src/lib/exercise-search.ts` holds the gym words, short forms and grips that search understands. `npm run test:search` checks it.

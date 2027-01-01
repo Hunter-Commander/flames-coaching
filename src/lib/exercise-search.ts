@@ -27,6 +27,7 @@ export const allHands = handRules.map(([l]) => l), allAngles = angleRules.map(([
 // --- Words --------------------------------------------------------------------------------
 const joined: [RegExp, string][] = [
   [/[’']/g, ""], [/[^a-z0-9.]+/g, " "], [/\.(?!\d)/g, " "],
+  [/°|\bdeg(rees?)?\b/g, " degree "], [/(\d)(?=degree)/g, "$1 "], [/\b(under|over) hand(ed)?\b/g, "$1hand"],
   [/\bhigh to low\b/g, "hightolow"], [/\blow to high\b/g, "lowtohigh"], [/\btoes? (in|out)\b/g, "toe$1"],
   [/\b(pull|push|chin|sit|step|get|muscle|v|tuck) ?ups?\b/g, "$1up"], [/\b(pull|push|press) ?downs?\b/g, "$1down"], [/\bdead ?lifts?\b/g, "deadlift"], [/\bskull ?crushers?\b/g, "skullcrusher"],
   [/\be ?z (curl )?bar\b/g, "ezbar"], [/\b(t|v) ?bar\b/g, "$1bar"], [/\bhex bar\b/g, "trap bar"], [/\bbench ?press\b/g, "bench press"], [/\bface ?pulls?\b/g, "face pull"], [/\bkick ?backs?\b/g, "kickback"],

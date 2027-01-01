@@ -14,6 +14,9 @@ const first: Record<string, string> = {
   ohp: "Barbell Overhead Press", "military press": "Barbell Overhead Press", "pull-up": "Pull Ups", pullup: "Pull Ups", "pull up": "Pull Ups", "push ups": "Push Up", chinup: "Chin Ups", bss: "Bulgarian Split Squat",
   "upper chest": "Barbell Incline Bench Press", "lower chest": "Decline Barbell Bench Press", "side delts": "Dumbbell Lateral Raise", traps: "Barbell Shrug", "inner thigh": "Machine Hip Adduction", "trap bar": "Trap Bar Deadlift",
   "bicpes curl": "Barbell Curl", "latreal raise": "Dumbbell Lateral Raise", deadlfit: "Barbell Deadlift", "leg press feet high": "Leg Press, Feet High", "low to high fly": "Cable Low-to-High Fly", "high to low fly": "Cable High-to-Low Fly",
+  "underhand row": "Underhand Barbell Row", "under hand lat pull down": "Supinated Grip Lat Pulldown", "35 degree incline spider curl": "35 Degree Incline Dumbbell Spider Curl", "35° spider curl": "35 Degree Incline Dumbbell Spider Curl",
+  "30 degree incline db press": "30 Degree Incline Dumbbell Bench Press", "katana extension": "Katana Triceps Extension", "lat prayer": "Lat Prayer", "kelso shrug": "Kelso Shrug", "kas glute bridge": "KAS Glute Bridge", "front lever": "Full Front Lever Hold",
+  "cuffed lateral raise": "Cuff Cable Lateral Raise", "sandbag lunges": "Sandbag Lunge", "12 3 30": "Incline Treadmill Walk", "high to low row": "High-to-Low Cable Row",
   "pull up neutral grip": "Neutral-Grip Pull-Up", "wide grip ez bar preacher": "Wide-Grip EZ-Bar Preacher Curl",
 };
 for (const [q, name] of Object.entries(first)) test(`"${q}" starts with ${name}`, () => assert.equal(names(q)[0], name));

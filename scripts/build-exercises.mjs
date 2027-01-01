@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cues, families } from "./exercises/variations.mjs";
+import { alsoCalled, trending } from "./exercises/trending.mjs";
 
 const dir = process.argv[2], root = new URL("..", import.meta.url).pathname;
 const read = (f) => JSON.parse(readFileSync(f, "utf8"));
@@ -141,6 +142,16 @@ for (const f of families) for (const name of f.v) {
     slug: slugify(name), name, aliases: [], primaryMuscles: f.muscles, secondaryMuscles: f.secondary, equipment: /ez-bar/i.test(name) ? equipment.filter((e) => e !== "Dumbbell") : equipment,
     difficulty: f.level, mechanic: f.secondary.length > 1 ? "compound" : "isolation", isUnilateral: /single-(arm|leg)|contralateral|ipsilateral/i.test(name),
   }, own.test(name) ? [] : [...cues.filter(([r]) => r.test(name)).map(([, c]) => c), ...f.steps], "ours");
+}
+
+for (const [name, primaryMuscles, secondaryMuscles, equipment, how, aliases = [], difficulty = "beginner"] of trending) add({
+  slug: slugify(name), name, aliases: [...aliases], primaryMuscles, secondaryMuscles, equipment, difficulty,
+  mechanic: secondaryMuscles.length > 1 ? "compound" : "isolation", isUnilateral: /single-arm|side-lying|egyptian|cuffed/i.test(name),
+}, how, "trending");
+for (const [name, aliases] of Object.entries(alsoCalled)) {
+  const e = byName.get(name.toLowerCase());
+  if (!e) throw new Error(`No exercise called ${name}`);
+  e.aliases.push(...aliases.filter((a) => !e.aliases.includes(a)));
 }
 
 const lost = before.map((e) => e.slug).filter((s) => !out.has(s));
