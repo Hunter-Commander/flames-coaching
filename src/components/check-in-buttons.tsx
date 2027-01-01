@@ -8,7 +8,7 @@ import { ConfirmSheet } from "./submit";
 export function DecideAdvice({ id, from, to }: { id: string; from: number; to: number }) {
   const { busy, run, error } = useRun();
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-pair">
       <button className="btn-primary" disabled={busy} onClick={() => run(() => decideAdvice(id, true))}>Change to {whole(to)} kcal</button>
       <button className="btn-quiet" disabled={busy} onClick={() => run(() => decideAdvice(id, false))}>Keep {whole(from)} kcal</button>
       {error}

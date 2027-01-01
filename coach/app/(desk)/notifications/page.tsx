@@ -33,7 +33,7 @@ export default async function Notifications() {
   };
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><h1>Notifications</h1><Link href="/settings#notifications" className="btn-quiet !min-h-11 !px-4">Settings</Link></div>
+      <div className="flex items-center justify-between gap-3"><h1>Notifications</h1><Link href="/settings#notifications" className="btn-quiet !min-h-11 !px-5">Settings</Link></div>
       <PushOffer userId={user.id} />
       {groups.map((g) => <section key={g.title} aria-label={g.title} className="flex flex-col gap-3"><h2>{g.title}</h2><ul className="panel divide-y divide-line">{g.items.map(row)}</ul></section>)}
       {!all.length && <p className="panel p-edge text-muted">Nothing in the last two weeks. Check-ins, comments, finished workouts and new clients show up here.</p>}

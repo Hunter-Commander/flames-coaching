@@ -409,7 +409,7 @@ export function WorkoutLogger({ id, name, startedAt, unit: mainUnit, units: init
       )}
       {menu?.type === "rest" && menuEntry && (
         <Sheet title={menuGroup.length > 1 ? "Rest after each round" : "Rest between sets"} onClose={() => setMenu(null)}>
-          <div className="grid grid-cols-3 gap-2 pt-2">
+          <div className="grid grid-cols-3 gap-3 pt-2">
             {[0, 30, 45, 60, 75, 90, 120, 150, 180, 210, 240, 300].map((s) => (
               <button key={s} className="chip w-full justify-center !bg-raised aria-pressed:!bg-ink" aria-pressed={menuGroup.length > 1 ? restOf(menuGroup) === s : menuEntry.rows.every((r) => r.restSeconds === s)}
                 onClick={() => { const keys = menuGroup.map((e) => e.key); change((all) => all.map((e) => (keys.includes(e.key) ? { ...e, rows: e.rows.map((r) => ({ ...r, restSeconds: s })) } : e)), 0); setMenu(null); }}>{s ? clock(s) : "Off"}</button>

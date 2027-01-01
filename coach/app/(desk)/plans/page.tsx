@@ -16,7 +16,7 @@ export default async function CoachRoutines() {
   const [all, copies] = await Promise.all([getPlans(user.id), getCopies(user.id)]), plans = all.filter((p) => !p.coachId);
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><h1>Routines</h1><Link href="/plans/new" className="btn-quiet !min-h-11 !px-4"><Icon name="plus" className="size-5" />New routine</Link></div>
+      <div className="flex items-center justify-between gap-3"><h1>Routines</h1><Link href="/plans/new" className="btn-quiet !min-h-11 !px-5"><Icon name="plus" className="size-5" />New routine</Link></div>
       {plans.length ? (
         <ul className="grid gap-3 md:grid-cols-2">
           {plans.map((p) => {

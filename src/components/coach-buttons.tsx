@@ -19,7 +19,7 @@ export function PasteLink() {
   const [bad, setBad] = useState(false);
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const code = codeFrom(text); if (code) router.push(`/join/${code}`); else setBad(true); }}>
-      <div className="flex gap-2">
+      <div className="flex gap-pair">
         <input className="field min-w-0 flex-1" aria-label="Your coach's link" placeholder="Paste their link" autoComplete="off" autoCapitalize="none" value={text} onChange={(e) => { setText(e.target.value); setBad(false); }} />
         <button className="btn-primary" disabled={!text.trim()}>Open</button>
       </div>

@@ -155,7 +155,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
         <div className="-mr-2 flex items-center gap-3"><Thumb exercise={item.exercise} /><p className="min-w-0 flex-1 font-medium">{item.exercise.name}</p>
           <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-raised hover:text-ink" aria-label={`Options for ${item.exercise.name}`} onClick={() => setMenu({ item: item.key })}><Icon name="more" weight={2.6} /></button></div>
         <div className={`${cols} text-center text-sm text-muted`}><span aria-hidden>Set</span>{!forClients && <UnitToggle type="button" unit={unit} exercise={item.exercise.name} onClick={() => switchUnit(item, otherUnit(unit))} />}<span aria-hidden>Reps</span><span aria-hidden className="whitespace-nowrap">Rest (s)</span><span /></div>
-        <ol className="-mt-1 flex flex-col gap-1.5">
+        <ol className="-mt-1 flex flex-col gap-3">
           {item.rows.map((r, i) => {
             const n = r.kind === "warmup" && !forClients ? 0 : ++work, set = `Set ${i + 1}`;
             const input = (field: "weight" | "reps" | "rest", label: string, more: React.ComponentProps<"input">) => (
@@ -172,7 +172,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
             );
           })}
         </ol>
-        <div className="flex flex-wrap gap-2 empty:hidden">
+        <div className="flex flex-wrap gap-pair empty:hidden">
           {!grouped && <button type="button" className="btn-quiet !min-h-11 flex-1 whitespace-nowrap !px-3 sm:flex-none" disabled={item.rows.length >= 20} onClick={() => patchRows(item.key, (rows) => [...rows, { ...rows[rows.length - 1], key: crypto.randomUUID() }])}><Icon name="plus" className="size-5" />Add set</button>}
           {item.rows.some((r) => !alike(r, item.rows[0])) && <button type="button" className="btn-text !min-h-11 whitespace-nowrap !px-3" onClick={() => patchRows(item.key, (rows) => rows.map((r) => copy(rows[0], r)))}>Make all like set 1</button>}
         </div>
@@ -210,7 +210,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
           </ol>
         </>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-pair sm:flex-row">
       <ExercisePicker onPick={(exercise) => setItems((all) => [...all, {
         key: crypto.randomUUID(), exercise, rows: newRows(), linked: false,
       }])} />
@@ -218,7 +218,7 @@ export function PlanEditor({ id, name: initialName, items: initial, unit: mainUn
       </div>
       {forClients ? null : coach ? <p className="text-muted">{coach} sent you this and picks its days.</p> : <ScheduleFields value={when} onChange={setWhen} hint="Pick days to put this in your weekly split. Leave them empty to do it any day." />}
       {error && <p role="alert" className="text-danger">{error}</p>}
-      <div className="flex gap-2">
+      <div className="flex gap-pair">
         <button className="btn-primary flex-1 sm:flex-none" disabled={busy}>{busy ? "Saving…" : done}</button>
         <Link href={back} className="btn-text" onClick={() => { sent.current = true; }}>Cancel</Link>
       </div>

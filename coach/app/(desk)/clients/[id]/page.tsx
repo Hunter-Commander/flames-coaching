@@ -155,7 +155,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <h2>Finished workouts</h2>
         {feed.items.length ? <div className="grid items-start gap-3 md:grid-cols-2">{feed.items.map((i) => <FeedCard key={i.id} item={i} lines={lines[i.id] ?? []} unit={user.unit} timeZone={tz} />)}</div>
           : <p className="panel p-edge text-muted">{before ? "Nothing older than this." : `${client.name} has no finished workouts yet.`}</p>}
-        <div className="flex gap-2">
+        <div className="flex gap-pair">
           {before && <Link className="btn-quiet" href={`/clients/${client.id}`}>Newest</Link>}
           {feed.more && <Link className="btn-quiet" href={`/clients/${client.id}?before=${feed.more.getTime()}`}>Older</Link>}
         </div>

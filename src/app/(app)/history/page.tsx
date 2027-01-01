@@ -57,7 +57,7 @@ export default async function History({ searchParams }: { searchParams: Promise<
           <ul className="panel divide-y divide-line overflow-hidden">{m.rows.map((w) => <li key={w.id}><WorkoutRow workout={w} lines={lines[w.id] ?? []} unit={user.unit} timeZone={tz} /></li>)}</ul>
         </section>
       ))}
-      <div className="flex gap-2">
+      <div className="flex gap-pair">
         {page > 1 && <Link className="btn-quiet" href={`?page=${page - 1}`}>Newer</Link>}
         {rows.length > PAGE && <Link className="btn-quiet" href={`?page=${page + 1}`}>Older</Link>}
       </div>

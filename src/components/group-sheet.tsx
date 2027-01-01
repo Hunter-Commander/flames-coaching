@@ -27,7 +27,7 @@ export function GroupSheet({ choices, start, editing = false, onDone, onClose }:
           ))}
         </ul>
       )}
-      <div className="sticky bottom-0 mt-3 flex flex-col gap-2">
+      <div className="sticky bottom-0 mt-3 flex flex-col gap-pair">
         <ExercisePicker className="btn-quiet w-full" label={<><Icon name="plus" className="size-5" />Add another exercise</>} onPick={(exercise) => { const key = crypto.randomUUID(); setList((all) => [...all, { key, exercise }]); setOn((all) => [...all, key]); }} />
         <button type="button" className="btn-primary w-full" disabled={n < 2} onClick={() => onDone(picked)}>{n < 2 ? "Pick at least 2" : `${editing ? "Save" : "Make"} ${groupName(n).toLowerCase()}${n > 3 ? ` of ${n}` : ""}`}</button>
       </div>

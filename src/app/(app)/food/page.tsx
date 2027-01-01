@@ -34,8 +34,8 @@ export default async function FoodPage({ searchParams }: Props) {
     <>
       <div className="-mb-3 flex items-center justify-between gap-3 sm:mb-0">
         <h1>{title}</h1>
-        <div className="-mr-1.5 flex gap-2">
-          {day !== today && <Link href="/food" className="btn-quiet !min-h-11 !px-4">Today</Link>}
+        <div className="-mr-1.5 flex gap-3">
+          {day !== today && <Link href="/food" className="btn-quiet !min-h-11 !px-5">Today</Link>}
           <SideButton href={go(addDays(day, -1))} label="Day before" side="left" />
           <SideButton href={go(addDays(day, 1))} label="Day after" side="right" />
         </div>
@@ -49,7 +49,7 @@ export default async function FoodPage({ searchParams }: Props) {
               <Link href="/food/targets" className="flex min-h-11 shrink-0 items-center font-semibold text-link">Change targets</Link>
             </div>
           ) : <Link href="/food/targets" className="btn-primary mt-4 w-full">Set daily targets</Link>}
-          {target && !(details && details.age < ADULT) && <Link href={day === today ? "/food/plan" : `/food/plan?day=${day}`} className="btn-quiet mt-3 w-full"><Icon name="food" />Meal plan</Link>}
+          {target && !(details && details.age < ADULT) && <Link href={day === today ? "/food/plan" : `/food/plan?day=${day}`} className="btn-quiet mt-pair w-full"><Icon name="food" />Meal plan</Link>}
         </section>
         <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1"><Meals key={day} day={day} entries={entries} recents={recents} own={own} saved={saved} /></div>
         <section className="panel self-start p-edge lg:col-start-2">

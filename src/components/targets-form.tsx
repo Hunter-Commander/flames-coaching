@@ -42,8 +42,8 @@ export function TargetsForm({ unit, details, weight, current, coach }: { unit: U
     <div className="grid gap-4 md:grid-cols-2 md:items-start">
       <section className="panel flex flex-col gap-5 p-edge">
         <div><h2>Work it out for me</h2><p className="mt-1 text-muted">Changes here are only used for the sum. To save them, open About you in Settings.</p></div>
-        <div role="group" aria-label="Goal" className="grid grid-cols-3 gap-2">{goals.map(([g, label]) => <button key={g} type="button" className={`${chip} !h-auto min-h-11 !whitespace-normal !px-2 leading-tight`} aria-pressed={goal === g} onClick={() => setGoal(g)}>{label}</button>)}</div>
-        <div role="group" aria-label="Sex" className="grid grid-cols-2 gap-2">{(["male", "female"] as const).map((s) => <button key={s} type="button" className={`${chip} capitalize`} aria-pressed={sex === s} onClick={() => setSex(s)}>{s}</button>)}</div>
+        <div role="group" aria-label="Goal" className="grid grid-cols-3 gap-3">{goals.map(([g, label]) => <button key={g} type="button" className={`${chip} !h-auto min-h-13 !whitespace-normal !px-3 py-2 leading-tight`} aria-pressed={goal === g} onClick={() => setGoal(g)}>{label}</button>)}</div>
+        <div role="group" aria-label="Sex" className="grid grid-cols-2 gap-3">{(["male", "female"] as const).map((s) => <button key={s} type="button" className={`${chip} capitalize`} aria-pressed={sex === s} onClick={() => setSex(s)}>{s}</button>)}</div>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">Age<input className="field" inputMode="numeric" maxLength={3} value={age} onChange={digits(setAge)} /></label>
           <label className="flex flex-col gap-1.5">Weight ({unit})<input className="field" inputMode="decimal" maxLength={6} value={body} onChange={digits(setBody)} /></label>

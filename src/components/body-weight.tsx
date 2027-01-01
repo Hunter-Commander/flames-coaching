@@ -27,7 +27,7 @@ export function BodyWeight({ entries, unit }: { entries: Entry[]; unit: Unit }) 
           });
         }}>
           <input className="field !min-h-11 !w-18 !px-3" id="body-weight" inputMode="decimal" required placeholder={unit} aria-label={`Today's weight in ${unit}`} value={text} onChange={(e) => setText(e.target.value.replace(/[^\d.,]/g, ""))} />
-          <button className="btn-quiet !min-h-11 !px-4" disabled={busy}>Log</button>
+          <button className="btn-quiet !min-h-11 !px-5" disabled={busy}>Log</button>
         </form>
       </div>
       {error && <p role="alert" className="mt-2 text-danger">{error}</p>}

@@ -43,7 +43,7 @@ function MealCard({ day, meal, now, lead, added, swap }: { day: string; meal: Me
       <ul className="divide-y divide-line">{now.items.map((i) => <li key={i.key} className="flex justify-between gap-4 py-2"><span className="min-w-0">{i.name}</span><span className="shrink-0 tabular-nums">{i.amount}</span></li>)}</ul>
       <p className="text-sm">{now.how}</p>
       {error}
-      <div className="flex gap-3">
+      <div className="flex gap-pair">
         {swap && <button type="button" className="btn-quiet" disabled={busy} aria-label={`Swap ${name}`} onClick={swap}>Swap</button>}
         <button type="button" className={`${lead ? "btn-primary" : "btn-quiet"} flex-1 !px-3`} disabled={busy || added} onClick={() => run(() => addFoods({ day, meal }, now.items.map((i) => ({ key: i.key, n: i.grams, unit: "g" }))))}>
           {added ? <><Icon name="check" />In your food log</> : busy ? "Adding…" : `Add to ${name}`}

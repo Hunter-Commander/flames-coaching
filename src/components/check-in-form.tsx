@@ -47,7 +47,7 @@ export function CheckInForm({ unit, coach, food, last, now }: { unit: Unit; coac
           <input className="field" inputMode="decimal" maxLength={6} autoComplete="off" placeholder={last ? `Last time ${fromKg(last, unit)}` : ""} value={weight} onChange={(e) => setWeight(e.target.value.replace(/[^\d.,]/g, ""))} /></label>
         {questions.map((q) => (
           <div key={q.id} role="group" aria-label={q.name}><p className="mb-1.5 font-semibold">{q.name}</p>
-            <div className="grid grid-cols-3 gap-2">{(["low", "ok", "high"] as const).map((f) => <button key={f} type="button" className={chip} aria-pressed={feel[q.id] === f} onClick={() => setFeel({ ...feel, [q.id]: f })}>{q.answers[f]}</button>)}</div></div>
+            <div className="grid grid-cols-3 gap-3">{(["low", "ok", "high"] as const).map((f) => <button key={f} type="button" className={chip} aria-pressed={feel[q.id] === f} onClick={() => setFeel({ ...feel, [q.id]: f })}>{q.answers[f]}</button>)}</div></div>
         ))}
         <label className="flex flex-col gap-1.5"><span className="font-semibold">Note <span className="font-normal text-muted">(optional)</span></span>
           <textarea className="field min-h-24 py-3" maxLength={500} placeholder="Sore knee, busy week, ate out twice" value={note} onChange={(e) => setNote(e.target.value)} /></label>
@@ -59,7 +59,7 @@ export function CheckInForm({ unit, coach, food, last, now }: { unit: Unit; coac
             const f = e.target.files?.[0]; e.target.value = "";
             if (f) try { setPhoto(await shrink(f)); setProblem(""); } catch { setProblem("That picture didn't work. Try another one."); }
           }} />
-          <div className="flex gap-2"><button type="button" className="btn-quiet flex-1" onClick={() => file.current?.click()}><Icon name="plus" className="size-5" />{shown ? "Change picture" : "Add a picture"}</button>
+          <div className="flex gap-pair"><button type="button" className="btn-quiet flex-1" onClick={() => file.current?.click()}><Icon name="plus" className="size-5" />{shown ? "Change picture" : "Add a picture"}</button>
             {shown && <button type="button" className="btn-quiet flex-1" onClick={() => setPhoto(null)}>Remove</button>}</div>
         </div>
       </section>

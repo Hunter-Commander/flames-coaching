@@ -34,7 +34,7 @@
   --accent: var(--primary); --on-accent: var(--primary-foreground); --link: var(--foreground); --mark: var(--chart-1);
   --done: var(--chart-2); --on-done: var(--primary-foreground); --done-bg: color-mix(in oklab, var(--chart-2) 24%, var(--background));
   --danger: var(--destructive); --gold: var(--chart-5); --body: var(--selected);
-  --character: 0.36; --edge-space: 1rem;
+  --character: 0.36; --edge-space: 1rem; --pair-space: 0.75rem;
   --corner: 1.25rem;
   /* Standard materials. The hairline is the same all the way round, so it doesn't change on the corners. */
   --thin: linear-gradient(rgb(120 120 128 / 0.26), rgb(120 120 128 / 0.26)) rgb(0 0 0 / 0.28); --regular: linear-gradient(rgb(84 84 90 / 0.27), rgb(84 84 90 / 0.27)) rgb(0 0 0 / 0.28); --hairline: inset 0 0 0 1px rgb(255 255 255 / 0.1);
@@ -49,10 +49,12 @@
   --color-done: var(--done); --color-on-done: var(--on-done); --color-done-bg: var(--done-bg);
   --color-danger: var(--danger); --color-gold: var(--gold);
   --spacing-edge: var(--edge-space);
+  /* Between two buttons. Small choices and round buttons use 0.75rem. */
+  --spacing-pair: var(--pair-space);
   --font-sans: var(--font-body), system-ui, sans-serif;
   --font-display: var(--font-heading), system-ui, sans-serif;
 }
-@media (width >= 22.5rem) { :root { --edge-space: 1.25rem; } }
+@media (width >= 22.5rem) { :root { --edge-space: 1.25rem; --pair-space: 1rem; } }
 @media (width >= 40rem) { :root { --edge-space: 1.5rem; } }
 @layer base {
   html { -webkit-text-size-adjust: 100%; background: var(--bg); }
@@ -80,7 +82,7 @@
   ::selection { background: var(--accent); color: var(--on-accent); }
 }
 @layer components {
-  .btn-light, .btn-primary, .btn-quiet, .btn-text, .btn-danger, .btn-google { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
+  .btn-light, .btn-primary, .btn-quiet, .btn-text, .btn-danger, .btn-google { @apply inline-flex min-h-13 items-center justify-center gap-2.5 rounded-xl px-6 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-50; }
   .btn-danger { @apply bg-danger text-bg hover:brightness-110; }
   .btn-light { @apply bg-ink text-bg hover:bg-white/85; }
   .btn-primary, .lead { @apply bg-accent text-on-accent; box-shadow: 0 10px 24px -10px rgb(255 255 255 / 0.28); }
@@ -117,8 +119,8 @@
   .poster { @apply font-display font-extrabold uppercase leading-[0.9] tracking-normal text-balance; }
   .link { @apply text-link underline underline-offset-4 decoration-1 hover:decoration-2; }
   .figure { @apply font-display font-extrabold leading-none tracking-normal tabular-nums; }
-  .chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8; scrollbar-width: none; }
-  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-raised px-4 font-medium text-muted transition hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-bg aria-pressed:bg-ink aria-pressed:text-bg; }
+  .chips { @apply -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8; scrollbar-width: none; }
+  .chip { @apply inline-flex min-h-11 shrink-0 items-center rounded-full bg-raised px-5 font-medium text-muted transition hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-bg aria-pressed:bg-ink aria-pressed:text-bg; }
   .deck { @apply flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain transition-[height] duration-200 motion-reduce:transition-none; scrollbar-width: none; }
   .sheet-item { @apply flex min-h-13 w-full items-center gap-4 rounded-xl px-3 text-left font-medium transition hover:bg-raised; }
   .sheet { @apply m-0 mt-auto w-full max-w-none rounded-t-3xl text-ink sm:m-auto sm:max-w-md sm:rounded-3xl; }

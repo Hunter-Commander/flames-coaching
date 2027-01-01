@@ -22,7 +22,7 @@ export function ConfirmSheet({ ref, title, text, button }: {
 }) {
   return (
     <dialog ref={ref} className="sheet float" aria-label={title} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
-      <div className="flex flex-col gap-3 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="flex flex-col gap-pair p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <h2>{title}</h2>
         <p className="mb-3 text-muted">{text}</p>
         {button}

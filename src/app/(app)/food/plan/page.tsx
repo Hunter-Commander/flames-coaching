@@ -43,7 +43,7 @@ export default async function MealPlanPage({ searchParams }: Props) {
       <div>
         <Back href={back}>Food</Back>
         <div className="flex items-center justify-between gap-3"><h1>{title}</h1>
-          <div className="-mr-1.5 flex shrink-0 gap-2"><SideButton href={go(addDays(day, -1))} label="Day before" side="left" /><SideButton href={go(addDays(day, 1))} label="Day after" side="right" /></div></div>
+          <div className="-mr-1.5 flex shrink-0 gap-3"><SideButton href={go(addDays(day, -1))} label="Day before" side="left" /><SideButton href={go(addDays(day, 1))} label="Day after" side="right" /></div></div>
       </div>
       <MealPlan key={`${day} ${eating.diet} ${eating.avoid}`} day={day} plan={plan} goal={goal} logged={entries.map((e) => `${e.meal} ${e.foodKey}`)} />
       <section aria-label="What you eat" className="panel flex items-center gap-3 p-edge">

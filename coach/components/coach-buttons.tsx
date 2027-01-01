@@ -60,7 +60,7 @@ export function InviteLink({ url }: { url: string }) {
   return (
     <div className="flex flex-col gap-3">
       <input ref={field} readOnly className="field" aria-label="Your invite link" value={url} onFocus={(e) => e.target.select()} />
-      <div className="flex gap-2">
+      <div className="flex gap-pair">
         {canShare && <button className="btn-primary flex-1" onClick={() => { navigator.share({ url }).catch((e) => { if (e?.name !== "AbortError") copy(); }); }}><Icon name="share" className="size-5" />Share link</button>}
         <button className={`${canShare ? "btn-quiet" : "btn-primary"} flex-1`} onClick={copy}>Copy link</button>
       </div>

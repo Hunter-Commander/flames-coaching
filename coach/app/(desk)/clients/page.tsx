@@ -21,7 +21,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   const order = [...clients].sort((a, b) => Number(b.waiting) - Number(a.waiting) || Number(needsCheckIn(b)) - Number(needsCheckIn(a)));
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><h1>Clients</h1>{clients.length > 0 && <Link href="/invite" className="btn-quiet !min-h-11 !px-4"><Icon name="plus" className="size-5" />Add client</Link>}</div>
+      <div className="flex items-center justify-between gap-3"><h1>Clients</h1>{clients.length > 0 && <Link href="/invite" className="btn-quiet !min-h-11 !px-5"><Icon name="plus" className="size-5" />Add client</Link>}</div>
       {!clients.length && (
         <section className="panel flex flex-col gap-4 p-edge">
           <div><h2>Invite your first client</h2><p className="mt-1 text-muted">Send them your link. Once they join, their workouts show up here and you can send them routines.</p></div>
@@ -29,7 +29,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
         </section>
       )}
       {!before && clients.length > 0 && (
-        <section aria-label="Your clients" className="flex flex-col gap-3">
+        <section aria-label="Your clients" className="flex flex-col gap-pair">
           <ul className="panel divide-y divide-line">
             {order.map((c) => (
               <li key={c.id}>
@@ -51,7 +51,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
           <h2>Latest workouts</h2>
           {feed.items.length ? <div className="grid items-start gap-3 md:grid-cols-2">{feed.items.map((i) => <FeedCard key={i.id} item={i} lines={lines[i.id] ?? []} unit={user.unit} timeZone={tz} />)}</div>
             : <p className="panel p-edge text-muted">{before ? "Nothing older than this." : "Your clients haven't finished a workout yet."}</p>}
-          <div className="flex gap-2">
+          <div className="flex gap-pair">
             {before && <Link className="btn-quiet" href="/clients">Newest</Link>}
             {feed.more && <Link className="btn-quiet" href={`/clients?before=${feed.more.getTime()}`}>Older</Link>}
           </div>

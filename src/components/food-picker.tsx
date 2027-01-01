@@ -67,7 +67,7 @@ export function FoodPicker({ where, recents, own, saved, onClose }: Props) {
           </div>
           <button className="btn-quiet shrink-0 !px-4" onClick={() => { setNote(null); setView({ type: "scan" }); }}><Icon name="barcode" className="size-6" />Scan</button>
           </div>
-          <div className="grid grid-cols-2 gap-2 py-3">
+          <div className="grid grid-cols-2 gap-pair py-3">
             <button className="btn-quiet !min-h-11" onClick={() => { setNote(null); setView({ type: "quick" }); }}>Quick add</button>
             <button className="btn-quiet !min-h-11" onClick={() => { setNote(null); setView({ type: "new" }); }}>New food</button>
           </div>
@@ -181,7 +181,7 @@ function FoodForm({ food, amount, unit: startUnit, busy, action, onAdd, onDelete
   return (
     <form className="flex flex-1 flex-col gap-5 overflow-y-auto pt-2" onSubmit={(e) => { e.preventDefault(); onAdd(n, unit); }}>
       <AmountField value={text} onChange={setText} unit={unit} />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Unit">
+      <div className="flex flex-wrap gap-3" role="group" aria-label="Unit">
         {food.units.map((u) => <button key={u.label} type="button" className="chip !h-auto min-h-11 !whitespace-normal !bg-raised py-1.5 text-left aria-pressed:!bg-ink" aria-pressed={u.label === unit} onClick={() => pick(u.label)}>{u.label === "g" ? "grams" : u.label === "ml" ? "ml" : u.label === "oz" ? "ounces" : u.label}{grams(u.label) !== null && u.label !== "oz" && <span className="opacity-70">&nbsp;{grams(u.label)}</span>}</button>)}
       </div>
       <MacroLine macros={macrosFor(food, n, unit)!} />

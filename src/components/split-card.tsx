@@ -39,7 +39,7 @@ export function SplitCard({ day, name, detail, items, view, state, flat, start }
         <Facts items={items} />
         {detail && <p className="text-center text-sm text-muted">{detail}</p>}
       </div>
-      <div className={`grid gap-2 ${!start ? "" : state === "done" ? "grid-cols-2" : "grid-cols-2 min-[360px]:grid-cols-[2fr_3fr]"}`}>
+      <div className={`grid gap-pair ${!start ? "" : state === "done" ? "grid-cols-2" : "grid-cols-2 min-[360px]:grid-cols-[5fr_6fr]"}`}>
         <Link href={view} className={`${flat ? "btn-quiet sm:!min-h-13" : "btn-quiet"} !px-2`}><span>View<span className="sr-only min-[360px]:not-sr-only"> workout</span></span></Link>
 {/* White is for what is left to do, so a finished workout only offers a quiet repeat. */}
         {start && <form action={start}>{state === "done" ? <Submit className={`btn-quiet w-full !px-2 ${flat ? "sm:!min-h-13" : ""}`}>Do it again</Submit>

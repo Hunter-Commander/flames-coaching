@@ -10,7 +10,7 @@ export function CheckInAnswer({ id, name, change, reply }: { id: string; name: s
   const [text, setText] = useState(""), [done, setDone] = useState("");
   const answer = (decision: "took" | "kept" | null, said: string) => { setDone(""); run(() => answerCheckIn({ id, decision, reply: text }), () => { setText(""); setDone(said); }); };
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-pair">
       {reply && <p className="whitespace-pre-line break-words rounded-xl bg-raised px-4 py-3"><span className="block text-sm text-muted">You answered</span>{reply}</p>}
       <label className="flex flex-col gap-1.5"><span className="font-semibold">{reply ? "Change your message" : `Message to ${name}`}{change && <span className="font-normal text-muted"> (optional)</span>}</span>
         <textarea className="field min-h-20 py-3" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></label>

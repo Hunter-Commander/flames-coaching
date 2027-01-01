@@ -36,7 +36,7 @@ export default async function Home() {
           <div className="mt-auto">
             <h1 className="poster max-w-3xl !text-7xl sm:!text-[10rem]">Bring the fire</h1>
             <p className="mt-5 max-w-md text-lg text-muted">Train on your coach's routines or a ready-made program. Log every set, and know what to beat next time.</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-7 flex flex-col gap-pair sm:flex-row sm:flex-wrap">
               <Link href="/sign-up" className="btn-primary !min-h-14 text-lg sm:!px-10">Create an account</Link>
               {googleOn && <GoogleStart />}
             </div>

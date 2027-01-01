@@ -131,7 +131,7 @@ export function Welcome({ name: first, unit: start, details, weight, coach, repl
           </fieldset>
           <div className="mt-auto flex flex-col gap-3 pt-2">
             {error && <p role="alert" className="text-danger">{error}</p>}
-            <div className="flex gap-3">
+            <div className="flex gap-pair">
               {step > 0 && <button type="button" className="btn-quiet !min-h-14" disabled={busy} onClick={() => { moved.current = true; setError(""); setStep(step - 1); }}>Back</button>}
               <button className="btn-primary !min-h-14 flex-1 text-lg" disabled={busy || !ready}>{step < STEPS - 1 ? "Next" : busy ? "One moment…" : old ? "Save" : "See my plan"}</button>
             </div>
@@ -160,7 +160,7 @@ function Plan({ saved, goal, unit, heading, changed, years }: { saved: Extract<S
           <section aria-label="By meal" className="panel flex flex-col gap-3 p-edge"><h2>Spread over your day</h2><MealSplit targets={t} /><p className="text-sm text-muted">A starting point. What counts is the day&apos;s total.</p></section>
         </>
       )}
-      <div className="mt-auto flex flex-col gap-3 pt-2">
+      <div className="mt-auto flex flex-col gap-pair pt-2">
         <Link href={changed ? "/settings" : "/today"} className="btn-primary !min-h-14 text-lg">{changed ? "Done" : "Go to my workouts"}</Link>
         {t && years >= ADULT && <Link href="/food/plan" className="btn-quiet">See meals that fit</Link>}
         <p className="text-sm">{t && "An estimate, not medical advice. "}If you&apos;re pregnant, have a health condition, or have had an eating disorder, plan your food with a doctor or dietitian.</p>
