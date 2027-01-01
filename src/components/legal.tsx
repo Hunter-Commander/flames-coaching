@@ -2,7 +2,7 @@ import Link from "next/link";
 import { APP_NAME, COACH_NAME, CONTACT_EMAIL } from "@/lib/brand";
 import { Logo } from "./logo";
 
-const updated = "December 30, 2026";
+const updated = "January 1, 2027";
 const privacy: [string, string[]][] = [
   ["What we keep", [
     "Your name, email and password. The password is scrambled, so nobody can read it. If you use Google, we keep the name, email and profile picture address Google gives us.",
@@ -22,6 +22,7 @@ const privacy: [string, string[]][] = [
     "Vercel runs the apps and Neon stores the database, both in Singapore. Google is involved if you sign in with Google.",
     "When you scan a barcode, only its number goes to Open Food Facts. The camera picture stays on your phone.",
     "If a coach turns on notifications, their browser's own service (from Google, Apple, Mozilla or Microsoft) delivers them. They name the client and can include a comment. The text is encrypted on the way.",
+    "If a coach connects their own Notion, we copy each client's name, the day they joined and the workouts the coach makes for them into it, with any note the coach sent along. Nothing else goes there. That copy belongs to the coach, so deleting your account here doesn't remove it. Ask your coach for that.",
   ]],
   ["Cookies and your device", [
     "Cookies keep you signed in and remember your time zone and meal choices. Your device also stores sound settings and sets that haven't been saved yet. None of it is for advertising.",

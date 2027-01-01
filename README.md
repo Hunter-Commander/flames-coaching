@@ -55,6 +55,17 @@ Optional. The Google button appears once both keys are set, and both apps can sh
 Vercel preview deployments have changing addresses, which Google refuses, so use email there.
 Someone who already has a password connects Google in Settings. It never joins an existing account by itself, because email addresses aren't checked at sign-up.
 
+### Notion
+
+Nothing to set up on Vercel. Each coach connects their own Notion under Settings in Flames Coach, with the token of an internal connection they make there and one page shared with it.
+Every client then gets a page under that one, made when they join, with a page inside it for each workout the coach makes for them or sends them.
+
+- `src/lib/notion.ts` compares what should be in Notion with what was written last (`notion_page`) and writes the difference. Anything that changes a client or their routines only has to call `updateNotion`.
+- It runs after the answer has gone out, so nobody waits for Notion. `/api/daily` makes up for runs that failed.
+- Only blocks the connection made are replaced. Pages are never deleted: when a client leaves or a workout is taken back, the page says so.
+- Tokens are encrypted with `BETTER_AUTH_SECRET`, so both apps need the same one. Changing it means coaches have to connect again.
+- To test without Notion, set `NOTION_API_URL` to a stand-in server. It's ignored on Vercel.
+
 ## Run locally
 
 Copy `.env.example` to `.env.local`, fill it in, then:

@@ -7,6 +7,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { Meal, MealItem } from "./food";
+import type { NotionProblem } from "./notion-problems";
 import type { PlanSet } from "./plan-sets";
 import type { Unit } from "./units";
 
@@ -349,3 +350,48 @@ export const workoutRelations = relations(workout, ({ many }) => ({ sets: many(w
 export const workoutSetRelations = relations(workoutSet, ({ one }) => ({
   workout: one(workout, { fields: [workoutSet.workoutId], references: [workout.id] }),
 }));
+
+/* ---------- Notion ---------- */
+
+/** A coach's own Notion, where their clients and workouts are copied to. See notion.ts. */
+export const notionLink = pgTable("notion_link", {
+  userId: userRef().primaryKey(),
+  /** The token the coach pasted, encrypted. It never goes back to the browser. */
+  secret: text("secret").notNull(),
+  /** Who Notion says wrote our blocks. */
+  bot: text("bot").notNull(),
+  workspace: text("workspace"),
+  timeZone: text("time_zone").notNull(),
+  /** The page everything goes under. Null until it's chosen. */
+  rootId: text("root_id"),
+  rootUrl: text("root_url"),
+  rootTitle: text("root_title"),
+  problem: text("problem").$type<NotionProblem>(),
+  /** Goes up with every request to copy, so one that comes in during a run isn't missed. */
+  wanted: integer("wanted").notNull().default(0),
+  lockedUntil: ts("locked_until"),
+  syncedAt: ts("synced_at"),
+});
+
+/** One page we made in a coach's Notion. Kept after a disconnect, so connecting again carries on with the same pages. */
+export const notionPage = pgTable("notion_page", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: userRef(),
+  what: text("what").$type<"client" | "workout">().notNull(),
+  // No references here: a row has to outlive what it's about, so the page can be marked as ended.
+  clientId: text("client_id").notNull(),
+  /** The coach's routine and the client's copy of it. A workout page has at least one. */
+  sourceId: uuid("source_id"),
+  copyId: uuid("copy_id"),
+  rootId: text("root_id").notNull(),
+  /** Null until Notion has confirmed it. */
+  pageId: text("page_id"),
+  url: text("url"),
+  bot: text("bot").notNull(),
+  name: text("name").notNull(),
+  /** What was written last. Null means it has to be written. */
+  hash: text("hash"),
+  /** The coach asked to make sure it's still there. */
+  check: boolean("check").notNull().default(false),
+  ended: boolean("ended").notNull().default(false),
+}, (t) => [index().on(t.userId, t.clientId)]);

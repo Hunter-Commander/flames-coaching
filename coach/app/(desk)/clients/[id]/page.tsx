@@ -18,6 +18,7 @@ import { timeAgo } from "@/lib/coaching";
 import { avoidText, dietName } from "@/lib/diet";
 import { activities, whole } from "@/lib/food";
 import { getFoodDays, getTargets } from "@/lib/food-queries";
+import { getNotionUrl } from "@/lib/notion";
 import { dayKey, formatDate, getBodyWeights, getTimeZone, getWorkoutLines } from "@/lib/queries";
 import { plural, scheduleOf } from "@/lib/schedule";
 import { addDays, planMinutes } from "@/lib/stats";
@@ -33,10 +34,10 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   if (!client) notFound();
   const at = new Date(Number((await searchParams).before) || Number.NaN), before = Number.isNaN(at.getTime()) ? undefined : at;
   const tz = await getTimeZone(), today = dayKey(new Date(), tz);
-  const [clients, sent, feed, weights, food, target, about, checkIns, own, alerts] = await Promise.all([
+  const [clients, sent, feed, weights, food, target, about, checkIns, own, alerts, notion] = await Promise.all([
     getClients(user.id), getSentRoutines(user.id, client.id), getFeed(user.id, { who: client.id, before }),
     // Read only when the client has turned these on.
-    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id), getSentCheckIns(user.id, client.id), getClientRoutines(user.id, client.id), getAlerts(user.id, tz),
+    client.shareWeight ? getBodyWeights(client.id) : null, client.shareFood ? getFoodDays(client.id, addDays(today, -6), today) : null, client.shareFood ? getTargets(client.id) : null, getClientDetails(user.id, client.id), getSentCheckIns(user.id, client.id), getClientRoutines(user.id, client.id), getAlerts(user.id, tz), getNotionUrl(user.id, client.id),
   ]);
   const shared = sent.filter((s) => !own.some((p) => p.id === s.sourceId));
   const [latest, ...earlier] = checkIns, change = latest && !latest.decision && stillFits(latest.advice, target) ? { from: latest.advice.at.kcal, to: latest.advice.to.kcal } : null;
@@ -81,7 +82,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             </section>
           )}
           <section id="routines" aria-label="Routines" className="panel scroll-mt-4 flex flex-col gap-5 p-edge">
-            <div><h2>Workouts for {client.name}</h2><p className="text-sm text-muted">What you create here is only for {client.name}.</p></div>
+            <div><h2>Workouts for {client.name}</h2><p className="text-sm text-muted">What you create here is only for {client.name}.</p>{notion && <p className="text-sm"><a className="link inline-flex min-h-11 items-center" href={notion} target="_blank" rel="noreferrer">Open {client.name} in Notion</a></p>}</div>
             {own.length > 0 && (
               <ul aria-label={`Only for ${client.name}`} className="flex flex-col gap-3">{own.map((p) => {
                 const copy = sent.find((s) => s.sourceId === p.id);

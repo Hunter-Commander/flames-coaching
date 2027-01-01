@@ -7,6 +7,7 @@ import { requireUser } from "./auth";
 import { endCoaching, getCoachByCode, getMyCoach, getProfile } from "./coach-queries";
 import type { Result } from "./coaching";
 import { db } from "./db";
+import { updateNotion } from "./notion";
 import { pushToCoach, tellCoach } from "./push";
 import { coaching, departure, socialProfile, workout, workoutComment } from "./schema";
 
@@ -25,6 +26,7 @@ export async function joinCoach(code: string): Promise<Result> {
   if (now?.id !== coach.id) return fail(`You already train with ${now?.name ?? "someone else"}. Leave them first.`);
   await getProfile(user.id);
   if (joined) tellCoach(user.id, "people", () => ({ title: `${user.name} is now your client`, body: "Send them their first routine.", path: `/clients/${user.id}`, tag: `person-${user.id}` }));
+  if (joined) updateNotion(coach.id);
   refresh();
   return { ok: true };
 }
@@ -34,6 +36,7 @@ export async function leaveCoach(): Promise<Result> {
   if (coach && await endCoaching(user.id, coach.id)) {
     await db.insert(departure).values({ clientId: user.id, coachId: coach.id }).onConflictDoUpdate({ target: [departure.coachId, departure.clientId], set: { createdAt: new Date() } });
     after(() => pushToCoach(coach.id, "people", { title: `${user.name} stopped training with you`, body: "They keep the routines you sent.", path: "/notifications", tag: `person-${user.id}` }).catch((e: Error) => console.error("Coach not notified", e.message)));
+    updateNotion(coach.id);
   }
   refresh();
   return { ok: true };

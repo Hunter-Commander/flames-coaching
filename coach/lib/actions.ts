@@ -9,6 +9,7 @@ import { endCoaching, getProfile, newCode } from "@/lib/coach-queries";
 import type { Result } from "@/lib/coaching";
 import { db } from "@/lib/db";
 import type { Macros } from "@/lib/food";
+import { updateNotion } from "@/lib/notion";
 import { planInput, type PlanInput } from "@/lib/plan-input";
 import { forClient } from "@/lib/plan-sets";
 import { getPlan } from "@/lib/queries";
@@ -45,7 +46,7 @@ export async function stopCoaching(): Promise<Result> {
 
 export async function removeClient(id: string): Promise<Result> {
   const user = await requireUser();
-  await endCoaching(String(id), user.id);
+  if (await endCoaching(String(id), user.id)) updateNotion(user.id);
   refresh();
   redirect("/clients");
 }
@@ -97,6 +98,7 @@ export async function assignRoutine(input: z.input<typeof assignment>): Promise<
     return null;
   });
   if (problem) return fail(problem);
+  updateNotion(user.id);
   refresh();
   return { ok: true };
 }
@@ -128,6 +130,7 @@ export async function saveClientRoutine(clientId: string, id: string | null, inp
     return row;
   });
   if ("error" in saved) return fail(saved.error);
+  updateNotion(user.id);
   refresh();
   redirect(id ? `/clients/${clientId}` : `/assign?client=${clientId}&routine=${saved.id}`);
 }
@@ -140,12 +143,14 @@ export async function deleteClientRoutine(clientId: string, id: string) {
     await tx.delete(plan).where(and(eq(plan.sourceId, mine.id), eq(plan.coachId, user.id)));
     await tx.delete(plan).where(eq(plan.id, mine.id));
   });
+  updateNotion(user.id);
   refresh();
   redirect(`/clients/${encodeURIComponent(String(clientId))}`);
 }
 export async function takeBackRoutine(planId: string): Promise<Result> {
   const user = await requireUser();
   if (isId(planId)) await db.delete(plan).where(and(eq(plan.id, planId), eq(plan.coachId, user.id)));
+  updateNotion(user.id);
   refresh();
   return { ok: true };
 }
