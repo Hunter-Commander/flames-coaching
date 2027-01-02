@@ -59,7 +59,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   return (
     <>
       {alerts.some((a) => a.unread && !a.ref && a.person.id === client.id) && <SeeTarget target={`c:${client.id}`} />}
-      <div className="flex items-center gap-4"><Avatar name={client.name} className="size-14 text-xl" /><div className="min-w-0"><Back href="/clients">Clients</Back><h1 className="break-words">{client.name}</h1></div></div>
+      <div className="flex items-center gap-4"><Avatar name={client.name} image={client.image} className="size-14 bg-raised text-xl" /><div className="min-w-0"><Back href="/clients">Clients</Back><h1 className="break-words">{client.name}</h1></div></div>
       {!before && (
         <>
           <dl className="stage grid grid-cols-2 divide-x divide-line py-4 text-center">

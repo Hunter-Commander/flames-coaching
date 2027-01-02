@@ -18,7 +18,7 @@ export function Comments({ id, comments, hint, canPost, post = addComment }: { i
         <ul className="flex flex-col gap-4">
           {comments.map((c) => (
             <li key={c.id} className="flex gap-3">
-              <Avatar name={c.person.name} className="size-9 text-sm" />
+              <Avatar name={c.person.name} image={c.person.image} className="size-9 bg-raised text-sm" />
               <div className="min-w-0 flex-1"><p className="text-sm"><span className="font-semibold">{c.person.name}</span> <span className="text-muted">{c.when}</span></p><p className="whitespace-pre-line break-words">{c.text}</p></div>
               {c.canDelete && <button className="-mr-3 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-danger" disabled={busy} aria-label={`Delete comment by ${c.person.name}: ${c.text.slice(0, 40)}`}
                 onClick={() => begin(async () => { const r = await deleteComment(c.id).catch(() => offline); setError(r.ok ? "" : r.error); })}><Icon name="trash" className="size-5" /></button>}

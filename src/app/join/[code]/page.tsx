@@ -23,7 +23,7 @@ export default async function Join({ params }: { params: Promise<{ code: string 
         <div className="flex flex-col items-start gap-4"><h1>This link doesn&apos;t work</h1><p className="text-muted">It may have been replaced. Ask your coach to send their current link.</p><Link href={user ? "/coach" : "/"} className="btn-quiet">{user ? "Go to Coach" : `Go to ${APP_NAME}`}</Link></div>
       ) : (
         <div className="flex flex-col gap-5">
-          <Avatar name={coach.name} className="size-20 text-3xl" />
+          <Avatar name={coach.name} image={coach.image} className="size-20 bg-raised text-3xl" />
           {!user ? (
             <>
               <h1 className="break-words">{coach.name} wants to coach you on {APP_NAME}</h1>

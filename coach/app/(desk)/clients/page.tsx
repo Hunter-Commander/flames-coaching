@@ -34,7 +34,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
             {order.map((c) => (
               <li key={c.id}>
                 <Link href={`/clients/${c.id}`} className="flex items-center gap-3 px-edge py-4 transition hover:bg-raised">
-                  <Avatar name={c.name} />
+                  <Avatar name={c.name} image={c.image} />
                   <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{c.name}</span><span className={`block text-sm ${c.waiting || needsCheckIn(c) ? "font-medium" : "text-muted"}`}>{c.waiting ? "Check-in waiting for your answer" : needsCheckIn(c) ? `No workout for ${quietDays(c)} days` : c.last ? <>Trained <span className="whitespace-nowrap">{timeAgo(c.last, tz, true)}</span></> : "No workouts yet"}</span></span>
                   <span className="shrink-0 text-right text-sm text-muted"><span className="figure block text-2xl text-ink">{c.week}</span>this week</span>
                   <Icon name="next" className="size-5 text-muted" />

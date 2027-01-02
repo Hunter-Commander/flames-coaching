@@ -14,7 +14,7 @@ import { checkIn, checkInPhoto, coaching, eating, intake, plan, planExercise, us
 import type { Client, FeedItem } from "./clients";
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const person = { id: user.id, name: user.name };
+const person = { id: user.id, name: user.name, image: user.image };
 
 /** Every page behind the sign-in starts with this. */
 export const requireCoach = cache(async () => {

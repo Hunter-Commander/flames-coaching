@@ -120,6 +120,7 @@ Coaches use Flames Coach, in `coach/`, with its own address and sign-in. Flames 
 
 - `src/` holds what both apps share. `@/` points there from either app; `~/` is the coach app's own folder.
 - `coachedBy` in `coach/lib/queries.ts` is the single rule for a coach's access to workouts, so any new screen that shows them should go through it. Hidden workouts are left out.
+- Profile photos: Google's is copied into `user_photo` at sign-in, and an uploaded one always wins. A removed photo stays removed. `/api/photo/<random id>` is open to whoever has the address, because an invite shows the coach before signing in.
 - Food and body weight need the client's switch, and the food switch also lets the coach set daily targets. Clients never see the coach's training.
 - Coaching is only turned on by choice: with a new account made in the coach app, or on its set-up page for someone who already uses Flames Coaching.
 

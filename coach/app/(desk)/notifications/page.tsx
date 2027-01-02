@@ -22,7 +22,7 @@ export default async function Notifications() {
     const { title, detail } = alertText(a, today), href = alertPath(a);
     const inside = (
       <>
-        <Avatar name={a.person.name} />
+        <Avatar name={a.person.name} image={a.person.image} />
         <span className="min-w-0 flex-1"><span className={`block break-words ${a.unread ? "font-semibold" : ""}`}>{title}</span>
           {detail && <span className="line-clamp-3 break-words text-muted">{detail}</span>}
           {a.kind !== "quiet" && a.kind !== "ending" && <span className="block text-sm text-muted">{timeAgo(a.at, tz)}</span>}</span>

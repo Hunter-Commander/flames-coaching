@@ -62,7 +62,7 @@ export function AssignForm({ clients, routines, copies, today, client, routine, 
           {clients.map((c) => (
             <li key={c.id}>
               <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
-                <Avatar name={c.name} className="size-9 text-sm" /><span className="min-w-0 flex-1 break-words font-medium">{c.name}</span>
+                <Avatar name={c.name} image={c.image} className="size-9 bg-raised text-sm" /><span className="min-w-0 flex-1 break-words font-medium">{c.name}</span>
                 <input type="checkbox" className="size-6 accent-(--accent)" checked={who.includes(c.id)} onChange={() => setWho(toggle(who, c.id))} />
               </label>
             </li>

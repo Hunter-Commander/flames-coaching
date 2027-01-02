@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { initialOf } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { getAlerts } from "@/lib/alert-queries";
 import { Bell } from "~/components/alerts";
 import { CoachNav } from "~/components/coach-nav";
@@ -19,7 +19,7 @@ export default async function CoachLayout({ children }: { children: React.ReactN
         <div className="flex items-center gap-3">
           <CoachNav />
           <Bell count={alerts.filter((a) => a.unread).length} stamp={stamp} userId={user.id} />
-          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center glass rounded-full font-semibold uppercase transition hover:brightness-125">{initialOf(user.name)}</Link>
+          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center glass rounded-full transition hover:brightness-125"><Avatar name={user.name} image={user.image} className="size-10" /></Link>
         </div>
       </header>
       <main className="flex flex-col gap-6 pt-2 sm:gap-8 sm:pt-6">{children}</main>

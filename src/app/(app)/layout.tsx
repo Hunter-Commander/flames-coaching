@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { initialOf } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { CoachLink } from "@/components/coach-link";
 import { TapFeedback } from "@/components/feedback";
 import { IconMotion } from "@/components/icon-motion";
@@ -21,8 +21,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex items-center gap-3">
           <Nav active={active ? { id: active.id, name: active.name, startedAt: active.startedAt.getTime() } : null} />
           <CoachLink news={news} />
-          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center glass rounded-full font-semibold uppercase transition hover:brightness-125">
-            {initialOf(user.name)}
+          <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center glass rounded-full transition hover:brightness-125">
+            <Avatar name={user.name} image={user.image} className="size-10" />
           </Link>
         </div>
       </header>

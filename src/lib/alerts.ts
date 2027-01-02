@@ -1,9 +1,10 @@
+import type { Person } from "./coaching";
 import { plural, shortDay } from "./schedule";
 
 /** What a coach can be told about. The first three stay on top until they're dealt with. */
 export type AlertKind = "checkin" | "quiet" | "ending" | "comment" | "workout" | "joined" | "left";
 export type Alert = {
-  id: string; kind: AlertKind; person: { id: string; name: string }; at: Date; unread: boolean;
+  id: string; kind: AlertKind; person: Person; at: Date; unread: boolean;
   /** The workout, for the kinds that are about one. */
   ref: string | null; title: string | null;
   /** A comment's text, or the last planned day. */

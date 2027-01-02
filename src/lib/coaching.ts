@@ -1,4 +1,4 @@
-export type Person = { id: string; name: string };
+export type Person = { id: string; name: string; image: string | null };
 export type Comment = { id: string; person: Person; text: string; createdAt: Date };
 export type Activity = { id: string; person: Person; workoutId: string; workoutName: string; text: string | null; createdAt: Date; isNew: boolean };
 export type Coaching = Person & { since: Date; shareFood: boolean; shareWeight: boolean };

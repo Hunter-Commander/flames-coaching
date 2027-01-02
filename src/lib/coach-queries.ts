@@ -7,7 +7,7 @@ import { checkIn, coaching, foodTarget, intake, plan, socialProfile, user, worko
 
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";
 export const newCode = () => Array.from({ length: 14 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
-const person = { id: user.id, name: user.name };
+const person = { id: user.id, name: user.name, image: user.image };
 
 export async function getProfile(userId: string) {
   const find = () => db.query.socialProfile.findFirst({ where: eq(socialProfile.userId, userId) });

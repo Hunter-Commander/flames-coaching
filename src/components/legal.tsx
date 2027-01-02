@@ -2,10 +2,11 @@ import Link from "next/link";
 import { APP_NAME, COACH_NAME, CONTACT_EMAIL } from "@/lib/brand";
 import { Logo } from "./logo";
 
-const updated = "January 1, 2027";
+const updated = "January 2, 2027";
 const privacy: [string, string[]][] = [
   ["What we keep", [
-    "Your name, email and password. The password is scrambled, so nobody can read it. If you use Google, we keep the name, email and profile picture address Google gives us.",
+    "Your name, email and password. The password is scrambled, so nobody can read it. If you use Google, we keep the name, email and profile picture Google gives us.",
+    "A profile photo, if you add one or Google gives us one. Your coach or your clients see it beside your name, and so does anyone who opens a coach's invite link. You can change or remove it in Settings.",
     "What you enter: age, sex, height, weight, activity and goal, what you eat and avoid, food logs, workouts, routines, notes, comments and likes. Weekly check-ins hold your weight, answers, a note and a picture if you add one.",
     "When you sign in, your IP address and browser type, to keep accounts safe and limit password guessing.",
   ]],

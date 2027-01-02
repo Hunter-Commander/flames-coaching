@@ -11,7 +11,7 @@ import { dayKey } from "./queries";
  */
 export const getAlerts = cache(async (me: string, timeZone: string): Promise<Alert[]> => {
   const today = dayKey(new Date(), timeZone);
-  const rows = await db.execute<{ kind: AlertKind; ref: string | null; id: string; name: string; title: string | null; text: string | null; at: number; unread: boolean }>(sql`
+  const rows = await db.execute<{ kind: AlertKind; ref: string | null; id: string; name: string; image: string | null; title: string | null; text: string | null; at: number; unread: boolean }>(sql`
     with mine as (select client_id, created_at from coaching where coach_id = ${me}),
     seen as (select w.id, w.user_id, w.name, w.finished_at from workout w join mine on mine.client_id = w.user_id where w.finished_at is not null and not w.hidden),
     events as (
@@ -39,9 +39,9 @@ export const getAlerts = cache(async (me: string, timeZone: string): Promise<Ale
           where p.coach_id = ${me} and p.weeks is not null and p.starts_on is not null group by p.user_id) e
         where e.last between ${today}::date - 7 and ${today}::date + 3
     )
-    select e.kind, e.ref, u.id, u.name, e.title, e.text, extract(epoch from e.at)::float8 * 1000 as at,
+    select e.kind, e.ref, u.id, u.name, u.image, e.title, e.text, extract(epoch from e.at)::float8 * 1000 as at,
       e.at > greatest((select alerts_seen_at from social_profile where user_id = ${me}), r.at) as unread
     from events e join "user" u on u.id = e.client left join alert_read r on r.user_id = ${me} and r.target = e.target
     order by e.at desc`);
-  return [...rows].map((r) => ({ id: `${r.kind}:${r.ref ?? r.id}:${Math.round(Number(r.at))}`, kind: r.kind, person: { id: r.id, name: r.name }, at: new Date(Number(r.at)), unread: r.unread, ref: r.ref, title: r.title, text: r.text }));
+  return [...rows].map((r) => ({ id: `${r.kind}:${r.ref ?? r.id}:${Math.round(Number(r.at))}`, kind: r.kind, person: { id: r.id, name: r.name, image: r.image }, at: new Date(Number(r.at)), unread: r.unread, ref: r.ref, title: r.title, text: r.text }));
 });

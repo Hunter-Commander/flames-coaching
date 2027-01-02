@@ -21,7 +21,7 @@ export default async function ClientWorkout({ params }: { params: Promise<{ id: 
   return (
     <>
       <WorkoutReport w={w} unit={user.unit}
-        top={<Link href={`/clients/${client.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={client.name} /><span className="min-w-0 break-words">{client.name}</span></Link>}
+        top={<Link href={`/clients/${client.id}`} className="mb-5 flex items-center gap-3 font-semibold hover:underline"><Avatar name={client.name} image={client.image} /><span className="min-w-0 break-words">{client.name}</span></Link>}
         foot={<div className="-mx-3 -mb-2 mt-3 flex flex-wrap items-center gap-1"><LikeButton id={w.id} name={w.name} liked={reactions.likes.length > 0} /></div>} />
       <section id="comments" aria-label="Comments" className="panel scroll-mt-4 p-edge">
         <h2 className="mb-4">Comments</h2>

@@ -2,11 +2,11 @@
 import type { Activity, Coaching, Person, Standing } from "@/lib/coaching";
 import { state } from "./store";
 const social = () => state.social;
-const me = (): Person => ({ id: state.user.id, name: state.user.name });
-const person = (id: string): Person => id === "maya" ? { id, name: "Maya" } : me();
+const me = (): Person => ({ id: state.user.id, name: state.user.name, image: state.user.image ?? null });
+const person = (id: string): Person => id === "maya" ? { id, name: "Maya", image: null } : me();
 export const getProfile = async (_: string) => social();
-export const getCoachByCode = async (code: string) => (code === social().code ? me() : code === "mayacoach" ? { id: "maya", name: "Maya" } : undefined);
-export const getMyCoach = async (_: string): Promise<Coaching | undefined> => social().coach ?? undefined;
+export const getCoachByCode = async (code: string) => (code === social().code ? me() : code === "mayacoach" ? { id: "maya", name: "Maya", image: null } : undefined);
+export const getMyCoach = async (_: string): Promise<Coaching | undefined> => { const c = social().coach; return c ? { ...c, image: null } : undefined; };
 export const getStanding = async (_: string, id: string): Promise<Standing> => (id === state.user.id ? "self" : !social().coach ? "none" : social().coach!.id === id ? "client" : "taken");
 export const getReactions = async (id: string) => ({
   likes: social().likes.filter((l) => l.workoutId === id).map((l) => person(l.userId)),

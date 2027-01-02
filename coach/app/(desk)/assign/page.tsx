@@ -19,7 +19,7 @@ export default async function Assign({ searchParams }: { searchParams: Promise<{
     <>
       <div><Back href={client ? `/clients/${client}` : "/clients"}>{client ? clients.find((c) => c.id === client)!.name : "Clients"}</Back><h1>{own ? `Send ${own.name}` : "Assign a routine"}</h1></div>
       {list.length ? (
-        <AssignForm key={`${client}-${routine}`} own={!!own} client={client} routine={routine} copies={copies} today={dayKey(new Date(), tz)} clients={clients.map(({ id, name }) => ({ id, name }))}
+        <AssignForm key={`${client}-${routine}`} own={!!own} client={client} routine={routine} copies={copies} today={dayKey(new Date(), tz)} clients={clients.map(({ id, name, image }) => ({ id, name, image }))}
           routines={list.map((p) => ({ id: p.id, name: p.name, detail: plural(p.exercises.length, "exercise") }))} />
       ) : <p className="panel p-edge text-muted">You send routines from your own list. <Link className="link" href="/plans/new">Make a routine</Link> or <Link className="link" href="/plans">add a ready-made one</Link>, then come back.</p>}
     </>

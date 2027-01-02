@@ -13,7 +13,7 @@ export function FeedCard({ item, lines, unit, timeZone }: { item: FeedItem; line
     <article className="panel overflow-hidden" aria-label={`${item.name}, ${item.owner.name}`}>
       <Link href={`/workout/${item.id}`} className="block px-edge pb-4 pt-5 transition hover:bg-raised">
         <span className="flex items-center gap-3">
-          <Avatar name={item.owner.name} />
+          <Avatar name={item.owner.name} image={item.owner.image} />
           <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.owner.name}</span><span className="block text-sm text-muted">{timeAgo(item.finishedAt, timeZone)}</span></span>
           {item.isNew && <NewDot />}
         </span>

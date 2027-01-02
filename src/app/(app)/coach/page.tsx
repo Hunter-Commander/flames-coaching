@@ -41,7 +41,7 @@ export default async function Coach() {
   return (
     <>
       <h1>Coach</h1>
-      <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} className="size-14 text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="mt-1 text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
+      <section aria-label="Your coach" className="stage flex items-center gap-4 p-edge"><Avatar name={coach.name} image={coach.image} className="size-14 bg-raised text-xl" /><div className="min-w-0"><h2 className="poster break-words !text-4xl">{coach.name}</h2><p className="mt-1 text-sm text-muted">Your coach since {formatDate(coach.since, tz, true)}</p></div></section>
       {answered && (
         <section aria-label="Check-in answer" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3"><h2>Your check-in, {shortDay(answered.day)}</h2>{answered.answeredAt! > profile.seenAt && <NewDot />}</div>

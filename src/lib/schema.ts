@@ -29,7 +29,19 @@ export const user = pgTable("user", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const userRef = () => text("user_id").notNull().references(() => user.id, { onDelete: "cascade" });
+
+/** A profile picture. Without data, the person removed theirs. */
+export const userPhoto = pgTable("user_photo", {
+  userId: userRef().primaryKey(),
+  /** Its public address, new for every picture. */
+  id: uuid("id").notNull().unique(),
+  data: bytes("data"),
+  type: text("type"),
+  /** Google's address of it, when it was copied from there. */
+  google: text("google"),
+});
 
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
@@ -172,7 +184,6 @@ export const checkIn = pgTable("check_in", {
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("one_check_in_per_week").on(t.userId, t.week), index().on(t.sentTo)]);
 
-const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 /** Kept apart, so lists of check-ins never load the pictures. */
 export const checkInPhoto = pgTable("check_in_photo", {
   checkInId: uuid("check_in_id").primaryKey().references(() => checkIn.id, { onDelete: "cascade" }),

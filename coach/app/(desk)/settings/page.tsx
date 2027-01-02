@@ -20,7 +20,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1>Settings</h1>
-      <SettingsTop user={user} />
+      <SettingsTop user={user} googlePhoto={methods.googlePhoto} />
       <PushSettings userId={user.id} muted={profile.mutedAlerts} />
       <NotionSettings status={notion && { ...notion, synced: notion.syncedAt && timeAgo(notion.syncedAt, tz, true) }} />
       <p className="panel p-edge text-sm">You can sign in to Flames Coaching with this account too. Your clients never see your own training.</p>

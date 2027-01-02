@@ -7,7 +7,7 @@ import { state } from "./store";
 export async function getAlerts(_: string, tz: string): Promise<Alert[]> {
   const s = state.social, today = dayKey(new Date(), tz), seen = s.alertsSeenAt ?? new Date(0), out: (Omit<Alert, "id" | "unread"> & { target: string })[] = [];
   for (const c of s.clients) {
-    const person = { id: c.id, name: c.name }, base = { person, ref: null, title: null, text: null, target: `c:${c.id}` };
+    const person = { id: c.id, name: c.name, image: null }, base = { person, ref: null, title: null, text: null, target: `c:${c.id}` };
     for (const w of c.workouts) if (w.finishedAt) {
       out.push({ ...base, kind: "workout", ref: w.id, title: w.name, at: w.finishedAt, target: `w:${w.id}` });
       for (const m of s.comments) if (m.workoutId === w.id && m.userId === c.id) out.push({ ...base, kind: "comment", ref: w.id, title: w.name, text: m.text, at: m.createdAt, target: `w:${w.id}` });
